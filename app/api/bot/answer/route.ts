@@ -51,13 +51,15 @@ type Event =
   | { type: 'error'; message: string };
 
 function statusLabel(tool: string, input: unknown) {
-  const i = (input ?? {}) as { query?: unknown; path?: unknown };
+  const i = (input ?? {}) as { query?: unknown; path?: unknown; component?: unknown };
   if (tool === 'search_docs' && typeof i.query === 'string') return `Searching the docs for "${i.query.slice(0, 80)}"`;
   if (tool === 'read_page' && typeof i.path === 'string') {
     const page = findPage(i.path);
     return `Reading "${page?.data.title ?? i.path}"`;
   }
   if (tool === 'get_latest_versions') return 'Checking the latest release versions';
+  if (tool === 'get_release_notes')
+    return `Reading the ${typeof i.component === 'string' ? `${i.component} ` : ''}release notes`;
   return 'Looking through the docs';
 }
 

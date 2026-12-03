@@ -494,9 +494,15 @@ interface ToolPart {
   type: string;
   toolCallId: string;
   state: string;
-  input?: { query?: string; path?: string };
+  input?: { query?: string; path?: string; component?: string; version?: string; since?: string };
   output?: unknown;
   errorText?: string;
+}
+
+function releaseRange(input: ToolPart['input']) {
+  if (input?.version) return ` for ${input.version}`;
+  if (input?.since) return ` since ${input.since}`;
+  return '';
 }
 
 function ToolActivity({ part }: { part: ToolPart }) {
@@ -525,6 +531,8 @@ function ToolActivity({ part }: { part: ToolPart }) {
     );
   } else if (name === 'get_latest_versions') {
     label = done ? 'Checked the latest release versions' : 'Checking the latest release versions';
+  } else if (name === 'get_release_notes') {
+    label = `${done ? 'Read' : 'Reading'} ${part.input?.component ?? ''} release notes${releaseRange(part.input)}`;
   }
 
   return (

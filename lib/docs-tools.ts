@@ -4,6 +4,7 @@ import { getPageText, source } from '@/lib/source';
 import { searchServer } from '@/lib/search';
 import { siteUrl } from '@/lib/shared';
 import { getLatestVersionsResult } from '@/lib/versions';
+import { getReleaseNotes, releaseComponents, type ReleaseComponent } from '@/lib/release-notes';
 import redirects from '@/lib/redirects.json';
 
 /**
@@ -143,6 +144,27 @@ export const docsTools = {
     inputSchema: z.object({}),
     execute: async () => getLatestVersionsResult(),
   },
+  get_release_notes: {
+    title: 'Get Release Notes',
+    description:
+      'Read GitHub release notes (changelogs) for a Pangolin software component: what changed, was fixed, or was added in a release. Pass `version` for one release, `since` for every release newer than the given version (e.g. what changed since the user\'s installed version), or neither for the most recent releases.',
+    inputSchema: z.object({
+      component: z
+        .enum(Object.keys(releaseComponents) as [ReleaseComponent, ...ReleaseComponent[]])
+        .describe(
+          'pangolin = server, newt = site connector, olm = client core, gerbil = relay, cli = Pangolin CLI, pangolin-node = remote node, windows/linux/mac/ios/android = client apps',
+        ),
+      version: z.string().optional().describe('a specific version, e.g. "1.27.0"'),
+      since: z.string().optional().describe('return releases newer than this version, e.g. "1.24.0"'),
+      limit: z.number().int().min(1).max(20).default(3).describe('max releases to return when `version` is not set'),
+    }),
+    execute: async (input: {
+      component: ReleaseComponent;
+      version?: string;
+      since?: string;
+      limit: number;
+    }) => getReleaseNotes(input),
+  },
 };
 
 export type DocsToolName = keyof typeof docsTools;
@@ -162,5 +184,6 @@ export function getDocsGuidance(ctx: DocsToolContext) {
 - Newt, Olm, and Gerbil are internal engineering names. Newt is the Pangolin site connector, Olm is the Pangolin client, and Gerbil is the relay server that runs on the Pangolin server. Use the product terms instead ("site", "client", "the Pangolin server" or "relay") and avoid the engineering names unless the user uses them first or asks about them. Docs pages and commands may still use these names (e.g. a newt install command); keep them inside commands, config, and links, but describe them to the user in product terms.
 - Pangolin has a hosted Cloud edition and a self-hosted edition (Community and Enterprise). When the answer differs between them, say which one you are describing.
 - When referring to Enterprise Edition, always remind people it is free for personal use and link to [Personal Use](${link('/self-host/enterprise-edition/personal-use')}).
-- For questions about the latest version of any Pangolin component, or when an answer needs current version numbers (e.g. pinning an image tag or checking whether someone is out of date), call get_latest_versions instead of guessing or relying on versions written in docs pages. Its data comes from a cached proxy of GitHub releases and may lag slightly; when you report versions, link the release notes and mention that the newest releases are always on the component's GitHub releases page.`;
+- For questions about the latest version of any Pangolin component, or when an answer needs current version numbers (e.g. pinning an image tag or checking whether someone is out of date), call get_latest_versions instead of guessing or relying on versions written in docs pages. Its data comes from a cached proxy of GitHub releases and may lag slightly; when you report versions, link the release notes and mention that the newest releases are always on the component's GitHub releases page.
+- For what changed, was fixed, or was added in a release, or what changed between someone's version and the latest (e.g. before upgrading, or whether a bug is fixed), call get_release_notes. Summarize the relevant changes and link the release notes rather than pasting them in full. Release notes describe changes; for how to configure or use a feature, still ground the answer in the docs.`;
 }
