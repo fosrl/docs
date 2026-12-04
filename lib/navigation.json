@@ -263,27 +263,22 @@
             "manage/remote-node/backhaul"
           ]
         },
-        "manage/endpoints-and-pops",
-        "manage/integration-api",
-        "manage/branding"
-      ]
-    },
-    {
-      "group": "Internet Security",
-      "pages": [
-        "internet-security/understanding-security",
-        "internet-security/ad-and-malware-blocking",
         {
-          "group": "DNS Filtering",
+          "group": "DNS Filtering (Internet Security)",
           "icon": "shield",
           "pages": [
+            "internet-security/understanding-security",
+            "internet-security/ad-and-malware-blocking",
             "internet-security/dns-filtering/how-it-works",
             "internet-security/dns-filtering/enable-on-roles",
             "internet-security/dns-filtering/dns-lists",
             "internet-security/dns-filtering/placeholder-page",
             "internet-security/dns-filtering/query-logs"
           ]
-        }
+        },
+        "manage/endpoints-and-pops",
+        "manage/integration-api",
+        "manage/branding"
       ]
     },
     {
