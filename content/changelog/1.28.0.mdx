@@ -1,0 +1,32 @@
+## 1.28.0
+
+<p className="changelog-date">December 7, 2026</p>
+
+### Read the Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.28: xxxxxx](https://pangolin.net/news/1-28-release)
+
+### What's Changed [!toc]
+- Add DNS-based internet traffic filtering for clients with managed block lists (Ads, Social Media, Adult Content, etc) and custom block and allow lists
+- Add a placeholder page that blocked DNS queries are redirected to (EE)
+- Add DNS query logging and analytics for clients (EE)
+- Add Google and Azure identity provider integrations with directory sync and groups injection (EE)
+- Add CIDR aliases for private resources to map one CIDR to another internal CIDR to prevent conflicts across resources
+- Add the ability to restart and disconnect a client from the dashboard
+- Add the ability to import a domain from another organization
+- Add the Antigravity CLI to the AI client setup guides
+- Add the `flags.allow_local_site_internal_targets` flag to allow internal targets on local sites (disabled in 1.27.2)
+- Improve domains and identity providers shared with other organizations so they must be unassociated before deleting
+- Improve the browser RDP session with a sharper image on HiDPI and scaled displays, following window resizes
+- Improve API documentation with response types
+- Fix AI gateway not relaying Retry-After, rate limit and request ID headers
+- Fix API information included in the anonymous client payload when loading certain pages
+- Fix the browser VNC session with not showing cursor sometimes
+- Fix the ACME account key being readable by other users
+- Fix the installer creating `config.yml` and `privateConfig.yml` with overly open file permissions
+- Fix audit logs not being written on enterprise builds sometimes
+- Fix deprecated ACME warning when `privateConfig.yml` is missing
+- Fix SSH logs missing from event streaming destinations
+- Dependency security updates
+- General UI improvements
+- Various other bug fixes
