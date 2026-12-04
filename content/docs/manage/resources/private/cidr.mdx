@@ -64,12 +64,6 @@ The alias has to meet these rules:
 - It does not overlap the organization's subnet or utility subnet.
 - It does not overlap the destination or alias of any other private resource in the organization.
 
-Pangolin stores the alias as its network address, so `10.201.0.7/24` is saved as `10.201.0.0/24`.
-
-<Note>
-Sites need Newt 1.21.0 or later to translate alias addresses. Sites on older versions keep serving the destination, but traffic to the alias range won't reach the remote network until the site is updated.
-</Note>
-
 CIDR aliases are separate from [DNS aliases](/manage/resources/private/alias), which give a hostname to a single host and can't be used on CIDR resources.
 
 ## Overlapping Networks

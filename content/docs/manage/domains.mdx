@@ -105,17 +105,13 @@ To import a domain, you need to be an admin in both the organization that alread
 </Step>
 </Steps>
 
-Domains defined in the self-hosted config file are already available in every organization, so they can't be imported. In Pangolin Cloud, an imported domain counts toward the importing organization's domain limit.
+Domains defined in the self-hosted config file are already available in every organization, so they can't be imported.
 
 ### Removing a Shared Domain
 
 When a domain is shared with more than one organization, the action menu for that domain shows **Unassociate**. Unassociating removes the domain from the current organization only and leaves it in the others.
 
 A shared domain can't be deleted while other organizations still use it. Pangolin lists the organizations it is shared with, and you need to unassociate it from all of them before deleting it from the last one.
-
-### Importing Through the API
-
-The [Integration API](/manage/integration-api) can import a domain with `POST /org/{orgId}/domain/{domainId}/import`, passing the source organization in the body as `{"sourceOrgId": "..."}`. This route requires a root API key, because an organization API key can't belong to both the source and the target organization.
 
 ## Custom DNS Records
 
