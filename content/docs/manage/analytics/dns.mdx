@@ -1,0 +1,59 @@
+---
+title: "DNS Query Logs"
+description: "DNS query logs record the domains Pangolin clients look up, whether each lookup was allowed or blocked, and which DNS lists it matched"
+---
+
+DNS query logs record the DNS lookups answered by Pangolin clients in your organization, both allowed and blocked. Each entry shows which device and user looked up a domain, whether [DNS filtering](/internet-security/dns-filtering/how-it-works) allowed or blocked it, and which DNS lists the domain is on.
+
+<Note>
+DNS query logs are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+</Note>
+
+For how to use the logs and the DNS analytics dashboard with DNS filtering, see [DNS Query Logs and Analytics](/internet-security/dns-filtering/query-logs).
+
+## What are DNS Query Logs?
+
+DNS query logs are useful for:
+
+- Finding out why a site won't load for a user
+- Seeing which devices looked up a known malware or phishing domain
+- Trying a DNS list before you enforce it on a role
+- Reviewing which domains are looked up most across the organization
+
+Clients group queries before reporting them. Each entry is one domain, looked up by one client, with one result, during a reporting interval of about a minute. A short delay before entries appear in the table is expected.
+
+<Warning>
+DNS query logs show every site people visit. Set retention to the shortest period that meets your needs.
+</Warning>
+
+## DNS Query Log Fields
+
+Each DNS query log entry contains the following fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `timestamp` | number | Unix timestamp (in seconds) of the first query for the domain in the reporting interval |
+| `domain` | string | The domain that was looked up |
+| `action` | string | `allowed` or `blocked` |
+| `count` | number | How many times the client looked up the domain in the interval |
+| `clientId` | number \| null | The Pangolin [client ID](/manage/clients/understanding-clients) that made the queries |
+| `clientName` | string \| null | The name of the client |
+| `userId` | string \| null | The user ID, for user devices |
+| `userEmail` | string \| null | The user's email, for user devices |
+| `lists` | string[] | Every built-in category and custom [DNS list](/internet-security/dns-filtering/dns-lists) the domain is on, including lists the client's roles don't use |
+
+## Log Retention
+
+DNS query logging is off by default. Clients don't report queries until you set a retention period.
+
+To turn it on, go to the organization's **Settings**, open the **Logs** tab, and set **DNS Query Log Retention**. Choose **Disabled** to stop collecting DNS queries. Once retention is set, every Pangolin client in the organization reports its queries, including clients whose roles don't block anything.
+
+<Note>
+DNS query logs can generate a lot of data, since every device makes many lookups. Consider your storage capacity when configuring retention periods.
+</Note>
+
+## Viewing and Exporting
+
+Go to **Logs** > **DNS Queries** for the log table. Pick a time range and filter by action, domain, user, client or list from the column headers. For charts and top domains, users and lists, go to **Analytics** > **DNS Queries**.
+
+Logs can be exported to CSV for external analysis and archival, from the table view in the Pangolin dashboard or through the Pangolin API. In the CSV, the `lists` column holds list names separated by semicolons. To send DNS queries to a SIEM or object storage as they arrive, use [Event Streaming](/manage/analytics/streaming).

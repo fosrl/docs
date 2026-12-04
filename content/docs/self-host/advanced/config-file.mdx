@@ -1209,6 +1209,53 @@ The catalog feeds Known Models pickers, wildcard discovery, provider selection, 
   </Expandable>
 </ResponseField>
 
+### DNS Blocklists
+
+Where Pangolin gets the built-in category lists used by [DNS filtering](/internet-security/dns-filtering/how-it-works). By default it downloads them from the Fossorial API. Set `path` to read them from disk instead, for servers that can't reach the API or that should use your own lists.
+
+```yaml title="config.yml"
+dns_blocklists:
+    upstream_url: "https://api.fossorial.io/api/v1/dns-blocklists"
+    refresh_interval_min_hours: 6
+    refresh_interval_max_hours: 12
+    # Read lists from disk instead of upstream_url, for offline servers:
+    # path: "/var/lib/pangolin/blocklists"
+```
+
+<ResponseField name="dns_blocklists" type="object">
+  Built-in DNS category list settings. Omit this block to use the defaults.
+
+  <Expandable title="DNS Blocklists">
+    <ResponseField name="upstream_url" type="string" default="https://api.fossorial.io/api/v1/dns-blocklists">
+      HTTP endpoint Pangolin downloads the category lists from. Ignored when `path` is set.
+    </ResponseField>
+
+    <ResponseField name="path" type="string">
+      Directory to read the category lists from instead of `upstream_url`. No default.
+
+      The directory uses the same layout the lists are published in. Each file is in hosts format:
+
+      ```
+      <path>/hosts                       ads and malware
+      <path>/alternates/fakenews/hosts   fake news
+      <path>/alternates/gambling/hosts   gambling
+      <path>/alternates/porn/hosts       adult content
+      <path>/alternates/social/hosts     social media
+      ```
+
+      Each file under `alternates/` contains the base `hosts` list plus its own category. Pangolin subtracts the base list to get the category. Files are re-read when they change.
+    </ResponseField>
+
+    <ResponseField name="refresh_interval_min_hours" type="number" default="6">
+      Lower bound, in hours, for how often Pangolin downloads the lists from `upstream_url` again.
+    </ResponseField>
+
+    <ResponseField name="refresh_interval_max_hours" type="number" default="12">
+      Upper bound, in hours, for the refresh interval. Pangolin waits a random time between min and max so many servers don't hit the upstream at the same moment.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
 ### Offline Checker
 
 The offline checker decides when sites, clients, and remote exit nodes are marked offline. It runs on a fixed interval and marks anything that has not checked in within its threshold as offline, which drives the online/offline status in the dashboard, [alert rules](/manage/alerting/alert-rules) such as `site_offline`, and [multi-site failover](/manage/resources/private/multi-site-routing).

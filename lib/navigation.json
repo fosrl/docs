@@ -222,6 +222,7 @@
             "manage/analytics/access",
             "manage/analytics/connection",
             "manage/analytics/ssh",
+            "manage/analytics/dns",
             "manage/analytics/action",
             "manage/ai/session-logs",
             "manage/ai/usage-analytics",
@@ -272,8 +273,7 @@
             "internet-security/dns-filtering/how-it-works",
             "internet-security/dns-filtering/enable-on-roles",
             "internet-security/dns-filtering/dns-lists",
-            "internet-security/dns-filtering/placeholder-page",
-            "internet-security/dns-filtering/query-logs"
+            "internet-security/dns-filtering/placeholder-page"
           ]
         },
         "manage/endpoints-and-pops",
