@@ -1,0 +1,26 @@
+## 1.17.0
+
+<p className="changelog-date">April 4, 2026</p>
+
+### Read the Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.17 - Multiple roles per user, site provisioning keys, log streaming, and more](https://pangolin.net/news/1-17-release)
+
+### What's Changed [!toc]
+
+- Add multiple role assignment for users (full RBAC)
+- Add improved role mapping handling during auto-provisioning for identity providers
+- Add built-in templates for Google and Azure to global identity providers
+- Add region blocking within the rulesets to restrict or allow traffic based on geographic location
+- Add site provisioning keys to create sites on first start without pre-generating IDs/Secrets
+- Add pending sites page, where new sites created with a provisioning key must be manually approved
+- Add editing the identifier of private resources
+- Add connection logging of every TCP and UDP session through private resources (requires Newt ^1.11.0)
+- Add SSH sessions to access logs
+- Add log/event streaming (SIEM)
+- Add domain CRUD endpoints to integration API
+- Add endpoint to reset bandwidth to integration API
+- Improve persist user locale preference to database
+- Fix display actual values for WireGuard site credentials
+- General UI improvements
+- Various other bug fixes

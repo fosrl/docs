@@ -1,0 +1,20 @@
+## 1.0.0-beta.12
+
+<p className="changelog-date">February 5, 2025</p>
+
+### What's Changed [!toc]
+
+- Allow resources to use the base domain if `allow_base_domain_resources` flag is set
+- Add ability to transfer resource to different site
+- Support using IP address in Gerbil's `base_endpoint` field
+- Create resource dialog resets upon closing
+- Fix bug preventing updating raw TCP/UDP port on existing resource
+- Fix "Authentication" column sorting on resources table
+- Use Traefik v3.3.3 in the installer
+- Add Docker network config to docker compose for installer
+
+### Cloudflare Proxy ON [!toc]
+
+We tested and can confirm that you can enable the Cloudflare Proxy (orange cloud) on your DNS records for Pangolin. You should setup wildcard certificates with your Cloudflare API keys and use Full (Strict) SSL mode. [Read more on how to configure here](https://docs.fossorial.io/Getting%20Started/dns-networking#notes-on-cloudflare-proxy).
+
+**Note:** You're bound by the Cloudflare terms of service as soon as you enable the proxy.

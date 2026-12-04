@@ -1,0 +1,31 @@
+## 1.12.0
+
+<p className="changelog-date">November 1, 2025</p>
+
+### What's Changed [!toc]
+
+* UI for managing and applying blueprints
+* Show Olm client versions and update notifications in UI
+* Allow cert resolver to be changed in the UI on domains
+* Show domain records in a domain view screen
+* Request, action, and access logs in the UI with CSV export and retention
+* Enforce MFA, session, and password reset for org users
+* Proxy protocol support for Raw TCP resources
+* Add loading indicator when switching routes
+
+### Enabling Proxy Protocol [!toc]
+
+To enable proxy protocol on TCP resources, the following needs to be entered into the dynamic config for Traefik. This is because Traefik does not support serversTransport config from a dynamic source. 
+
+Edit `dynamic_config.yml` and add toward the bottom:
+
+```yaml
+tcp:
+  serversTransports:
+    pp-transport-v1:
+      proxyProtocol:
+        version: 1
+    pp-transport-v2:
+      proxyProtocol:
+        version: 2
+```

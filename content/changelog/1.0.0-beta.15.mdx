@@ -1,0 +1,35 @@
+## 1.0.0-beta.15
+
+<p className="changelog-date">February 27, 2025</p>
+
+### What's Changed [!toc]
+
+- Support for adding more than one base domain
+	- SSO works across multiple base domains
+- Automatically install and configure Crowdsec via installer script
+	- Add option to add Crowdsec on new installs via installer script
+	- Add option to add Crowdsec to existing installs via installer script
+- Add support h2c as method to resource target
+- Strip :80 and :443 from domain to before matching to resource 
+	- Fix Plex custom URL on iOS app connectivity issue 
+- Evaluate rules even if all auth is disabled for resource
+- Fix bug causing targets and rules tables to only show 10 rows
+- Delete stale data (expired sessions) from database on start up
+
+### Automatic Crowdsec Add-on [!toc]
+
+#### If you already have Pangolin installed: [!toc]
+
+Fully update the latest Pangolin version first. Make sure she stack is not running, then, download the latest installer and rerun it as root. It will detect that you have already installed Pangolin and will prompt for a Crowdsec install. Respond yes.
+
+Your stack will be brought down and backed up in the local directory. Crowdsec will be added to the config files and the stack will be brought back up. If config is broken untar the backup created at runtime and replace.
+
+#### For first time installs: [!toc]
+
+Go through installation steps as usual. The last question will ask if you want to install Crowdsec. Respond yes. 
+
+### Multiple Base Domains [!toc]
+
+You can now use more than one domain in Pangolin. The migration script will handle migrating your old domain to the new config format. To add new domains, see the `domains` section of the Pangolin config file in the [docs](https://docs.fossorial.io/Pangolin/Configuration/config#domains).
+
+<img src="/images/changelog/bfd59c6c-396f-4f56-b68b-c17de6e3be6f.png" alt="SCR-20250227-jwtp" />

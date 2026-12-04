@@ -1,0 +1,33 @@
+## 1.27.2
+
+<p className="changelog-date">November 30, 2026</p>
+
+### Read the Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.27: Managed Client Settings, Per-Org Client Settings](https://pangolin.net/news/1-27-release)
+
+### What's Changed [!toc]
+- Add `MIGRATION_BACKUP_RETENTION` to limit how many SQLite migration backups are kept
+- Add individual event fields like \{\{orgId\}\} to HTTP log streaming templates
+- Add `traefikdisable_http_config` to turn off the Traefik HTTP config endpoint
+- Improve Enterprise Docker image tags to put the version first
+- Improve dependencies with the latest updates
+- Fix log streaming resending delivered events after a partial failure
+- Fix log streaming dropping the backlog while a rate-limited destination was still accepting events
+- Fix Pangolin not exiting when PostgreSQL is unreachable at startup
+- Fix disabled config-managed domains not being removed
+- Fix the installer overwriting ACME resolver settings when adding CrowdSec
+- Fix client access not updating when a role is deleted
+- Fix long values overflowing the custom DNS records table
+- Fix local sites attaching to another organization's remote exit node
+- Fix local sites exposing Pangolin's internal services
+- Fix redirects and blueprints claiming the dashboard host or other organizations' hosts
+- Fix the private AI gateway not checking Traefik trust and site resource access
+- Fix AI providers, alert webhooks and log streaming reaching internal addresses
+- Fix device approvals being decided from another organization
+- Fix custom roles granting permissions they don't have
+- Fix cached organization membership being trusted for the wrong user
+- Fix resources being discoverable by numeric ID
+- Fix the browser gateway trusting the host header without Traefik's token
+- Fix prototype pollution through Docker label keys
+- Fix round-trip site messages not being scoped to their organization

@@ -1,0 +1,72 @@
+## 1.14.0
+
+<p className="changelog-date">December 23, 2025</p>
+
+### What's Changed [!toc]
+
+* Add port firewalling for Private Resources
+* Add option to disable icmp packets over private resources
+* Add option to pull client relay port from config
+* Add option to make the 21820 port configurable
+* Add wildcard alias resources
+* Add OIDC authentication error response support
+* Add [login page customization](/manage/branding) (EE)
+* Allow changing site on private resources
+* Add ASN-based resource rule matching
+* Fix: filter dates evaluated at module load time
+* Refactor: save button positionning
+* Fix: Adding the blueprints list/get access via API
+* Refactor:  Update `<DomainPicker />` to accept default values
+* Fix: Extend Basic Auth compatibility with browsers #1698
+* Add [maintenance screen](/manage/resources/public/maintenance) support (EE)
+* Fix: Prevent cache memory leak with maxKeys limit and conditional caching
+* Fix: Support public-resources and private-resources in Docker blueprint labels
+* Fix: Add missing gnupg utility during Docker installation
+* ci: parallelize test workflow
+* feat(setup): allow declaring a server setup token through env variable
+* Small UI Improvements
+
+### Recommended Versions [!toc]
+
+Pangolin is backward compatible with older versions of its components. However, access to new features requires that all components be updated to their latest versions. We strongly recommend keeping everything up to date to ensure you benefit from the newest functionality, improvements, and fixes.
+
+- Pangolin 1.14.0+
+- Badger 1.3.1+
+- Gerbil 1.3.0+
+- Olm 1.3.0+
+  - Note: If you're using a client for macOS, Windows, or Pangolin CLI, simply update to the [latest versions](/manage/clients/update-client).
+- Newt 1.8.0+
+
+<Warning>
+For the clients feature to work you need to have updated Gerbil to 1.3.0 and have [UDP port 21820](https://docs.pangolin.net/self-host/dns-and-networking#port-configuration) open on the VPS firewall and in [the docker compose file](https://docs.pangolin.net/self-host/manual/docker-compose#docker-compose-configuration). 
+</Warning>
+
+### CROWDSEC USERS PLEASE READ [!toc]
+
+Due to an earlier misconfiguration of the health check for Crowdsec installs you may get rate limited due to Crowdsec's new policies. [Please follow the info in this discussion to make the change to prevent rate limiting.](https://github.com/orgs/fosrl/discussions/2119)
+
+### Badger Supports Real IP with Cloudflare Proxy [!toc]
+
+Badger 1.3.0 supports pulling the real IP when behind the Cloudflare Proxy. Support for this is enabled by default. Read more in the [Badger release notes](https://github.com/fosrl/badger/releases/tag/v1.3.0).
+
+### Port Firewalling and ICMP Ping Support in Private Resources [!toc]
+
+Private resources now support more granular access controls for ports and protocols. For TCP and UDP traffic, you can choose to allow all ports, block all ports, or define a specific set of allowed ports and port ranges.
+
+In addition, private resources now support ICMP ping. Previously, ICMP traffic was always blocked, preventing you from using tools like ping to test connectivity. With this update, ICMP ping is enabled by default and can also be disabled at any time through the resource’s firewall settings.
+
+<img src="/images/changelog/eea44d9e-1aa0-409c-8ccc-ab7e271529d3.png" alt="image" />
+
+### Wildcard Alias [!toc]
+
+Private resources now support wildcard DNS aliases. Instead of defining a single, explicit alias, you can now use a wildcard like `*.vpn.internal`, which will resolve all matching subdomains to the destination host.
+
+This is useful, for example, when running a reverse proxy (such as Traefik) alongside the site connector (Newt). Multiple services can be routed by hostname and served over HTTPS with valid certificates, while remaining accessible only privately over the tunnel.
+
+### Use Private DNS Servers with Pangolin Clients [!toc]
+
+Pangolin clients on Windows, macOS, and Linux now support routing DNS queries through the secure tunnel. This allows you to configure a self-hosted or private DNS server that the client will use whenever it is connected.
+
+When this feature is enabled, all DNS resolution is performed over the tunnel instead of the local network. As long as you have a private resource configured that grants the client access to the DNS server, queries will be securely resolved within your private infrastructure.
+
+To use this feature, please update your client to the latest available versions.

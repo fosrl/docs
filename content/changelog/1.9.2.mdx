@@ -1,0 +1,19 @@
+## 1.9.2
+
+<p className="changelog-date">August 27, 2025</p>
+
+### What's Changed [!toc]
+* Bug fixes for registering exit nodes
+* Managed geoblocking 
+
+#### BREAKING [!toc]
+
+If you are on a managed node and update Gerbil to 1.2.1 you need to allow the proxy protocol with something like the following in your `config/traefik_config.yml`
+
+```yaml
+websecure:
+    proxyProtocol:
+      trustedIPs:
+        - 0.0.0.0/0
+        - ::1/128
+```

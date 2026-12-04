@@ -1,0 +1,56 @@
+## 1.8.0
+
+<p className="changelog-date">July 30, 2025</p>
+
+### What's Changed [!toc]
+
+- Add client tunneling capabilities to Pangolin!
+- Allow entering password even if security keys are present on an account
+- Add basic member portal dashboard with links to visit resources
+- Bug fixes related to resource domain create and update
+- Clean up resources when deleting an org
+
+### Client tunneling [!toc]
+
+#### Introducing Pangolin Clients ("Olm") [!toc]
+
+We're excited to introduce **Pangolin Clients** ([nicknamed "Olm"](https://github.com/fosrl/olm)) - a CLI-based peer-to-peer or relay VPN solution that transforms your Newt site into a secure connectivity hub without requiring open ports.
+
+#### What are Pangolin Clients? [!toc]
+
+Pangolin Clients are a lightweight VPN solution built on a **hub-and-spoke model**:
+- Your **Newt site acts as the hub**, with clients as the spokes
+- Unlike mesh-based systems (Tailscale, NetBird), this centralized approach provides VPN capabilities **without opening ports**
+- Data relays through Gerbil on your VPS, with optional `--holepunch` for direct NAT hole-punching connections
+
+#### Key Features [!toc]
+
+**Cross-Platform Support**: CLI clients available for macOS, Windows, and Linux
+
+**Flexible Access Control**: 
+- Grant clients access to one or more sites (requires `--accept-clients` flag in Newt)
+- Control specific network resources or allow full network access
+- Define clients with secret credentials (similar to defining sites in Pangolin)
+
+**Secure Connectivity**: Leverages the same port-free security model as Newt's browser-based access
+
+#### Use Cases [!toc]
+
+- **Multi-network connectivity**: Connect home, office, and cloud VPCs
+- **Remote management**: Use Newt as a jump box for SSH and other remote access
+- **Lightweight VPN alternative**: Secure connectivity without complex mesh configurations
+- **Self-hosted remote access**: Maintain control over your VPN infrastructure
+
+#### Current Status [!toc]
+
+This is an **early-stage release** designed to gather community feedback. The clients are currently minimal and CLI-only, not yet tied to user accounts. We're releasing this basic version to see if the community finds it useful - if so, we'll continue to refine and expand the feature set!
+
+#### Getting Started [!toc]
+
+Ready to try Pangolin Clients? Update to version 1.8.0 and follow our [migration guide](https://docs.fossorial.io/Pangolin/clients#migration) to update all components.
+
+**Resources:**
+- [Client demo video](https://youtu.be/jg8Bb05hlnI)
+- [Migration guide](https://docs.digpangolin.com/manage/clients/add-client#prerequisites)
+
+We're excited to see how you use this new capability and welcome your feedback as we continue building the best self-hosted remote access solution!

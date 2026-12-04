@@ -1804,6 +1804,13 @@ private-resources:
         Container label: `pangolin.private-resources.internal-net.alias=*.internal.example.com`
       </ResponseField>
 
+      <ResponseField name="cidr-alias" type="string">
+        Only for `mode: cidr`. An IPv4 range the same size as `destination` that clients can use instead of it; each address maps to the matching address in the destination. Must not overlap the destination, the organization's subnets, or any other private resource. See [CIDR Alias](/manage/resources/private/cidr#cidr-alias).
+
+        YAML: `cidr-alias: 192.168.100.0/24`  
+        Container label: `pangolin.private-resources.internal-net.cidr-alias=192.168.100.0/24`
+      </ResponseField>
+
       <ResponseField name="roles" type="array of strings">
         Roles allowed to access the resource. The `Admin` role is reserved and cannot be listed here.
 

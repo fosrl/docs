@@ -16,7 +16,7 @@ Loopback on the site host is another case: if the resource destination is `127.0
 
 ## CIDRs vs. IPs
 
-An alias can only be created for a resource that is a single host (IP or FQDN). Aliases cannot be created for resources that are CIDR ranges because it would be ambiguous which host within the range the alias should point to.
+An alias can only be created for a resource that is a single host (IP or FQDN). Aliases cannot be created for resources that are CIDR ranges because it would be ambiguous which host within the range the alias should point to. To make an overlapping CIDR range distinct, use a [CIDR alias](/manage/resources/private/cidr#cidr-alias) instead, which maps a different IP range onto the destination.
 
 ## Domain Structure
 

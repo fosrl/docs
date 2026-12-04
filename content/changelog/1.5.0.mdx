@@ -1,0 +1,26 @@
+## 1.5.0
+
+<p className="changelog-date">June 5, 2025</p>
+
+### What's Changed [!toc]
+
+- Add support for PostgresSQL
+	- See [the docs](https://docs.fossorial.io/Pangolin/Database/postgres) for how to use PostgreSQL with Pangolin
+- Import host and port into resource target via Docker socket
+	- Requires Newt version 1.1.4 or greater
+	- See [the docs](https://docs.fossorial.io/Newt/overview) for how to configure this functionality
+- Pass `Remote-User`, `Remote-Email`, and `Remote-Name` to resource via Badger
+	- Requires Badger version 1.2.0 or greater
+	- See [the docs](https://docs.fossorial.io/Badger/how-to-update) for how to update Badger
+	- Thanks @pyrho for working on this!
+- Add new logo files
+- Add GET roles to integration API
+- Fix bug improperly splitting port from IPv6 address when evaluating rules
+- Bump Traefik version and add log rotation in installer
+- Allow installer to run without sudo
+
+### Docker Socket [!toc]
+
+This is a community contribution. Huge thanks to @improbableone for working on this!
+
+<img src="/images/changelog/219ae37c-e1cd-498a-aa0b-c3c2202397cb.png" alt="SCR-20250605-kgcr" />

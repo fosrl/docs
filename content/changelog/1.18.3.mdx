@@ -1,0 +1,26 @@
+## 1.18.3
+
+<p className="changelog-date">May 7, 2026</p>
+
+### Read the 1.18 Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.18 - HTTPS Private Resources, Multi-Site Routing, and Alerting](https://pangolin.net/news/1-18-release)
+
+### What's Changed [!toc]
+* Add pagination to user and role dropdown to handle many users and roles
+* Add link to http private resources on the member page
+* Add translations to the member page
+* Add clear certificates pangctl command
+* Add flattened data fields from the \{\{data\}\} object in alert webhooks
+* Add ENABLE_SQLITE_WAL_MODE env var to enable WAL mode for sqlite
+* Fix mismatched resource health status with preexisting health check status
+* Fix preexisting health checks may not have a name
+* Fix midnight time of day issue with status history display
+* Fix overlap alias addresses when creating more than one private resource in blueprints
+* Fix memory leak issue with sqlite and drizzle
+* Fix finding all json files when a directory is passed to acme_json_path
+* Fix make sure the domain is defined on a http resource when creating it
+* Fix alerting features and provisioning showing when disable_enterprise_features is set
+* Fix exclude local/private/CGNAT IPs from COUNTRY=ALL and ASN=ALL/AS0 geo-blocking rules
+* Small UI improvements
+* Small speed increases in a couple of places

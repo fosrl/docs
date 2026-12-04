@@ -972,3 +972,21 @@ details[open] > summary > .pg-accordion-chevron {
     grid-template-columns: 10rem 1fr;
   }
 }
+
+/* ---------- changelog (content/changelog) ---------- */
+.changelog-date {
+  margin-top: -0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+/* release sections sit well below the version heading */
+.changelog :where(h3):not(:where(.not-prose, .not-prose *)) {
+  margin-top: 1.75em;
+  font-size: 1.0625rem;
+}
+
+.changelog :where(h4, h5, h6):not(:where(.not-prose, .not-prose *)) {
+  margin-top: 1.5em;
+  font-size: 0.9375rem;
+}

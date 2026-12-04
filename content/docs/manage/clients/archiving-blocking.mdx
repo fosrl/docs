@@ -1,7 +1,23 @@
 ---
 title: "Archiving & Blocking"
-description: "Manage clients and block unwanted connections"
+description: "Restart, disconnect, archive, and block clients from the dashboard"
 ---
+## Restarting and Disconnecting Clients
+
+You can restart or disconnect a connected client, either a user device or a machine, from the dashboard. Both actions are in the client list:
+
+1. Navigate to the client in your client list
+2. Click the Action Menu (three dots)
+3. Select **Restart** or **Disconnect** and confirm
+
+**Restart** tells the client to tear down its tunnel and connect again. The client loses connectivity for a few seconds and then comes back on its own. Use it when a client is stuck or not picking up changes. Remote restart needs a recent client version; if the client is too old, Pangolin returns an error asking you to update it.
+
+**Disconnect** stops the client's tunnel and it stays offline until someone starts it again on the device. Disconnect works with every client version.
+
+Both actions only work while the client is online, and they need permission to update clients. Disconnecting does not revoke access: the user or machine can reconnect whenever they start the client again. To keep a device from reconnecting, [block](#blocking-devices) it. For a machine client, you can also [regenerate its credentials](/manage/clients/machine-clients#regenerate-vs-regenerate-and-disconnect).
+
+Both actions are also available through the [Integration API](/manage/integration-api) as `POST /client/{clientId}/restart` and `POST /client/{clientId}/disconnect`.
+
 ## Blocking Devices
 
 To block a device that has been compromised or lost:

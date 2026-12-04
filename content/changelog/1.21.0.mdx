@@ -1,0 +1,23 @@
+## 1.21.0
+
+<p className="changelog-date">July 20, 2026</p>
+
+### Read the 1.21 Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.21: Same Network Detection](https://pangolin.net/news/1-21-release)
+
+### What's Changed [!toc]
+
+- Add same network detection for clients and sites, so connection don’t relay when they are on the same network (requires updated clients and sites)
+- Add option to associate an access token (share link) to a specific account user
+- Add optional access token (share link) session persistence when access token is passed via a query parameter or a header, so they don't have to passed on every request
+- Add remember last used IdP and mark as last used
+- Add enabled toggle to private resources
+- Add pending resource state to resources created on a pending site via a provisioning key and provisioning blueprint
+- Add clean up pending resources if reject pending site
+- Add site provisioning key routes to integration API
+- Improve integration API for consistency in PUT/PATCH, route naming, and Swagger organization
+- Fix improper query param encoding for email addresses preventing `+` characters in emails
+- Dependency security updates 
+- General UI improvements
+- Various other bug fixes

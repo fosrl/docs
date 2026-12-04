@@ -47,6 +47,31 @@ When the same CIDR is reachable from multiple site connectors, attach all applic
 Only attach sites that can actually reach the configured CIDR. Mixing sites on unrelated networks where some cannot reach the range leads to unpredictable routing.
 </Warning>
 
+## CIDR Alias
+
+A CIDR alias is an optional second range that clients can use in place of the destination. It must be an IPv4 range of the same size as the destination, and each address in the alias maps to the address at the same position in the destination. With a destination of `192.168.1.0/24` and an alias of `192.168.100.0/24`, traffic a client sends to `192.168.100.25` is delivered by the site to `192.168.1.25`.
+
+The main use is telling apart ranges that are the same on different sites. If two offices both use `192.168.1.0/24`, create a CIDR resource for each one with its own alias, for example `10.201.0.0/24` for the first office and `10.202.0.0/24` for the second. Users connect to the alias addresses, and each alias always routes to its own site.
+
+Clients route both the destination and the alias, so the original addresses still work as well.
+
+To set an alias, enter it in the **CIDR Alias** field when creating or editing a CIDR resource. The alias shows next to the destination in the private resources table.
+
+The alias has to meet these rules:
+
+- It is an IPv4 CIDR range with the same prefix length as the destination. A `/24` destination needs a `/24` alias.
+- It does not overlap the destination.
+- It does not overlap the organization's subnet or utility subnet.
+- It does not overlap the destination or alias of any other private resource in the organization.
+
+Pangolin stores the alias as its network address, so `10.201.0.7/24` is saved as `10.201.0.0/24`.
+
+<Note>
+Sites need Newt 1.21.0 or later to translate alias addresses. Sites on older versions keep serving the destination, but traffic to the alias range won't reach the remote network until the site is updated.
+</Note>
+
+CIDR aliases are separate from [DNS aliases](/manage/resources/private/alias), which give a hostname to a single host and can't be used on CIDR resources.
+
 ## Overlapping Networks
 
-If the same IP range exists on multiple sites, Pangolin resolves the conflict automatically. CIDR resources cannot use [aliases](/manage/resources/private/alias)—aliases apply to individual hosts only. If you need predictable routing to a specific site, create separate [host resources](/manage/resources/private/host) for the machines you care about instead of relying on a shared CIDR range.
+If the same IP range exists on multiple sites, Pangolin picks one site to send traffic for that range to. To reach a specific site's copy of the range, give the resource a [CIDR alias](#cidr-alias) and connect to the alias addresses. You can also create separate [host resources](/manage/resources/private/host) with DNS [aliases](/manage/resources/private/alias) for individual machines you care about.

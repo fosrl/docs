@@ -1,0 +1,39 @@
+## 1.19.1
+
+<p className="changelog-date">June 12, 2026</p>
+
+### Read the 1.19 Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.19: Browser Remote Access — SSH, RDP, VNC & More](https://pangolin.net/news/1-19-release)
+
+### What's Changed [!toc]
+
+- Add resource policies for public resources
+- Add browser based RDP access via public resources (requires newt >1.13.0)
+- Add browser based VNC access via public resources (requires newt >1.13.0)
+- Add browser based SSH access via public resources (requires newt >1.13.0)
+- Add native Pangolin SSH mode (for private and public resources) that does not require configuring OpenSSH server and PAM (requires newt >1.13.0)
+- Add auto update Newt option for all sites in the org or specific sites (requires newt >1.13.0)
+- Add searchable and filterable custom labels on sites and resources
+- Add share link post authentication redirect path
+- Add pangctl command to make more than one user server admin
+- Add PostgreSQL and Redis install options in the installer
+- Fix public resource showing as degraded when WireGuard targets were added alongside healthy Newt targets
+- Fix custom branding logo URL not accepting links
+- Fix pasting the device code not accepting paste
+- Fix enforce absolute paths in sudo commands
+- Fix refresh end time on logs tables
+- Fix accept partially valid Docker labels instead of rejecting all
+- Fix restarting container on RC version causing migration errors
+- Fix cross site target assignment
+- Improve OpenAPI response payloads
+- Improve SSH configuration on private resources
+- Improve sort resource filter options in audit logs
+- Improve performance in certain hot paths
+- Improve clients get error when holepunching fails instead of getting stuck registering
+- Improve speed of API endpoints with thousands of sites and users
+- Improve add loading icons on all logs tables
+- Improve auto create roles added in Blueprints
+- Dependency security updates 
+- General UI improvements
+- Various other bug fixes

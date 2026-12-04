@@ -435,6 +435,11 @@
       "label": "Docs MCP Server",
       "href": "/about/docs-mcp-server",
       "icon": "robot"
+    },
+    {
+      "label": "Changelog",
+      "href": "/about/changelog",
+      "icon": "list-check"
     }
   ]
 }

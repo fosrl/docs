@@ -1,0 +1,14 @@
+## 1.0.0-beta.5
+
+<p className="changelog-date">January 13, 2025</p>
+
+### What's Changed [!toc]
+
+- Ability to create local sites that do not tunnel
+  - Discussed in #22 
+  - This enables you to use Pangolin and its auth as a normal reverse proxy without WireGuard tunnels
+- Create direct share links that do not require client side redirect
+  - Discussed in #35
+  - To take advantage of this, you must also update [Badger](https://github.com/fosrl/badger) to `v1.0.0-beta.2` in the `traefik_config.yml`. Our migration scripts will attempt to do this for you automatically upon updating Pangolin.
+- Bootstrap container volume if not already bootstrapped
+- Other small enhancements and bug fixes

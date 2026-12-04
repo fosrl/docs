@@ -1,0 +1,27 @@
+## 1.2.0
+
+<p className="changelog-date">April 6, 2025</p>
+
+### What's Changed [!toc]
+
+- Pass share link access token in headers for authenticated access
+- Shorten and prettify share links
+	- Old share links will still work (`?token=` format eventually is deprecated and will eventually be removed in favor of new link format)
+- Add resource visibility toggle on resources table
+- Use global table search for all tables to search across multiple columns
+- Fix updating admin user email creating new user in system
+ 
+
+### 5.2k Stars in 90 Days [!toc]
+
+April 5th (yesterday) marked 90 days from the initial release and announcement of the Pangolin project. In that time the repository has earned more than 5.2k stars! Thank you to everyone for the support and sharing the project!
+
+### Access Token in Headers [!toc]
+
+When you generate a share link, you have the option to pass the underlying access token in headers. If a valid access token is passed in each request from the client, fully authenticated requests are made through the proxy. Similarly, you can pass the access token in a query param on each request.
+
+<Note>
+This feature requires a Badger (Traefik middleware) plugin version of at least `v1.1.0`. Our auto-migration script will attempt to update this for you.
+</Note>
+
+<img src="/images/changelog/06fbd82c-9dd0-4604-a5b2-71d50e86ea6f.png" alt="SCR-20250406-kfzt" />

@@ -1,0 +1,15 @@
+## 1.0.0-beta.6
+
+<p className="changelog-date">January 16, 2025</p>
+
+### What's Changed [!toc]
+
+- Optionally set CORS config in config.yml (see [Docs](https://docs.fossorial.io/Pangolin/Configuration/config))
+  - Default CORS settings are more open to allow for insecure local access via http
+  - Installer will set strict CORS policy
+- Optionally set trust proxy in config.yml (see [Docs](https://docs.fossorial.io/Pangolin/Configuration/config))
+- Support for setting some config variables as environment variables (see [Docs](https://docs.fossorial.io/Pangolin/Configuration/config) where marked `Env: ...`)
+   - This was introduced to make Unraid setup easier
+- Automatically update exit nodes in database to use Gerbil start port from config if changed after the exit node was created
+- Optionally attempt to generate (and overwrite) Traefik config files if `GENERATE_TRAEFIK_CONFIG` environment variable is set
+  - This was introduced to make Unraid setup easier

@@ -1,0 +1,27 @@
+## 1.0.1
+
+<p className="changelog-date">March 10, 2025</p>
+
+### What's Changed [!toc]
+
+- Return 401 instead of 400 on bad login
+- Reset port input after adding target
+- Append site name to resource to distinguish resources with same name
+- Fix issue causing base domain resource to revert to subdomain resource on save auth methods
+- Optimize container size
+- Remove support for environment variables overriding config variables
+- Remove functionality to automatically generate config files
+
+### Attention Unraid Users! [!toc]
+
+<Note>
+Ignore this if you're only running Newt on Unraid. This is for Unraid users who are running the Pangolin server on Unraid.
+</Note>
+
+We’ve removed the feature that allowed certain configuration variables to be overridden by environment variables, except for the admin email and password. During the beta period, we made substantial changes to the configuration file structure, making it increasingly difficult to maintain compatibility with environment variables. Additionally, we’ve removed the functionality that automatically generated configuration and Traefik files when they were missing, as these features created more confusion than assistance.
+
+From now on, all configuration must be done by manually editing the configuration files. This approach ensures a single source of truth and consistent configuration methods across all deployments, rather than having different methods for Unraid users (environment variables), Docker Compose (config files), etc.
+
+Your existing deployment might break, but migrating is straightforward. Simply remove the old environment variables and update the configuration files according to your preferences. Refer to the documentation for guidance on how to correctly set up these files. The Unraid deploy guide has also been updated to reflect these changes.
+
+[Updated Unraid Guide](https://docs.fossorial.io/Getting%20Started/Manual%20Install%20Guides/unraid)

@@ -33,6 +33,8 @@ So you must add an [alias](/manage/resources/private/alias)—for example a host
 
 Use an IP CIDR range when many addresses should be reachable as one resource—for example, `10.1.0.0/16`. Any address inside the range is covered for users who have been granted access. The client installs routing for that prefix when they connect. This is the usual choice for whole subnets or segments instead of listing hosts one by one.
 
+A CIDR resource can also have a [CIDR alias](/manage/resources/private/cidr#cidr-alias), a second range of the same size that clients can use instead of the destination. This is how you reach the same range on different sites without conflicts.
+
 ### FQDN
 
 Use a fully qualified domain name when the resource is identified by DNS on the remote network—for example, `host.autoco.internal`. The Pangolin site resolves that hostname to an IP address on the network behind the site. That is a good fit when the host’s address can change but the name stays the same.
@@ -48,7 +50,7 @@ Another pattern is routing traffic destined for a public SaaS hostname through a
 
 Pangolin smooths away overlapping networks and arbitrarily chooses a single site to resolve the IP address or range to. This is because we want connection requests to any Resource to be as simple as possible for the end users: when they connect to a particular IP address or FQDN, Pangolin figures out which site to send it to and the end user never needs to figure this out.
 
-It is recommended that you create overlapping resources only if absolutely required. If you do, use [Aliases](/manage/resources/private/alias) to explicitly define which host should be used for a given FQDN or IP address and use the alias to connect.
+It is recommended that you create overlapping resources only if absolutely required. If you do, use [Aliases](/manage/resources/private/alias) to explicitly define which host should be used for a given FQDN or IP address and use the alias to connect. For overlapping CIDR ranges, give each resource a [CIDR alias](/manage/resources/private/cidr#cidr-alias): a non-overlapping range of the same size that maps address for address onto the destination on that resource's site.
 
 ### Overlapping destinations with local routes
 

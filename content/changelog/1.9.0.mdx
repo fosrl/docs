@@ -1,0 +1,56 @@
+## 1.9.0
+
+<p className="changelog-date">August 24, 2025</p>
+
+### What's Changed [!toc]
+
+* Add [self-hosted managed mode](https://docs.digpangolin.com/manage/managed) to use the cloud for self-hosted highly available Pangolin
+* Move site from resource to target so you can have multiple targets for a resource on different sites. This will allow you to create more highly available deployments!
+* Auto redirect to IdP on a per-resource basis
+* Setup token required to setup account for first time
+* Fix domain picker to be more intuitive
+* *Breaking* Change integration API to port 3004 by default
+* General bugfixes and improvements
+
+#### From the community! [!toc]
+* fix: adapt nix run command
+* Update versions
+* System wide default language detection via browser language header
+* Portbinding fixes
+* make IPv6 optional during install
+* Added checks for port 80 and 443
+* Pangctl command to reset a user’s passkeys (WebAuthn credentials)
+* Translation nb no
+* update node to LTS 22
+* fix: fixed api error message in createSite.ts
+* Update express to version 5
+* Add setup token security for initial server setup
+* Form Signup Improvements - Password Requirements & Pre-Filled Email on signup form Invite
+* add missing hostmeta export for PG schema
+* fix: change default integration_api to 3004
+
+### Managed Pangolin [!toc]
+
+In this deployment modality you can host your own nodes with cloud coordination and automatic fail over. Data always transits your servers and the cloud handles orchestration between all of your nodes.
+
+It's essentially just the normal self hosted Pangolin setup, but with added benefits of cloud integration and coordinated fail over.
+
+You can deploy a managed Pangolin node in seconds [using the installer](https://docs.digpangolin.com/self-host/quick-install-managed). Or you can [convert your existing install](https://docs.digpangolin.com/self-host/quick-install-managed)
+
+#### How It Works [!toc]
+
+- **You Host the node**: Run the same Pangolin stack as before with Traefik, which connects your Newt tunnels.
+- **We Handle the Rest**: Pangolin Cloud manages the control plane, DNS, certificate management, database, and backups.
+
+<img src="/images/ha.svg" alt="HA Image" />
+
+For detailed information about how nodes work and their advantages, see our [nodes](https://docs.digpangolin.com/manage/nodes) documentation.
+
+#### Benefits [!toc]
+
+- **High Availability**: Eliminates the complexity of managing high availability while still owning your own infrastructure.
+- **Less Management Overhead**: While we update the cloud with new features you don't need to touch your nodes unless you want to.
+- **Automatic updates** The cloud dashboard evolves quickly, so you get new features and bug fixes without having to manually pull new containers every time.
+- **Cloud failover** If your node goes down, your tunnels can temporarily fail over to our cloud points of presence until you bring it back online.	
+
+Managed deployment is ideal for organizations that need high availability while maintaining control over their infrastructure and data transit.
