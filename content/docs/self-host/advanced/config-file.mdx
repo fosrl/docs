@@ -903,6 +903,27 @@ This section contains the complete reference for all configuration options in `c
       </Note>
     </ResponseField>
 
+    <ResponseField name="allow_local_site_internal_targets" type="boolean">
+      Whether targets on local sites may point at Pangolin's own services and at loopback or link-local addresses.
+
+      **Default**: `false`
+
+      Since 1.27.2, a target on a local site that Pangolin's own Traefik serves cannot point at loopback addresses, link-local addresses (including `169.254.169.254`), `localhost`, `pangolin` (or the configured `server.internal_hostname`), `gerbil`, `traefik` or `badger`. Existing targets like these are skipped when the Traefik config is generated, so resources that use them stop routing. Set this flag to `true` to allow them again, for example for a target of `pangolin:3003`, or `169.254.1.1` when using Podman pasta's `--map-host-loopback`.
+
+      ```yaml
+      flags:
+        allow_local_site_internal_targets: true
+      ```
+
+      <Note>
+        Local sites on a remote exit node are not restricted, so they don't need this flag. That node's Traefik reaches the targets from inside your network.
+      </Note>
+
+      <Warning>
+        Only enable this if you trust everyone who can create targets. Any of them can then expose Pangolin's internal API, Gerbil, Traefik or the cloud metadata service on a public resource.
+      </Warning>
+    </ResponseField>
+
     <ResponseField name="disable_basic_wireguard_sites" type="boolean">
       Whether to disable basic WireGuard site functionality.
 
