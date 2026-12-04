@@ -31,7 +31,7 @@ description: "Common questions about Enterprise Edition licensing, editions, and
 <Accordion title="Can I switch between editions?">
   Switching is a container swap. Update the Docker image in your `docker-compose.yml` and restart the stack.
 
-  - To Enterprise: `fosrl/pangolin:ee-latest` (or a pinned `ee-<version>` tag), then activate your license key at `/admin/license`
+  - To Enterprise: `fosrl/pangolin:ee-latest` (or a pinned `<version>-ee` tag), then activate your license key at `/admin/license`
   - To Community: `fosrl/pangolin:latest` (or a pinned community tag)
 
   Community and Enterprise Edition share the same database schema, so there is no data migration. Enterprise-only features are disabled on the Community image.

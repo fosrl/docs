@@ -84,6 +84,10 @@ services:
       # ... rest of config
   ```
 
+  <Note>
+  If you run the Enterprise Edition or PostgreSQL, keep the variant suffix after the version: `1.28.0-ee`, `1.28.0-postgresql` or `1.28.0-ee-postgresql`. Older installs may use the prefix form (`ee-1.27.0`, `postgresql-1.27.0`); both forms are published, so you can switch to the version-first tag when you update.
+  </Note>
+
   Increase the Badger version number in `config/traefik/traefik_config.yml`:
 
   ```yaml title="traefik_config.yml"

@@ -61,7 +61,7 @@ If you rebuild the server, it often comes back with a new host ID. The key is st
 
 <AccordionGroup>
 <Accordion title="Admin panel still shows Community Edition">
-  You're likely running the Community Edition Docker image. Confirm your `docker-compose.yml` uses an Enterprise tag: `fosrl/pangolin:ee-latest` for SQLite, or `fosrl/pangolin:ee-postgresql-latest` if you run PostgreSQL. You can pin a version the same way, for example `fosrl/pangolin:ee-1.14.1` or `fosrl/pangolin:ee-postgresql-1.14.1`. Restart the stack after changing the image:
+  You're likely running the Community Edition Docker image. Confirm your `docker-compose.yml` uses an Enterprise tag: `fosrl/pangolin:ee-latest` for SQLite, or `fosrl/pangolin:ee-postgresql-latest` if you run PostgreSQL. You can pin a version the same way, for example `fosrl/pangolin:1.28.0-ee` or `fosrl/pangolin:1.28.0-ee-postgresql`. Restart the stack after changing the image:
 
   ```bash
   sudo docker compose down && sudo docker compose up -d
