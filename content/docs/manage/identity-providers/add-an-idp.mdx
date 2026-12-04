@@ -1,106 +1,167 @@
 ---
-title: "Add Identity Providers"
-description: "Configure external identity providers for user authentication to resources and the organization"
+title: "Identity Providers"
+description: "How external identity providers work in Pangolin: scopes, provider types, user identifiers, and the ways users get into an organization"
 ---
 
-Identity providers allow your users to log into Pangolin and Pangolin resources using their existing accounts from external identity systems like Google, Microsoft Azure, or Okta. Instead of creating separate Pangolin accounts, users can authenticate with their familiar work or personal credentials.
-
-Here is an example using Microsoft Azure Entra ID as SSO for Pangolin:
+Identity providers (IdPs) let your users sign in to Pangolin, and to the resources Pangolin protects, with the accounts they already have in Google Workspace, Microsoft Entra ID, Okta, Authentik, Keycloak, or any other OpenID Connect provider. Users don't need a separate Pangolin password, and you keep managing people in the directory you already use.
 
 **This feature is for you if:**
 - Your organization already uses an identity provider like Google Workspace, Microsoft Entra ID, Okta, or similar systems
 - You want to centralize user management and avoid maintaining separate Pangolin accounts
-- You need to control who can access Pangolin resources through your existing user directory
+- You want users added to, and removed from, Pangolin automatically based on your directory and its groups
 - You want users to access Pangolin using their existing credentials without creating new passwords
 
-<Note>
-	Assigning more than one role per user is only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) or self-hosted [Enterprise Edition](/self-host/enterprise-edition).
-</Note>
-
 <Frame>
-  <img src="/images/create-idp.png" alt="Identity provider creation form in the Pangolin dashboard" />
+  <img src="/images/idp/idp-list.jpg" alt="Identity Providers page in Pangolin listing Azure, Google and OAuth2/OIDC identity providers" />
 </Frame>
+
+## How Sign-In Works
+
+Every identity provider in Pangolin is an OpenID Connect (OIDC) client. When a user signs in with one:
+
+1. The user picks the identity provider on the Pangolin login page (or on a resource's login page) and is sent to the provider to authenticate.
+2. The provider redirects back to Pangolin's **redirect URL** (`https://<your-pangolin>/auth/idp/<idpId>/oidc/callback`) with an ID token.
+3. Pangolin reads the **claims** in the ID token: the JSON object that describes the user, such as `sub`, `email`, `name` and, for some providers, `groups`.
+4. Pangolin reads the user's **identifier** from the claims with the identifier path, and looks for an existing user of this identity provider with that identifier.
+5. Pangolin decides which organizations the user belongs to and with which roles, based on how the identity provider [provisions users](#how-users-get-into-an-organization).
+
+If the user isn't allowed in any organization, sign-in fails with a "No policies matched" error. See [Troubleshooting](#troubleshooting).
+
+### The User Identifier
+
+The identifier is the value that ties a person in your identity provider to a user in Pangolin. Pangolin stores it, lower-cased, as the user's **username** for that identity provider. Pick a value that never changes for the life of the account:
+
+| Provider type | Identifier | Why |
+|---|---|---|
+| Google | `sub` | Google's permanent user ID. It doesn't change when the user's email changes. |
+| Azure Entra ID | `oid` | Entra's object ID. In Entra, `sub` is different for every app, so `oid` is used instead. |
+| OAuth2/OIDC | Configurable ([identifier path](/manage/identity-providers/openid-connect#token-configuration)), `sub` by default | Use an immutable claim whenever your provider has one. |
+
+Email addresses make poor identifiers: they can be renamed, and an address that's freed up can later be given to someone else. If that happens with an email identifier, the new person signs in to the old person's account.
+
+<Warning>
+Google and Azure identity providers created before Pangolin 1.28 identify users by their email address. Pangolin shows a banner on these identity providers so you can [migrate them to permanent user IDs](/manage/identity-providers/identifier-migration). Directory sync can't be used until the migration is done.
+</Warning>
 
 ## Identity Provider Types
 
+Identity providers exist at one of two scopes. A server uses one or the other.
+
 ### Organization Identity Providers
 
-Organization identity providers are configured per organization and only apply to that specific organization. Each org can have its own identity providers, allowing for authentication methods based on the organization's needs.
+Organization identity providers are created and configured inside an organization, and only apply to that organization. Each organization can have its own identity providers, with its own mappings and provisioning settings.
 
-Organization only identity providers appear only on the organization login page.
+Organization identity providers appear on the organization's login page, and on the login page of the organization's resources.
 
 <Note>
-	Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition). For [Enterprise Edition](/self-host/enterprise-edition), you must set `app.identity_provider_mode: "org"` in the [private config file](/self-host/advanced/private-config-file#param-identity-provider-mode) `privateConfig.yml`.
+	Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition). For [Enterprise Edition](/self-host/enterprise-edition), you must set `app.identity_provider_mode: "org"` in the [private config file](/self-host/advanced/private-config-file#param-identity-provider-mode) `privateConfig.yml`. Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
 </Note>
 
 #### Sharing an identity provider across organizations
 
-To share an organization-only identity provider across more than one organization, use the import feature. On the Identity Providers table in your organization, click Add Identity Provider and choose Import. You will see identity providers from other organizations where you are an administrator; you can associate another organization’s IdP with the current organization. Configure [auto provisioning](/manage/identity-providers/auto-provisioning) settings separately for each organization, since each organization has its own roles.
+To use one organization identity provider in more than one organization, import it. On the Identity Providers page of the second organization, click **Add Identity Provider** and choose **Import from another organization**. You'll see the identity providers of other organizations where you are an admin.
+
+The OAuth client and API integration are shared, but provisioning is configured separately in each organization, since each organization has its own roles. Unassociating a shared identity provider removes its users from that organization only; to delete it, unassociate it from every other organization first.
 
 ### Global Identity Providers
 
-Global identity providers are managed at the server level and not the individual organization. They can apply to all or some organizations on the server. This means you must define policies per organization to map users to specific organizations and roles within those organizations. 
+Global identity providers are managed by the server admin in the **Server Admin** area, not inside an organization. A single global identity provider can place users in any organization on the server, so its provisioning settings decide *which* organizations a user joins as well as their roles. See [Global identity providers](/manage/identity-providers/auto-provisioning#global-identity-providers).
 
-Global identity providers appear on the global server login page.
+Global identity providers appear on the server's main login page.
 
 <Tip>
-	Global identity providers are the only supported method in Pangolin Community.
+	Global identity providers are the only supported mode in Pangolin Community Edition.
 </Tip>
 
-## Supported Identity Providers
+## Supported Providers
 
-### OAuth2/OIDC
+<CardGroup cols={3}>
+<Card title="Google" href="/manage/identity-providers/google">
+  Google Workspace sign-in, with group lookup and directory sync through the Admin SDK.
+</Card>
+<Card title="Azure Entra ID" href="/manage/identity-providers/azure">
+  Microsoft Entra ID sign-in, with group lookup and directory sync through Microsoft Graph.
+</Card>
+<Card title="OAuth2/OIDC" icon="key" href="/manage/identity-providers/openid-connect">
+  Any OpenID Connect provider: Okta, Authentik, Keycloak, Zitadel, Pocket ID and others.
+</Card>
+</CardGroup>
 
-This can be used to connect to any external identity provider that supports the OpenID Connect protocol such as:
+The Google and Azure Entra ID types are built on OIDC, with three differences from the generic type:
 
-- Authentik
-- Keycloak
-- Okta
-- Other OIDC-compliant providers
-
-### Google
+- Their endpoints and identifier are preset, so you only enter the client credentials.
+- They support the [API integration](#api-integration), which reads users and groups from the provider's directory.
+- Pangolin builds `groups` and `groupNames` claims for them, which neither provider puts in the ID token by itself.
 
 <Note>
-Google IdP is only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) or self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+The Google and Azure Entra ID types are only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
-Easily set up Google Workspace authentication for your organization. Users can sign in with their Google accounts and access Pangolin resources using their existing Google credentials. Perfect for organizations already using Google Workspace for email, calendar, and other services.
+## How Users Get Into an Organization
 
-### Azure Entra ID
+Signing in proves who someone is. Provisioning decides whether they belong to an organization, and with which roles. On the identity provider's **Provisioning** tab you can turn on any combination of three methods:
+
+<Frame>
+  <img src="/images/idp/provisioning-methods.jpg" alt="The three provisioning methods on an identity provider's Provisioning tab" />
+</Frame>
+
+| Method | When users are created | Uses | Removes access |
+|---|---|---|---|
+| **[Manual](/manage/identity-providers/manual-provisioning)** | An admin creates each user ahead of time | Nothing: the admin picks the roles | Only when an admin removes the user |
+| **[Auto Provisioning (JIT)](/manage/identity-providers/auto-provisioning)** | The first time the user signs in | ID token claims (plus groups from the API integration) | At the user's next sign-in, if they no longer match the mappings |
+| **[Directory Sync](/manage/identity-providers/directory-sync)** | In the background, every few minutes, before the user ever signs in | Claims Pangolin builds from the directory | Within minutes, when the user is deleted, suspended, or no longer matches |
+
+- **[Manual provisioning](/manage/identity-providers/manual-provisioning)** is on by default. Turning it off means the identity provider can't be selected when creating a user.
+- **[Auto provisioning (JIT)](/manage/identity-providers/auto-provisioning)** evaluates [org and role mappings](/manage/identity-providers/auto-provisioning#mappings) against the user's claims every time they sign in.
+- **[Directory sync](/manage/identity-providers/directory-sync)** runs the same mappings against every user in your Google or Azure directory, so new hires show up and leavers lose access without anyone signing in. It needs the [API integration](#api-integration).
+
+Users added manually are never changed or removed by just-in-time provisioning or directory sync. Pangolin tracks which memberships it manages and only updates those.
+
+## API Integration
+
+For Google and Azure Entra ID, the **Integration** tab connects Pangolin to the provider's directory API, with read-only access to users and groups. With it on:
+
+- **Group claims at sign-in.** When a user signs in with just-in-time provisioning on, Pangolin looks up their groups (including nested groups) and adds them to the claims as `groups` (group IDs) and `groupNames` (display names) before the mappings run. Google ID tokens never include groups, and Entra tokens often leave some out, so this is what makes group-based roles work.
+- **Directory sync** becomes available.
+- **Permanent user ID migration** becomes available for identity providers created before 1.28.
+
+If the group lookup fails during sign-in (for example, the provider's API is down), sign-in still continues with the ID token claims alone.
+
+See the provider guides for the exact permissions: [Google](/manage/identity-providers/google#set-up-the-api-integration) and [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration).
 
 <Note>
-Azure Entra ID IdP is only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) or self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+The API integration and directory sync are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition). If a plan no longer includes it, group lookup and directory sync pause without changing or removing any users.
 </Note>
 
-Integrate with Microsoft's enterprise identity platform to allow users to authenticate using their Azure Active Directory accounts. Ideal for organizations using Microsoft 365 or other Azure services, providing seamless single sign-on across your Microsoft ecosystem.
-
-## How to Add an Identity Provider
+## Add an Identity Provider
 
 <Note>
-When using global IDPs, identity providers are created and managed via the Server Admin UI rather than the organization settings.
+For global identity providers, go to **Server Admin** → **Identity Providers** instead of the organization settings.
 </Note>
 
 <Steps>
-<Step title="Navigate to Identity Providers">
-  In the Pangolin organization, select the "Identity Providers" section in the sidebar.
+<Step title="Create the identity provider">
+  In the organization, open **Identity Providers** and click **Add Identity Provider** → **Create new identity provider**. Enter the name users will see on the sign-in button and pick the provider type.
 </Step>
 
-<Step title="Add New Provider">
-  Click on the "Add Identity Provider" button.
+<Step title="Copy the redirect URL">
+  The settings page opens with the **Redirect URLs** at the top. Register these with your provider. If the organization has a [custom login page domain](/manage/access-control/login-page), a second redirect URL is listed for it: register both.
 </Step>
 
-<Step title="Select Type">
-  Select the type of identity provider you want to add (OAuth2/OIDC, Google, Azure Entra ID).
+<Step title="Configure the OAuth client">
+  On the **OAuth** tab, enter the client credentials from your provider (and, for generic OIDC, the endpoints and token paths).
 </Step>
 
-<Step title="Set up Auto Provisioning (Optional)">
-  Select the "Auto Provision Users" checkbox to automatically provision users and assign roles in Pangolin when they log in using an external identity provider. See [Auto Provision](/manage/identity-providers/auto-provisioning) for more information.
-  
-  If this is disabled, you will need to pre-provision a user in Pangolin before they can log in using an external identity provider. Pre-provision means creating a user in Pangolin with a role and organization before they log in using an external identity provider.
+<Step title="Connect the API integration (Google and Azure, optional)">
+  On the **Integration** tab, enable the API integration and click **Test API Integration**.
 </Step>
 
-<Step title="Configure Settings">
-  Fill in the required fields for the selected identity provider type.
+<Step title="Choose how users are provisioned">
+  On the **Provisioning** tab, turn on manual, just-in-time, or directory sync provisioning, and set up the [mappings](/manage/identity-providers/auto-provisioning#mappings).
+</Step>
+
+<Step title="Test it">
+  On the **Test & Debug** tab, create a [test link](/manage/identity-providers/testing) and sign in with it to see exactly what a real login would do, without changing anything.
 </Step>
 </Steps>
 
@@ -108,11 +169,7 @@ When using global IDPs, identity providers are created and managed via the Serve
 
 You can [configure a custom login page](/manage/access-control/login-page) for your organization to be served at a [custom domain](/manage/access-control/login-page#configuration) of your choice. The login page for every resource is served at this URL, and you can visit the same URL to log in to the organization dashboard.
 
-Custom login pages are most useful with organization-scoped identity providers: the page lists those IdPs so users can choose how to sign in. Without per-org IdPs, the page only shows a button to log in with Pangolin credentials, which redirects back to the main login page. On self-hosted Pangolin Enterprise Edition, set `app.identity_provider_mode: "org"` in your [private config file](/self-host/advanced/private-config-file#param-identity-provider-mode) `privateConfig.yml`.
-
-## Auto Provisioning
-
-See [Auto Provision](/manage/identity-providers/auto-provisioning) for more information on how to automatically provision users and assign orgs and roles in Pangolin when they log in using an external identity provider.
+Custom login pages are most useful with organization identity providers: the page lists those identity providers so users can choose how to sign in. Without them, the page only shows a button to log in with Pangolin credentials, which redirects back to the main login page. On self-hosted Pangolin Enterprise Edition, set `app.identity_provider_mode: "org"` in your [private config file](/self-host/advanced/private-config-file#param-identity-provider-mode) `privateConfig.yml`.
 
 ## Session Revalidation
 
@@ -120,16 +177,29 @@ In [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Editio
 
 ## Troubleshooting
 
+The fastest way to debug sign-in problems is a [test link](/manage/identity-providers/testing#test-links): it shows the claims Pangolin received, the identifier it read, and how every organization's mappings evaluated.
+
 <AccordionGroup>
 <Accordion title={'No policies matched for <unique_identifier>. This user must be added to an organization before logging in.'}>
-  This error means the identity provider authenticated the user, but Pangolin could not place them in an organization. That usually comes down to one of two causes.
+  The identity provider authenticated the user, but Pangolin could not place them in an organization. That usually comes down to one of two causes.
 
   **The user is not created in the organization as an external user.**
 
-  If auto provisioning is off, create the user in the organization, select the identity provider, and set the username (identifier) to match the unique identifier from the IdP exactly. That value is the one shown in the error message. For OIDC, it comes from the [identifier path](/manage/identity-providers/openid-connect#token-configuration) you configured when you created the IdP. Often that is `sub`, but it may be `email` or another claim if you set it that way. See [Users and Roles](/manage/access-control/create-user#external-users).
+  If only manual provisioning is on, [add the user to the organization](/manage/identity-providers/manual-provisioning). For Google and Azure, look them up by email, or enter their permanent user ID. For generic OIDC, set the username to the identifier shown in the error message: the claim at the [identifier path](/manage/identity-providers/openid-connect#token-configuration).
 
-  **Auto provisioning did not match the user to an organization or role.**
+  **Provisioning did not match the user to an organization or role.**
 
-  If auto provisioning is on, the user authenticated successfully, but your auto provision settings did not match them to an organization or role, so they are not allowed access. Check your organization and role mappings. See [Auto Provisioning](/manage/identity-providers/auto-provisioning).
+  If just-in-time provisioning is on, the user authenticated successfully, but the org mapping didn't match or the role mapping returned no role that exists in the organization. Run a [test link](/manage/identity-providers/testing#test-links) to see what each mapping returned. See [Mappings](/manage/identity-providers/auto-provisioning#mappings).
+</Accordion>
+<Accordion title="Group-based roles don't work">
+  Check that the claims contain the groups you're matching on. Google ID tokens never contain groups: turn on the [API integration](#api-integration) so Pangolin adds `groups` and `groupNames`. A test link shows whether groups were fetched, and why not if they weren't.
+
+  Also check you're matching the right claim: `groupNames` holds display names such as `Engineering`, while `groups` holds the provider's group IDs.
+</Accordion>
+<Accordion title="A user's roles keep changing back">
+  If you use [separate sync mappings](/manage/identity-providers/auto-provisioning#separate-sync-mappings), sign-in and directory sync each apply their own mapping. When they disagree, the user's roles flip every time they sign in and every time sync runs. Keep the two mappings consistent, or use the same mappings for both.
+</Accordion>
+<Accordion title="A user got a second account after their email changed">
+  The identity provider identifies users by email. Migrate Google and Azure identity providers to [permanent user IDs](/manage/identity-providers/identifier-migration), and use an immutable identifier path for generic OIDC providers.
 </Accordion>
 </AccordionGroup>

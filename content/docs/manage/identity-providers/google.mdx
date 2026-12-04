@@ -1,66 +1,334 @@
 ---
 title: "Google"
-description: "Configure Google Single Sign-On"
+description: "Set up Google Workspace sign-in, group lookup and directory sync with the Google identity provider"
 ---
-<Note>
-Google SSO is only available on [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition) deployments. In [Enterprise Edition](/self-host/enterprise-edition), you must set `app.identity_provider_mode: "org"` in your [private config file](/self-host/advanced/private-config-file#param-use-org-only-idp) `privateConfig.yml`.
-</Note>
-
-The following steps will integrate Google SSO using the built in Google identity provider in Pangolin.
-
-<Accordion title="How to create and set up a Google Project from scratch">
-
-[Create a new Project](https://console.cloud.google.com/projectcreate), or use an [existing Project](https://console.developers.google.com/) you've already created in the Google Developers Console. Setting the organization isn't required, unless you intend to use SSO for [more than 100 users](https://support.google.com/cloud/answer/13464323) externally (not via Google Workspace).
-
-Once created, or you've opened an existing Project, you may be on the project dashboard, where you will need to open the sidebar. If you are on the welcome page, continue by selecting [OAuth consent screen](https://console.cloud.google.com/auth/overview) in "APIs and services".
-
-You should see that Google Auth Platform is not configured. Press "Get started" and fill in the relevant information, such as your "App name" and "User support email". These will be visible when the user is authenticating.
-
-After continuing, you can select an "Audience". If you are using Pangolin for friends and family, use the "External" Audience. You can only have 100 users authenticated with a "Testing" status.
 
 <Note>
-Depending on your use case, you may want to use the "Internal" Audience if you are utilising Google Workspace SSO.
+The Google identity provider is available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition), as a global or an [organization](/manage/identity-providers/add-an-idp#organization-identity-providers) identity provider. Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
 </Note>
 
-Once completed, you will then need to open the [Branding](https://console.cloud.google.com/auth/branding) tab.
+This guide sets up Google sign-in from scratch, in two parts:
 
-Locate "Authorized domains", then press "Add domain" to add an authorized domain. You'll need to authorize the top private (root) domain here, such as `example.com`. Your SSO *may* function without an authorized domain, though setting this field should guarantee functionality.
+1. **[Sign-in with Google](#set-up-sign-in-with-google):** an OAuth client in Google Cloud that lets users sign in to Pangolin with their Google account. That's enough for [manual provisioning](/manage/identity-providers/manual-provisioning) and for [just-in-time provisioning](/manage/identity-providers/auto-provisioning) with fixed roles.
+2. **[The API integration](#set-up-the-api-integration) (optional):** a service account with read-only access to your Google Workspace directory. Pangolin uses it to look up each user's groups at sign-in, to run [directory sync](/manage/identity-providers/directory-sync), and to [migrate older identity providers to permanent user IDs](/manage/identity-providers/identifier-migration).
 
-### Creating an OAuth client ID in your Project
+Google ID tokens never contain a user's groups. To give roles based on Google groups, you need the API integration.
 
-Go to the [Clients](https://console.cloud.google.com/auth/clients) tab, and click "Create client" below the top bar.
+**What you need:**
+- A Google Cloud account that can create projects
+- For the API integration, a Google Workspace **super admin** (to authorize the service account in the Admin console)
+- Admin access to the Pangolin organization (or the server admin, for a global identity provider)
 
-For "Application type", select `Web application`. Any "Name" can be set. Leave "Authorised JavaScript origins" and "Authorised redirect URIs" empty.
+## Set Up Sign-In with Google
 
-<Note>
-We will revisit the "Authorised redirect URIs" field later, as we do not have Pangolin set up for Google yet.
-</Note>
+<Steps>
+<Step title="Create a Google Cloud project">
+  In the Google Cloud console, [create a new project](https://console.cloud.google.com/projectcreate), for example `Pangolin SSO`. Choose your Workspace organization as the location. You can also use an existing project.
 
-After hitting "Create", you will be able to see the "Client ID" and "Client secret", you may want to copy these somewhere as these will be needed momentarily, though they will still be accessible in the future.
+  <Frame>
+    <img src="/images/idp/google/01-create-project.jpg" alt="Creating a new project in the Google Cloud console" />
+  </Frame>
+
+  Make sure the new project is selected in the project picker at the top of the console before you continue.
+</Step>
+
+<Step title="Configure the Google Auth Platform">
+  Go to **APIs & Services** → [**OAuth consent screen**](https://console.cloud.google.com/auth/overview). Google Auth Platform isn't configured yet in a new project, so click **Get started**.
+
+  <Frame>
+    <img src="/images/idp/google/02-auth-platform-get-started.jpg" alt="Google Auth Platform not configured yet, with a Get started button" />
+  </Frame>
+
+  Fill in the wizard:
+
+  1. **App Information:** enter an **App name** (for example `Pangolin`) and a **User support email**. Users see both on the Google sign-in screen.
+
+     <Frame>
+       <img src="/images/idp/google/03-app-information.jpg" alt="App information step with app name and user support email" />
+     </Frame>
+
+  2. **Audience:** choose **Internal**, so only users in your Google Workspace can sign in.
+
+     <Frame>
+       <img src="/images/idp/google/04-audience-internal.jpg" alt="Audience step with Internal selected" />
+     </Frame>
+
+  3. **Contact Information:** enter an email address where Google can reach you about the project.
+  4. **Finish:** agree to the Google API Services User Data Policy and click **Create**.
+
+  <Tip>
+    Choose **External** only if users outside your Workspace, such as personal Gmail accounts, must sign in. External apps in "Testing" status are limited to 100 test users; [publish the app](https://support.google.com/cloud/answer/13461325) to lift that limit. The API integration only covers users in your own Workspace.
+  </Tip>
+</Step>
+
+<Step title="Create the identity provider in Pangolin">
+  Create the identity provider first, so you have the redirect URL for the OAuth client.
+
+  In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button, select **Google** as the provider type, and click **Create Identity Provider**.
+
+  <Frame>
+    <img src="/images/idp/google/05-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with Google selected" />
+  </Frame>
+
+  Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
+
+  <Frame>
+    <img src="/images/idp/google/06-pangolin-oauth-tab-empty.jpg" alt="The new Google identity provider in Pangolin, showing the redirect URL and empty OAuth client fields" />
+  </Frame>
+</Step>
+
+<Step title="Create the OAuth client">
+  Back in Google Cloud, go to **Google Auth Platform** → [**Clients**](https://console.cloud.google.com/auth/clients) and click **Create client**.
+
+  - **Application type:** Web application
+  - **Name:** for example `Pangolin`
+  - **Authorized redirect URIs:** click **Add URI** and paste the redirect URL from Pangolin. Add the second one too if Pangolin listed two.
+
+  <Frame>
+    <img src="/images/idp/google/07-oauth-client-redirect-uri.jpg" alt="Creating a web application OAuth client with the Pangolin redirect URL as an authorized redirect URI" />
+  </Frame>
+
+  Click **Create**. Google shows the **Client ID** and **Client secret**.
+
+  <Frame>
+    <img src="/images/idp/google/08-oauth-client-created.jpg" alt="OAuth client created dialog with the client ID and client secret" />
+  </Frame>
+
+  <Warning>
+    Copy the client secret now, or download the JSON. Google only shows it in full once. If you lose it, open the client and add a new secret.
+  </Warning>
+</Step>
+
+<Step title="Add the client to Pangolin">
+  In Pangolin, on the identity provider's **OAuth** tab, fill in:
+
+  <ResponseField name="Client ID" type="string" required>
+    The Client ID of the OAuth client.
+  </ResponseField>
+
+  <ResponseField name="Client Secret" type="string" required>
+    The Client secret of the OAuth client.
+  </ResponseField>
+
+  Click **Save Settings**.
+
+  <Frame>
+    <img src="/images/idp/google/09-pangolin-oauth-filled.jpg" alt="Client ID and client secret filled in on the OAuth tab in Pangolin" />
+  </Frame>
+
+  Pangolin already knows Google's endpoints and scopes, and identifies users by Google's permanent user ID (`sub`), so there is nothing else to configure.
+</Step>
+</Steps>
+
+Users can now sign in with Google, but only into organizations where they're allowed in. Before anyone signs in, either:
+- turn on [just-in-time provisioning](/manage/identity-providers/auto-provisioning) on the **Provisioning** tab, or
+- [add the users manually](/manage/identity-providers/manual-provisioning) by their permanent Google ID, or by email with the API integration below, which looks the ID up for you.
+
+To give roles based on Google groups, or to sync users before they sign in, continue with the API integration.
+
+## Set Up the API Integration
+
+The API integration uses a Google Cloud **service account** to read your Workspace directory through the [Admin SDK Directory API](https://developers.google.com/workspace/admin/directory/reference/rest). It is read-only: Pangolin never changes anything in Google Workspace.
+
+The service account can get its access in one of two ways:
+
+| | Domain-wide delegation (recommended) | Admin role on the service account |
+|---|---|---|
+| **How it works** | The service account acts as a Workspace admin you choose | The service account calls the API as itself, with a custom admin role |
+| **Set up in the Admin console** | Security → API controls → Domain-wide delegation | Account → Admin roles |
+| **In Pangolin** | Admin Email | Customer ID |
+| **Access is limited by** | The three read-only scopes you authorize | The privileges of the custom role |
+
+Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
+
+<Steps>
+<Step title="Enable the Admin SDK API">
+  In the same Google Cloud project, go to **APIs & Services** → **Library**, search for [**Admin SDK API**](https://console.cloud.google.com/apis/library/admin.googleapis.com), and click **Enable**. Once it's on, the page shows **API Enabled**.
+
+  <Frame>
+    <img src="/images/idp/google/10-admin-sdk-api.jpg" alt="Admin SDK API product page in the Google Cloud API library, showing API Enabled" />
+  </Frame>
+</Step>
+
+<Step title="Create a service account">
+  Go to **IAM & Admin** → [**Service Accounts**](https://console.cloud.google.com/iam-admin/serviceaccounts) and click **Create service account**. Give it a name, such as `pangolin-directory-sync`, and click **Create and continue**.
+
+  <Frame>
+    <img src="/images/idp/google/11-create-service-account.jpg" alt="Creating a service account named pangolin-directory-sync" />
+  </Frame>
+
+  The service account doesn't need any Google Cloud roles or principals with access. Skip those steps and click **Done**.
+
+  Open the new service account. Note its **email** and its **Unique ID** (a long number, also called the OAuth 2 client ID). You'll need the Unique ID for domain-wide delegation.
+
+  <Frame>
+    <img src="/images/idp/google/12-service-account-details.jpg" alt="Service account details page showing the email and unique ID" />
+  </Frame>
+</Step>
+
+<Step title="Create a JSON key">
+  On the service account, open the **Keys** tab, click **Add key** → **Create new key**, choose **JSON**, and click **Create**. Your browser downloads the key file.
+
+  <Frame>
+    <img src="/images/idp/google/13-create-json-key.jpg" alt="Create private key dialog with JSON selected" />
+  </Frame>
+
+  <Warning>
+    The key file is a credential for your directory. Store it somewhere safe and delete the downloaded copy once it's uploaded to Pangolin. Pangolin stores it encrypted.
+  </Warning>
+
+  <Note>
+    If key creation is blocked, your Google Cloud organization enforces the `iam.disableServiceAccountKeyCreation` policy, which is on by default for organizations created since 2024. An Organization Policy Administrator can add an exception for this project under **IAM & Admin** → **Organization Policies**.
+  </Note>
+</Step>
+
+<Step title="Option A: Authorize domain-wide delegation">
+  As a super admin, open the Google Admin console at **Security** → **Access and data control** → **API controls** → [**Manage Domain Wide Delegation**](https://admin.google.com/ac/owl/domainwidedelegation), and click **Add new**.
+
+  - **Client ID:** the service account's **Unique ID** from step 2
+  - **OAuth scopes:** paste all three, comma-separated:
+
+  ```text
+  https://www.googleapis.com/auth/admin.directory.user.readonly,https://www.googleapis.com/auth/admin.directory.group.readonly,https://www.googleapis.com/auth/admin.directory.group.member.readonly
+  ```
+
+  <Frame>
+    <img src="/images/idp/google/14-domain-wide-delegation-add.jpg" alt="Adding a domain-wide delegation client ID with the three read-only directory scopes" />
+  </Frame>
+
+  Click **Authorize**. The service account now appears in the list with its three scopes.
+
+  <Frame>
+    <img src="/images/idp/google/15-domain-wide-delegation-list.jpg" alt="Domain-wide delegation list showing the authorized service account and scopes" />
+  </Frame>
+
+  | Scope | Used for |
+  |---|---|
+  | `admin.directory.user.readonly` | Listing users and their status for directory sync and migration |
+  | `admin.directory.group.readonly` | Listing groups and looking up a user's groups |
+  | `admin.directory.group.member.readonly` | Reading group membership |
+
+  In Pangolin you'll enter an **Admin Email**: the Workspace admin the service account acts as. Use an admin who can read all users and groups, such as a super admin or a dedicated admin account. If that admin is later deleted, suspended or loses its admin rights, the integration stops working.
+
+  <Note>
+    Delegation changes can take a few minutes, occasionally longer, to take effect.
+  </Note>
+</Step>
+
+<Step title="Option B: Assign an admin role to the service account">
+  Use this instead of domain-wide delegation if you'd rather not let the service account act as a user.
+
+  1. In the Google Admin console, go to **Account** → [**Admin roles**](https://admin.google.com/ac/roles) and click **Create new role**. Name it, for example, `Pangolin Directory Read`.
+  2. Under **Admin API privileges**, select **Users** → **Read** and **Groups** → **Read**, then create the role.
+  3. Open the role, go to **Admins** → **Assign service accounts**, enter the service account's email, and click **Assign role**.
+  4. Find your **Customer ID** under **Account** → [**Account settings**](https://admin.google.com/ac/accountsettings). It looks like `C01abc23d`.
+
+  In Pangolin, leave **Admin Email** empty and enter the **Customer ID**. Without an admin to act as, the service account can't look up the customer ID by itself.
+</Step>
+
+<Step title="Configure the integration in Pangolin">
+  On the identity provider's **Integration** tab, turn on **Enable API Integration** and fill in:
+
+  <ResponseField name="Service Account Key" type="file" required>
+    Click **Upload JSON Key** and choose the key file from step 3, or paste its contents.
+  </ResponseField>
+
+  <ResponseField name="Admin Email (Optional)" type="string">
+    With domain-wide delegation (option A): the Workspace admin the service account acts as. Leave empty with an admin role (option B).
+  </ResponseField>
+
+  <ResponseField name="Customer ID (Optional)" type="string">
+    Your Workspace customer ID, such as `C01abc23d`. Required with option B. With option A, leave it empty to use the admin's own Workspace.
+  </ResponseField>
+
+  <Frame>
+    <img src="/images/idp/google/16-pangolin-integration-tab.jpg" alt="Integration tab in Pangolin with the service account key, admin email and customer ID fields" />
+  </Frame>
+
+  Click **Save Settings**.
+</Step>
+
+<Step title="Test the integration">
+  Click **Test API Integration**. Pangolin runs four checks against your directory:
+
+  - **Get an access token:** the key is valid and, with option A, delegation is authorized
+  - **Read users**
+  - **Read groups**
+  - **Read a user's groups (used at sign-in)**
+
+  <Frame>
+    <img src="/images/idp/google/17-pangolin-api-test-passed.jpg" alt="Test API Integration with all four checks passed" />
+  </Frame>
+
+  If a check fails, see [Troubleshooting](#troubleshooting).
+</Step>
+</Steps>
+
+With the integration working:
+
+- **Groups at sign-in:** when [just-in-time provisioning](/manage/identity-providers/auto-provisioning) is on, Pangolin adds the user's groups to their claims before the mappings run. Nested groups are included.
+- **Directory sync:** you can turn on [directory sync](/manage/identity-providers/directory-sync) on the **Provisioning** tab.
+- **Migration:** if this identity provider was created before Pangolin 1.28, you can [migrate it to permanent user IDs](/manage/identity-providers/identifier-migration).
+
+## Google Claims
+
+These are the claims you can use in [mappings](/manage/identity-providers/auto-provisioning#mappings).
+
+**At sign-in**, the claims come from Google's ID token, such as:
+- `sub`: the permanent user ID
+- `email` and `email_verified`
+- `name`, `given_name`, `family_name` and `picture`
+- `hd`: the Workspace domain
+
+With the API integration, Pangolin adds two more:
+- `groups`: the IDs of the user's groups
+- `groupNames`: the names of the user's groups, or the group email if a group has no name
+
+**In directory sync**, Pangolin builds the same shape from the directory, so the same mappings work for both:
+
+```json
+{
+  "iss": "https://accounts.google.com",
+  "sub": "107873553056569976771",
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "email_verified": true,
+  "hd": "example.com",
+  "groups": ["03rdcrjn2abc123", "01ci93xb3def456"],
+  "groupNames": ["Engineering", "IT Admins"]
+}
+```
+
+Match on `groupNames` to use readable names like `Engineering`. Match on `groups` if your group names might change. For example, to give the `Admin` role to members of the IT Admins group and `Member` to everyone else:
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
+```
+
+See [Directory sync](/manage/identity-providers/directory-sync#the-claims-object) for how sync-built claims differ from sign-in claims.
+
+## Troubleshooting
+
+<AccordionGroup>
+<Accordion title="Error 400: redirect_uri_mismatch">
+  The redirect URL Pangolin sent isn't listed on the OAuth client. Copy the redirect URL from the identity provider's page in Pangolin and add it, exactly, under **Authorized redirect URIs** on the client. If you use a custom login page domain, add its redirect URL too.
 </Accordion>
-
-## Creating a Google IdP in Pangolin
-
-In Pangolin, go to "Identity Providers" and click "Add Identity Provider". Select the Google provider option.
-
-<Frame>
-  <img src="/images/create-google-idp.png" alt="Google identity provider setup in the Pangolin dashboard" />
-</Frame>
-
-In the "Google Configuration", you'll need the following fields:
-
-<ResponseField name="Client ID" type="string" required>
-  The Client ID from your Web application client.
-</ResponseField>
-
-<ResponseField name="Client Secret" type="string" required>
-  The Client secret from your Web application client.
-</ResponseField>
-
-## Token Configuration
-
-When you're done, click "Create Identity Provider". Then, copy the Redirect URL in the "General" tab as you will now need this for your **Web application client**.
-
-## Returning to Google Developers Console
-
-Lastly, you'll need to return to your "Web application client" in order to add the redirect URI created by Pangolin. Add the URI to "Authorized redirect URIs", then hit "Save"! Your configuration should now be complete. You'll now need to add an external user to Pangolin, or if you have "Auto Provision Users" enabled, you can now log in using Google SSO.
+<Accordion title="Error 403: org_internal">
+  The app's audience is **Internal** and the user isn't in your Google Workspace. Sign in with a Workspace account, or change the audience to **External**.
+</Accordion>
+<Accordion title="unauthorized_client when testing the API integration">
+  Domain-wide delegation isn't authorized for this service account, or not with these scopes. Check that the client ID in the Admin console is the service account's **Unique ID** and that all three scopes are listed. Delegation changes can take a few minutes to apply.
+</Accordion>
+<Accordion title="403 Not Authorized to access this resource/api">
+  The admin in **Admin Email** can't read the directory (option A), or the service account's role is missing the **Users → Read** or **Groups → Read** privilege (option B). Also check that the Admin SDK API is enabled in the project.
+</Accordion>
+<Accordion title="400 or 404 when reading users or groups">
+  The **Customer ID** is wrong. Use the ID from **Account** → **Account settings** in the Admin console (like `C01abc23d`), not a domain name, or leave it empty when using an admin email.
+</Accordion>
+<Accordion title="Invalid service account key">
+  Upload the full JSON key file as downloaded from Google Cloud. A P12 key, or only the private key, won't work.
+</Accordion>
+<Accordion title="Users don't get group-based roles">
+  Run a [test link](/manage/identity-providers/testing#test-links). The result shows whether groups were fetched, and if not, why: the API integration is off, just-in-time provisioning is off, or the plan doesn't include it. Also check that you're matching group names in `groupNames`, not in `groups`.
+</Accordion>
+</AccordionGroup>

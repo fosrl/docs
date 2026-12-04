@@ -1,0 +1,121 @@
+---
+title: "Testing and Debugging"
+description: "Check identity provider sign-ins and mappings with test links, the Mapping Playground and stored login claims"
+---
+
+Mappings run on claims you normally can't see, so the **Test & Debug** tab on every identity provider lets you see them, and what Pangolin would do with them, without changing anything.
+
+- **[Test links](#test-links)** show what a real sign-in by a specific person would do.
+- The **[Mapping Playground](#mapping-playground)** tries org and role expressions against claims before you save them.
+- **[Login claims](#login-claims)** keep each user's claims from their last real sign-in.
+
+## Test Links
+
+A test link lets someone sign in with the identity provider without being signed in to Pangolin. Pangolin evaluates that sign-in exactly as a real one, records the result for admins, and changes nothing: no user is created, and no memberships or roles change.
+
+Use it to:
+- check a new identity provider before rolling it out,
+- see the claims a user's account actually sends, including groups,
+- find out why a specific user can't sign in, or gets the wrong roles,
+- get a user's identifier to [add them manually](/manage/identity-providers/manual-provisioning).
+
+### Create a Test Link
+
+<Steps>
+<Step title="Create the link">
+  On the identity provider's **Test & Debug** tab, under **Test Links**, enter an optional name, such as `Sales group check`, and click **Create Link**.
+
+  <Frame>
+    <img src="/images/idp/test-link-created.jpg" alt="A test link created on the Test and Debug tab, with Copy Link and Open Link buttons" />
+  </Frame>
+</Step>
+
+<Step title="Sign in with it">
+  Click **Open Link** to test with your own account, ideally in a private window, or **Copy Link** and send it to the person whose account you want to test.
+
+  They see a **Test Sign-In** page that explains that the details their identity provider shares will be shown to administrators, that they won't be signed in, and that nothing about their account changes. They click **Sign in with** the identity provider, sign in, and are told the test is done.
+
+  <Frame>
+    <img src="/images/idp/test-link-landing.jpg" alt="Test Sign-In page asking the user to sign in with Google" />
+  </Frame>
+</Step>
+
+<Step title="View the result">
+  Back on the **Test & Debug** tab, the link shows as **Completed**. Click **View Result**.
+</Step>
+</Steps>
+
+Each link works once, for 24 hours. Links and their results are deleted 7 days after they're created. Only the admins of the organization see the result; the person who signed in only sees that the test worked.
+
+### Reading the Result
+
+The result shows what a real sign-in with that account would do right now.
+
+**Login:** whether the sign-in would be **Allowed** or **Denied**, and whether the user already exists, or would be created.
+
+**Identity:** the identifier, email and name Pangolin read from the claims. Warnings point out problems, such as an identifier path that returns nothing, which would make a real sign-in fail.
+
+**Organizations:** for each organization, what the org and role mappings returned, and what the sign-in would change:
+
+| Status | Meaning |
+|---|---|
+| Matched | The user would be in this organization with the listed roles |
+| Org mapping didn't match | The organization mapping returned something other than `true` or the organization's ID |
+| No roles returned | The role mapping returned no roles |
+| Roles not in organization | The role mapping returned names that don't match any role in the organization |
+| Invalid expression | An expression has a syntax error |
+| No role mapping | The organization has no role mapping configured |
+
+| Change | Meaning |
+|---|---|
+| Would be added | The user would join the organization |
+| Roles would be synced | The user's roles would change |
+| Would be removed | The user would be removed from the organization |
+| Kept, added manually | An admin added this user, so sign-in won't change their membership |
+| No change | Nothing would change |
+
+Open **Details** on an organization to see the raw results of each mapping, or **Try Mappings** to open the Mapping Playground with these claims and that organization's mappings.
+
+**Claims:** the full set of claims the mappings ran on. When the [API integration](/manage/identity-providers/add-an-idp#api-integration) added groups, the result says which claims (`groups`, `groupNames`) came from it. If groups weren't fetched, a warning says why:
+
+- the API integration isn't saved as enabled,
+- the plan doesn't include the API integration,
+- the ID token has no user ID to look the user up with (`sub` for Google, `oid` for Azure),
+- just-in-time provisioning is off, or
+- the lookup failed, with the provider's error.
+
+<Tip>
+  Test links always fetch groups through the API integration when it's on, so the result shows what the mappings would see once just-in-time provisioning is turned on.
+</Tip>
+
+## Mapping Playground
+
+The Mapping Playground evaluates organization and role mapping expressions against a set of claims. Nothing is saved.
+
+<Frame>
+  <img src="/images/idp/mapping-playground.jpg" alt="Mapping Playground evaluating a role expression against claims and returning Admin" />
+</Frame>
+
+1. **Claims (JSON):** filled in from the latest test link, or paste your own.
+2. **Organization ID:** the value used for `{{orgId}}`, and the organization whose roles are checked.
+3. **Organization and role mappings:** start from the identity provider's current mappings, and edit them freely.
+4. Click **Test Mappings** to see whether the organization matched and which roles were returned. Roles that don't exist in the organization are flagged.
+
+When the expressions work, copy them to the **Provisioning** tab and save.
+
+## Login Claims
+
+To debug a user's sign-in after the fact, turn on **Store Each User's Last Login Claims** on the identity provider's **General** tab.
+
+<Frame>
+  <img src="/images/idp/idp-general-tab.jpg" alt="General tab of an identity provider with Store Each User's Last Login Claims" />
+</Frame>
+
+Pangolin then keeps the claims of each user's most recent sign-in. Open the user in the organization's **Users** page and go to the **Login Claims** tab to see them, run through the organization's current mappings.
+
+- Only the most recent sign-in is kept for each user.
+- Claims are stored encrypted. They can contain personal data, such as email addresses and group names.
+- Very large claim sets (over 256 KB) aren't stored.
+- Turning the setting off deletes the stored claims of every user of this identity provider.
+
+Directory sync users who haven't signed in yet have no login claims. Use **View Claims** in the [directory sync preview](/manage/identity-providers/directory-sync#turn-on-directory-sync) to see the claims sync built for them.

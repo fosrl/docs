@@ -1,0 +1,265 @@
+---
+title: "JMESPath Expressions"
+description: "Write the JMESPath expressions identity providers use to read user details from claims and to map users to organizations and roles"
+---
+
+Pangolin uses [JMESPath](https://jmespath.org/), a query language for JSON, wherever an identity provider needs to read something from a user's claims. This page covers what each expression must return, the syntax you need, and examples you can adapt.
+
+## Where Expressions Are Used
+
+| Setting | Where | Must return |
+|---|---|---|
+| **Identifier Path** | OAuth tab, [Token Configuration](/manage/identity-providers/openid-connect#token-configuration) | A non-empty string that's unique and permanent for each user |
+| **Email Path** | OAuth tab, Token Configuration | A string. Anything else is ignored |
+| **Name Path** | OAuth tab, Token Configuration | A string. Anything else is ignored |
+| **Role mapping** | Provisioning tab, [role mappings](/manage/identity-providers/auto-provisioning#role-mappings) | A role name, or an array of role names |
+| **Organization mapping** | Provisioning tab, [organization mapping](/manage/identity-providers/auto-provisioning#organization-mapping) | `true`, or the organization's ID, to add the user |
+
+The [fixed roles](/manage/identity-providers/auto-provisioning#fixed-roles) and [mapping builder](/manage/identity-providers/auto-provisioning#mapping-builder) role mapping modes write the expression for you. You only write JMESPath yourself for the token paths, a raw role expression, and the organization mapping.
+
+[Directory sync](/manage/identity-providers/directory-sync) uses the same expressions, or its own [sync mappings](/manage/identity-providers/auto-provisioning#separate-sync-mappings), against claims it builds from the directory.
+
+## The Claims
+
+Expressions run against the user's **claims**: the JSON object from the ID token, plus `groups` and `groupNames` for Google and Azure identity providers with the [API integration](/manage/identity-providers/auto-provisioning#groups-from-the-api-integration) on. For example:
+
+```json
+{
+  "sub": "107873553056569976771",
+  "email": "alex@example.com",
+  "email_verified": true,
+  "name": "Alex Rivera",
+  "given_name": "Alex",
+  "family_name": "Rivera",
+  "groups": ["03rdcrjn2abc123", "01ci93xb3def456"],
+  "groupNames": ["Engineering", "IT Admins"]
+}
+```
+
+Claims differ between providers and users. Don't guess: a [test link](/manage/identity-providers/testing#test-links) shows the exact claims a user's sign-in produces.
+
+## Common Mappings
+
+Ready-made setups for the most common cases. Set them on the identity provider's **Provisioning** tab.
+
+### Mirror Groups as Roles
+
+Give each user one Pangolin role per group they're in, named after the group, and create roles for groups that don't have one yet. Your identity provider's groups and Pangolin's roles then stay one to one, and you manage access by adding people to groups.
+
+This works with Google and Azure identity providers with the [API integration](/manage/identity-providers/add-an-idp#api-integration) on, which provides the `groupNames` claim.
+
+1. Set the role mapping to **Raw Expression**:
+
+   ```text
+   groupNames
+   ```
+
+   It returns the names of all the user's groups, such as `["Engineering", "IT Admins"]`, and each one is a role.
+
+2. Turn on [**Create Missing Roles**](/manage/identity-providers/auto-provisioning#create-missing-roles). Pangolin creates a role for every group name that doesn't match a role yet, and adds the user to all of them.
+
+3. Leave the organization mapping empty, so everyone with at least one group joins.
+
+If you use [separate sync mappings](/manage/identity-providers/auto-provisioning#separate-sync-mappings) for directory sync, set the same expression and turn on **Create Missing Roles** there too.
+
+Roles are created with the default permissions for new roles. Review them after the first users sign in, and give each role the access it needs.
+
+Because the mapping runs at every sign-in and every [directory sync](/manage/identity-providers/directory-sync), roles follow group membership: a user removed from a group loses that role. A user with no groups gets no roles, so they aren't added, or are removed. To give them a role anyway, add a fallback:
+
+```text
+groupNames || ['Member']
+```
+
+To mirror only some groups, filter them, for example only groups whose names start with `pangolin-`:
+
+```text
+groupNames[?starts_with(@, 'pangolin-')]
+```
+
+<Note>
+  This needs a plan with multiple roles per user. Otherwise a user only gets the first role the mapping returns.
+</Note>
+
+<Tip>
+  For a generic OIDC provider, use the claim your provider puts group names in, such as `groups`, if it sends names rather than IDs. Check with a [test link](/manage/identity-providers/testing#test-links).
+</Tip>
+
+### Everyone Gets the Same Role
+
+No expression needed: set the role mapping to [**Fixed Roles**](/manage/identity-providers/auto-provisioning#fixed-roles) and pick the role.
+
+### Admins From One Group, Everyone Else a Member
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
+```
+
+### Only Users From Your Domain
+
+Set the organization mapping to:
+
+```text
+ends_with(email, '@example.com')
+```
+
+### One Organization per Group
+
+For a [global identity provider](/manage/identity-providers/auto-provisioning#global-identity-providers), add users to every organization whose ID matches one of their group names. Set the organization mapping to:
+
+```text
+contains(groupNames, '{{orgId}}')
+```
+
+## Syntax
+
+### Reading Claims
+
+| Expression | Returns | Notes |
+|---|---|---|
+| `email` | `"alex@example.com"` | A top-level claim |
+| `realm_access.roles` | `["admin", "user"]` | A nested claim (Keycloak realm roles) |
+| `"cognito:username"` | `"alex"` | Put names with special characters, such as `:` or `-`, in double quotes |
+| `groupNames[0]` | `"Engineering"` | An array element by index |
+| `missing` | `null` | A claim that isn't there returns `null`, not an error |
+
+### Literals
+
+| Literal | Example | Notes |
+|---|---|---|
+| String | `'Admin'` | Single quotes |
+| Array of strings | `['Admin', 'Member']` | |
+| JSON value | `` `true` ``, `` `42` ``, `` `[]` `` | Backticks. Use these for booleans, numbers and empty arrays |
+
+<Warning>
+  A bare `true` isn't a boolean: JMESPath reads it as a claim named `true`, which returns `null`. Write `` `true` ``.
+</Warning>
+
+### Conditions
+
+| Expression | Meaning |
+|---|---|
+| `a == b`, `a != b` | Equal, not equal |
+| `a && b` | `b` if `a` is truthy, otherwise `a` |
+| `a \|\| b` | `a` if it's truthy, otherwise `b` |
+| `!a` | Not |
+
+`false`, `null`, `''`, `[]` and `{}` are falsy. Everything else is truthy.
+
+`condition && value || fallback` works as an if/else: `contains(groupNames, 'IT Admins') && 'Admin' || 'Member'` returns `'Admin'` for IT admins and `'Member'` for everyone else.
+
+### Functions
+
+The functions you'll use most:
+
+| Function | Example | Returns |
+|---|---|---|
+| `contains(array, value)` | `contains(groupNames, 'Engineering')` | Whether the array has the value |
+| `contains(string, value)` | `contains(email, '+')` | Whether the string has the substring |
+| `starts_with(string, prefix)` | `starts_with(email, 'admin')` | |
+| `ends_with(string, suffix)` | `ends_with(email, '@example.com')` | |
+| `length(value)` | `length(groupNames)` | The number of elements or characters |
+| `join(separator, array)` | `join(' ', [given_name, family_name])` | `"Alex Rivera"` |
+| `to_string(value)` | `to_string(id)` | A number as a string |
+| `not_null(a, b, ...)` | `not_null(preferred_username, email)` | The first argument that isn't `null` |
+
+See the [JMESPath specification](https://jmespath.org/specification.html#built-in-functions) for the full list.
+
+### Filtering Arrays
+
+| Expression | Returns |
+|---|---|
+| `groupNames[?starts_with(@, 'Team ')]` | The group names that start with `Team ` |
+| `groupNames[?@ != 'Everyone']` | Every group name except `Everyone` |
+| ``length(groupNames[?starts_with(@, 'Admin')]) > `0` `` | Whether any group name starts with `Admin` |
+
+`@` is the current element.
+
+## Examples
+
+### Token Paths
+
+| Goal | Expression |
+|---|---|
+| The standard subject (default identifier) | `sub` |
+| A numeric user ID | `to_string(user_id)` |
+| A full name from two claims | `join(' ', [given_name, family_name])` |
+| A display name with a fallback | `not_null(name, preferred_username, email)` |
+
+### Role Mappings
+
+Admins by group, everyone else as members:
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
+```
+
+Several roles:
+
+```text
+contains(groupNames, 'IT Admins') && ['Admin', 'Member'] || ['Member']
+```
+
+Roles from several groups, combined. Each part returns an array, and `[]` at the end flattens them into one:
+
+```text
+[contains(groupNames, 'Engineering') && ['Developer'] || `[]`, contains(groupNames, 'Support') && ['Support'] || `[]`][]
+```
+
+Use the provider's own role names, for example Keycloak realm roles that match roles in Pangolin:
+
+```text
+realm_access.roles
+```
+
+Map only some of them:
+
+```text
+realm_access.roles[?@ == 'Admin' || @ == 'Member']
+```
+
+### Organization Mappings
+
+Only users with an `example.com` email:
+
+```text
+ends_with(email, '@example.com')
+```
+
+Only users in a group, but never contractors:
+
+```text
+contains(groupNames, 'Engineering') && !contains(groupNames, 'Contractors')
+```
+
+Every organization whose ID is one of the user's group names, with the [`{{orgId}}`](/manage/identity-providers/auto-provisioning#the-orgid-template-variable) template variable:
+
+```text
+contains(groupNames, '{{orgId}}')
+```
+
+## Common Mistakes
+
+<AccordionGroup>
+<Accordion title="Matching is case-sensitive">
+  `contains(groupNames, 'engineering')` doesn't match `Engineering`, and `ends_with(email, '@example.com')` doesn't match `Alex@Example.com`. JMESPath has no function to change case, so write values exactly as they appear in the claims. Role names must also match the organization's role names exactly.
+</Accordion>
+<Accordion title="A claim that's missing makes contains() fail">
+  If a user has no `groups` claim, `contains(groups, 'Admins')` is an error, not `false`, and the mapping gives no result. Fall back to an empty array: ``contains(groups || `[]`, 'Admins')``.
+</Accordion>
+<Accordion title="The identifier path returns a number">
+  The identifier must be a string. If your provider sends a numeric ID, convert it: `to_string(id)`. Identifiers are stored in lowercase.
+</Accordion>
+<Accordion title="Using double quotes for strings">
+  In JMESPath, `"Admin"` is a claim named `Admin`, not the string `Admin`. Use single quotes for strings: `'Admin'`.
+</Accordion>
+<Accordion title="The role mapping returns no roles">
+  An expression like `contains(groupNames, 'Admins') && 'Admin'` returns `false` for users outside the group, so they get no roles and aren't added. Add a fallback with `|| 'Member'` if everyone should get a role.
+</Accordion>
+<Accordion title="Groups are IDs, not names">
+  For Google and Azure, `groups` holds group IDs and `groupNames` holds display names. Match names against `groupNames`. For generic OIDC providers, what `groups` holds depends on the provider.
+</Accordion>
+</AccordionGroup>
+
+## Test Your Expressions
+
+Use the [Mapping Playground](/manage/identity-providers/testing#mapping-playground) on the identity provider's **Test & Debug** tab to run organization and role expressions against real claims, from a test link or pasted in, before you save them. It shows each expression's raw result and flags roles that don't exist in the organization.

@@ -1,0 +1,87 @@
+---
+title: "Permanent User IDs"
+description: "Migrate Google and Azure Entra ID identity providers created before Pangolin 1.28 from email addresses to permanent user IDs"
+---
+
+Pangolin recognizes each user of an identity provider by an **identifier** read from their claims. Google and Azure Entra ID identity providers now use the provider's permanent user ID:
+
+| Provider | Permanent ID |
+|---|---|
+| Google | `sub`, the Google user ID |
+| Azure Entra ID | `oid`, the Entra object ID |
+
+Google and Azure identity providers **created before Pangolin 1.28** recognize users by their **email address** instead. That has two problems:
+
+- **A changed email creates a new account.** If someone is renamed from `alex.r@example.com` to `alex.rivera@example.com`, Pangolin sees a new person, with none of their access.
+- **A reused email gives access to the wrong person.** If an address is freed up and later given to someone else, the new person signs in to the old person's account, with all its access.
+
+Migrating fixes both. It's also required for [directory sync](/manage/identity-providers/directory-sync), which matches users by permanent ID.
+
+## Before You Start
+
+- The identity provider needs a working [API integration](/manage/identity-providers/add-an-idp#api-integration), so Pangolin can look up each user's permanent ID in your directory. See [Google](/manage/identity-providers/google#set-up-the-api-integration) or [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration).
+- If the identity provider has no users yet, migrating needs no directory lookup: it only changes how users are recognized from now on.
+
+## Migrate
+
+<Steps>
+<Step title="Open the migration">
+  Identity providers that still use email addresses show a banner at the top of their settings: **Update how this identity provider recognizes users**. Click **Review Migration**.
+
+  If the API integration isn't set up yet, Pangolin asks you to set it up first.
+
+  <Frame>
+    <img src="/images/idp/migration/01-banner.jpg" alt="Google identity provider settings with the banner Update how this identity provider recognizes users and a Review Migration button" />
+  </Frame>
+</Step>
+
+<Step title="Review the result">
+  Pangolin looks up every user of the identity provider in your directory, by their primary email or any of their aliases, and shows what would happen to each one. Nothing changes yet.
+
+  The top of the review sums up how many users will be linked to their permanent ID, and explains any accounts that won't be migrated.
+
+  <Frame>
+    <img src="/images/idp/migration/02-review-summary.jpg" alt="Migrate to Permanent User IDs dialog: 6 users of 8 will be linked to their permanent ID, 1 user wasn't found in your directory, and 1 account won't be migrated" />
+  </Frame>
+
+  Below it, every user is listed with their result:
+
+  | Result | Meaning | After the migration |
+  |---|---|---|
+  | **Will be migrated** | Found in the directory | The account is linked to the person's permanent ID. They keep their organizations, roles and sessions, and sign in as before |
+  | **Not found in directory** | No one in the directory has this address. They may have left, or their email changed to an address that isn't kept as an alias | No one can sign in to this account. If the person signs in again, they get a new account |
+  | **Matches several people** | The address belongs to more than one person in the directory | Not migrated. No one can sign in to it |
+  | **Extra account of the same person** | The person has more than one account here, for example one left under an old email address. The one they sign in with today is migrated | Not migrated. No one can sign in to it |
+  | **Permanent ID already in use** | Another account already uses this person's permanent ID | Not migrated. No one can sign in to it |
+
+  Expand a user, with the arrow next to their name, to see the email they're recognized by today and the permanent ID they'll be recognized by after the migration, how they were matched, their status in the directory, and their access. For an extra account, Pangolin compares its access with the account that's migrated and highlights roles only the extra account has. Give those roles to the migrated account first if the person should keep them.
+
+  <Frame>
+    <img src="/images/idp/migration/03-review-user.jpg" alt="A user in the migration review marked Will be migrated, expanded to show they're recognized today by their email and after the migration by their permanent Google ID" />
+  </Frame>
+</Step>
+
+<Step title="Confirm">
+  Click **Migrate**. Every account marked **Will be migrated** is updated, and the identity provider switches to permanent IDs, all at once. If anything fails, nothing changes.
+
+  When it's done, Pangolin shows how many users were linked to their permanent ID, and the banner disappears.
+</Step>
+</Steps>
+
+<Warning>
+  The migration is a one-time change and can't be undone. Accounts that aren't migrated stay in Pangolin, but no one can sign in to them afterwards. You can remove them from **Users**.
+</Warning>
+
+### What Stays the Same
+
+For migrated users, only their identifier (their username for this identity provider) changes. Their Pangolin user, organization memberships, roles, resource access, and sessions stay as they are. They don't need to sign in again.
+
+### Identity Providers Used by Several Organizations
+
+An identity provider [shared with other organizations](/manage/identity-providers/add-an-idp#sharing-an-identity-provider-across-organizations), or a global one, has users in more than one organization. The migration updates all of them, including accounts outside your organization, which the review counts but doesn't list. Coordinate with the other organizations' admins before migrating.
+
+## Generic OIDC Providers
+
+The migration is only for Google and Azure Entra ID identity providers. For a generic OAuth2/OIDC identity provider, set the [identifier path](/manage/identity-providers/openid-connect#token-configuration) to a permanent claim, usually `sub`, when you create it.
+
+Changing the identifier path of an existing generic identity provider doesn't migrate its users: users who already signed in are no longer recognized and get new accounts on their next sign-in.

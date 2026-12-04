@@ -1,0 +1,191 @@
+---
+title: "Directory Sync"
+description: "Create, update and remove users in the background from your Google Workspace or Microsoft Entra ID directory"
+---
+
+<Note>
+Directory sync is available for Google and Azure Entra ID identity providers in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition). Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+<Info>
+This is one of three ways users get into an organization. See also [Manual Provisioning](/manage/identity-providers/manual-provisioning) and [Auto Provisioning (JIT)](/manage/identity-providers/auto-provisioning). You can turn on more than one on the identity provider's **Provisioning** tab.
+</Info>
+
+Directory sync keeps an organization's users in step with your identity provider's directory, without anyone having to sign in:
+
+- **New hires** who match your mappings are added before their first sign-in, so you can share resources with them straight away.
+- **Group changes** update their roles within minutes.
+- **Leavers**, meaning users who are deleted, suspended or disabled, or who no longer match your mappings, are removed from the organization.
+
+Directory sync uses the same [org and role mappings](/manage/identity-providers/auto-provisioning#mappings) as just-in-time provisioning. Because a synced user has never signed in, there is no ID token to run them on. Instead, Pangolin builds a [claims object](#the-claims-object) for each user from the directory, in the same shape as the sign-in claims.
+
+## Requirements
+
+- A Google or Azure Entra ID identity provider with a working API integration: see [Google](/manage/identity-providers/google#set-up-the-api-integration) or [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration).
+- A role mapping on the **Provisioning** tab.
+- An identity provider that identifies users by permanent ID. Identity providers created before Pangolin 1.28 must [migrate to permanent user IDs](/manage/identity-providers/identifier-migration) first.
+
+## Turn On Directory Sync
+
+<Steps>
+<Step title="Set up the mappings">
+  On the identity provider's **Provisioning** tab, set up the [role mapping](/manage/identity-providers/auto-provisioning#role-mappings) and, if needed, the [organization mapping](/manage/identity-providers/auto-provisioning#organization-mapping). Mapping by group with **Group names (`groupNames`)** or **Group IDs (`groups`)** works the same at sign-in and in sync.
+</Step>
+
+<Step title="Enable directory sync">
+  Under **User Provisioning**, turn on **Directory Sync**. Choose whether to keep **Sync User Deletions** on (see [Removing users](#removing-users)).
+
+  <Frame>
+    <img src="/images/idp/provisioning-methods.jpg" alt="User Provisioning with Manual, Just in Time and Directory Sync all turned on" />
+  </Frame>
+</Step>
+
+<Step title="Preview the changes">
+  Click **Preview Directory Sync**. Pangolin reads your directory and shows what the sync would do, without changing anything: the users it would add, whose roles would change, and who would be removed. The preview includes any unsaved changes on the page.
+
+  <Frame>
+    <img src="/images/idp/directory-sync-preview.jpg" alt="Directory Sync Preview listing new users and their roles" />
+  </Frame>
+
+  Use **View Claims** on a row to see the claims Pangolin built for that user, which is what the mappings ran on.
+</Step>
+
+<Step title="Save">
+  Click **Save Settings**. The first sync runs within 5 minutes. To run it now, open the preview again and click **Apply Changes**. The directory is read again when you apply, so the result can differ slightly if it changed in between.
+</Step>
+</Steps>
+
+**Apply Changes** is only available once directory sync is saved as on and there are no unsaved changes on the page. The **Last Synced** time shows when the last sync ran.
+
+## How Sync Works
+
+Every 5 minutes, for each identity provider with directory sync on, Pangolin:
+
+1. Reads all users and groups from the directory through the API integration.
+2. Builds a [claims object](#the-claims-object) for each user.
+3. Reads each user's identifier from the claims (`sub` for Google, `oid` for Azure) and matches it to existing users of the identity provider.
+4. For each organization, runs the org and role mappings on each user's claims, and works out what to add, update and remove.
+5. Applies all the changes for an organization at once. If anything fails, nothing in that organization changes.
+
+If a run is still going when the next one is due, the next one is skipped.
+
+### What Sync Changes
+
+| Situation | What happens |
+|---|---|
+| User in the directory, not in Pangolin, mappings return roles | The user is created and added to the organization |
+| User already in the organization with an auto managed membership, such as one added by sync or just-in-time provisioning | Their roles are updated to match the mappings |
+| User already in Pangolin | Their name and email are updated from the directory |
+| User doesn't match the mappings, or gets no roles | Not added. If they were added by sync or sign-in, they're removed when Sync User Deletions is on |
+| User whose membership isn't [auto managed](/manage/identity-providers/manual-provisioning#the-auto-managed-setting), such as one added manually by an admin, or the organization owner | Never changed or removed |
+
+Sync and just-in-time provisioning share the memberships they create. A user added by sync can sign in with no extra setup, and a user created at sign-in is kept up to date by sync.
+
+### Removing Users
+
+With **Sync User Deletions** on (the default), a user is removed from the organization when they:
+- are deleted from the directory,
+- are disabled in the directory (in Google, suspended or archived; in Entra ID, with sign-in blocked), or
+- no longer get any role from the mappings.
+
+With it off, sync only adds users and updates roles. Users who should no longer have access keep it until an admin removes them.
+
+As a safety check, if any user in the directory has no identifier, no one is removed during that run.
+
+### When an Organization Is Skipped
+
+Sync skips an organization, without changing it, when:
+- it has no role mapping,
+- its plan doesn't include the API integration, or
+- the identity provider still identifies users by email, and hasn't been [migrated](/manage/identity-providers/identifier-migration).
+
+If the plan or license no longer includes directory sync, it pauses. Nothing is changed or removed, and syncing resumes once it's available again.
+
+### Global Identity Providers
+
+For a [global identity provider](/manage/identity-providers/add-an-idp#global-identity-providers), sync evaluates every organization on the server, with that organization's policy or the default mappings, exactly like [just-in-time provisioning does](/manage/identity-providers/auto-provisioning#how-policies-are-evaluated). Set an organization mapping so users only join the organizations they should.
+
+## The Claims Object
+
+Sign-in mappings run on the claims in the ID token. In directory sync there's no token, so Pangolin builds a claims object from each user's directory entry, with the same claim names the provider uses in its ID tokens. Mappings written for sign-in work in sync without changes.
+
+The object only contains the claims below. A mapping that uses any other claim, such as a custom claim from your token configuration, won't match in sync. Use [separate sync mappings](/manage/identity-providers/auto-provisioning#separate-sync-mappings) if you need one.
+
+<Tabs>
+<Tab title="Google">
+
+```json
+{
+  "iss": "https://accounts.google.com",
+  "sub": "107873553056569976771",
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "email_verified": true,
+  "hd": "example.com",
+  "groups": ["03rdcrjn2abc123", "01ci93xb3def456"],
+  "groupNames": ["Engineering", "IT Admins"]
+}
+```
+
+| Claim | Source |
+|---|---|
+| `sub` | The user's permanent Google user ID |
+| `name`, `email` | The user's full name and primary email |
+| `email_verified` | Always `true` |
+| `hd` | The domain of the user's primary email |
+| `groups` | IDs of the user's groups, including groups they're in through another group |
+| `groupNames` | Names of those groups, or the group email if a group has no name |
+
+</Tab>
+<Tab title="Azure Entra ID">
+
+```json
+{
+  "iss": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0",
+  "oid": "9f8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "tid": "00000000-0000-0000-0000-000000000000",
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "preferred_username": "alex@example.com",
+  "groups": ["2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091"],
+  "groupNames": ["Engineering"]
+}
+```
+
+| Claim | Source |
+|---|---|
+| `oid` | The user's object ID |
+| `tid` | Your tenant ID |
+| `name` | The user's display name |
+| `email`, `preferred_username` | The user's email address |
+| `groups` | Object IDs of the user's groups, including nested groups |
+| `groupNames` | Display names of those groups |
+
+</Tab>
+</Tabs>
+
+<Frame>
+  <img src="/images/idp/directory-sync-claims-google.jpg" alt="View Claims in the directory sync preview, showing the claims built for a Google user" />
+</Frame>
+
+To see exactly what a user's sign-in claims look like compared to their sync claims, use a [test link](/manage/identity-providers/testing#test-links) and the **View Claims** button in the sync preview.
+
+## Troubleshooting
+
+<AccordionGroup>
+<Accordion title="Couldn't read your directory">
+  The API integration isn't working. Open the **Integration** tab, click **Test API Integration**, and fix the failing check. See the troubleshooting for [Google](/manage/identity-providers/google#troubleshooting) or [Azure Entra ID](/manage/identity-providers/azure#troubleshooting).
+</Accordion>
+<Accordion title="Migrate to permanent user IDs to use directory sync">
+  The identity provider was created before Pangolin 1.28 and still identifies users by email. [Migrate it](/manage/identity-providers/identifier-migration) first.
+</Accordion>
+<Accordion title="Skipped, no role mapping configured for these organizations">
+  Add a role mapping on the **Provisioning** tab. For a global identity provider, add a default role mapping or an organization policy for those organizations.
+</Accordion>
+<Accordion title="A user isn't being added">
+  Open the preview and find the user with **View Claims**. Check that their groups are in `groupNames` or `groups` and that your mapping matches them exactly, including case. Test the expression in the [Mapping Playground](/manage/identity-providers/testing#mapping-playground) with those claims.
+</Accordion>
+<Accordion title="Roles change back and forth">
+  Your separate sign-in and sync mappings give different roles. Make them agree, or turn off **Separate Sync Mappings**.
+</Accordion>
+</AccordionGroup>

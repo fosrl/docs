@@ -1,57 +1,266 @@
 ---
 title: "Azure Entra ID"
-description: "Configure Azure Entra ID Single Sign-On"
+description: "Set up Microsoft Entra ID sign-in, group lookup and directory sync with the Azure Entra ID identity provider"
 ---
-<Note>
-Azure SSO is only available on [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition) deployments. In [Enterprise Edition](/self-host/enterprise-edition), you must set `app.identity_provider_mode: "org"` in your [private config file](/self-host/advanced/private-config-file) `privateConfig.yml`.
-</Note>
-
-The following steps will integrate Microsoft SSO using the built in Azure Entra ID identity provider in Pangolin.
-
-<Accordion title="How to create and set up an App Registration in Microsoft Azure from scratch">
-
-#### Create an App Registration
-
-In Azure, go to "Microsoft Entra ID". Under "Manage", click "App registrations". On the "All applications" tab, select "Register an application".
-
-Give it a name like "Pangolin", select your preferred supported account types, and click "Register". Leave the redirect URI blank for now; we will come back to this.
-
-#### Copy Credentials
-
-On the new app registration, select the "Overview" tab. Here, you can copy the "Application (client) ID" and save for later.
-
-Now we need to generate the client secret. Click "Add a certificate or secret". Then click "New client secret". Enter a description like "Pangolin credentials" and choose an expiration time. Note that once this secret expires, you will need to generate a new one and replace it in the Pangolin dashboard for the associated IdP.
-
-Copy the "Value" field and save for later.
 
 <Note>
-We will revisit the **Authorised redirect URIs** field later, as we do not have Pangolin set up for Azure yet.
+The Azure Entra ID identity provider is available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition), as a global or an [organization](/manage/identity-providers/add-an-idp#organization-identity-providers) identity provider. Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
 </Note>
 
+This guide sets up Microsoft Entra ID (formerly Azure Active Directory) sign-in from scratch, in two parts:
+
+1. **[Sign-in with Microsoft](#set-up-sign-in-with-microsoft):** an app registration in Entra ID that lets users sign in to Pangolin with their work account. That's enough for [manual provisioning](/manage/identity-providers/manual-provisioning) and for [just-in-time provisioning](/manage/identity-providers/auto-provisioning) with fixed roles.
+2. **[The API integration](#set-up-the-api-integration) (optional):** Microsoft Graph permissions on the same app registration, so Pangolin can read your users and groups. Pangolin uses it to look up each user's groups and group names at sign-in, to run [directory sync](/manage/identity-providers/directory-sync), and to [migrate older identity providers to permanent user IDs](/manage/identity-providers/identifier-migration).
+
+Unlike Google, there's no separate service account: the API integration uses the app registration's own client ID and secret.
+
+**What you need:**
+- An Entra ID account that can register applications, such as an **Application Administrator** or **Cloud Application Administrator**
+- For the API integration, a **Privileged Role Administrator** or **Global Administrator** to grant admin consent for Microsoft Graph application permissions
+- Admin access to the Pangolin organization (or the server admin, for a global identity provider)
+
+## Set Up Sign-In with Microsoft
+
+<Steps>
+<Step title="Create the identity provider in Pangolin">
+  Create the identity provider first, so you have the redirect URL for the app registration.
+
+  In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button (for example `Microsoft`), select **Azure Entra ID** as the provider type, and click **Create Identity Provider**.
+
+  <Frame>
+    <img src="/images/idp/azure/01-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with Azure Entra ID selected" />
+  </Frame>
+
+  Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
+
+  <Frame>
+    <img src="/images/idp/azure/02-pangolin-oauth-tab-empty.jpg" alt="The new Azure Entra ID identity provider in Pangolin, showing the redirect URL and empty Tenant ID, Client ID and Client Secret fields" />
+  </Frame>
+</Step>
+
+<Step title="Register an application">
+  In the [Microsoft Entra admin center](https://entra.microsoft.com), go to **Entra ID** → [**App registrations**](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) and click **New registration**.
+
+  - **Name:** for example `Pangolin`. Users may see it when they sign in.
+  - **Supported account types:** **Single tenant only**, so only accounts in your directory can sign in.
+  - **Redirect URI:** select the **Web** platform and paste the redirect URL from Pangolin.
+
+  <Frame>
+    <img src="/images/idp/azure/03-register-application.jpg" alt="Registering an application named Pangolin, single tenant, with a Web redirect URI pointing to Pangolin" />
+  </Frame>
+
+  Click **Register**.
+
+  <Note>
+    The platform must be **Web**. A redirect URI added under **Single-page application** or **Mobile and desktop applications** fails at sign-in. To add the second redirect URL for a custom login page domain, open **Authentication** on the app registration and add it under the Web platform.
+  </Note>
+</Step>
+
+<Step title="Copy the client and tenant IDs">
+  The app registration's **Overview** page shows the two IDs Pangolin needs. Copy the **Application (client) ID** and the **Directory (tenant) ID**.
+
+  <Frame>
+    <img src="/images/idp/azure/04-app-overview.jpg" alt="App registration overview showing the application (client) ID and directory (tenant) ID" />
+  </Frame>
+</Step>
+
+<Step title="Create a client secret">
+  Go to **Certificates & secrets** → **Client secrets** and click **New client secret**. Enter a description, such as `Pangolin`, choose when it expires, and click **Add**.
+
+  <Frame>
+    <img src="/images/idp/azure/05-add-client-secret.jpg" alt="Add a client secret panel with the description Pangolin and the recommended 180 day expiry" />
+  </Frame>
+
+  Copy the secret's **Value** with the copy button next to it.
+
+  <Frame>
+    <img src="/images/idp/azure/06-client-secret-created.jpg" alt="The new client secret with its value and secret ID" />
+  </Frame>
+
+  <Warning>
+    Copy the **Value**, not the **Secret ID**, and copy it now: Entra only shows it once. If you lose it, create a new secret.
+  </Warning>
+
+  When the secret expires, sign-in and the API integration both stop working. Set a reminder to create a new secret and paste it into Pangolin before the expiry date shown in the list.
+</Step>
+
+<Step title="Add the app registration to Pangolin">
+  In Pangolin, on the identity provider's **OAuth** tab, fill in:
+
+  <ResponseField name="Tenant ID" type="string" required>
+    The **Directory (tenant) ID** from the app registration's overview.
+  </ResponseField>
+
+  <ResponseField name="Client ID" type="string" required>
+    The **Application (client) ID** from the app registration's overview.
+  </ResponseField>
+
+  <ResponseField name="Client Secret" type="string" required>
+    The **Value** of the client secret.
+  </ResponseField>
+
+  Click **Save Settings**.
+
+  <Frame>
+    <img src="/images/idp/azure/07-pangolin-oauth-filled.jpg" alt="Tenant ID, client ID and client secret filled in on the OAuth tab in Pangolin" />
+  </Frame>
+
+  Pangolin builds the Microsoft endpoints from the tenant ID, requests the `openid profile email` scopes, and identifies users by their Entra object ID (`oid`), so there is nothing else to configure.
+</Step>
+</Steps>
+
+Users in your directory can now sign in with Microsoft, but only into organizations where they're allowed in. Before anyone signs in, either:
+- turn on [just-in-time provisioning](/manage/identity-providers/auto-provisioning) on the **Provisioning** tab, or
+- [add the users manually](/manage/identity-providers/manual-provisioning) by their permanent object ID, or by email with the API integration below, which looks the ID up for you.
+
+<Tip>
+  To limit sign-in to certain people, open **Entra ID** → **Enterprise apps** → **Pangolin** → **Properties**, set **Assignment required?** to **Yes**, and assign users or groups under **Users and groups**. Everyone else is stopped by Microsoft before they reach Pangolin.
+</Tip>
+
+To give roles based on Entra groups, or to sync users before they sign in, continue with the API integration.
+
+## Set Up the API Integration
+
+The API integration reads users and groups through [Microsoft Graph](https://learn.microsoft.com/graph/overview), using the app registration's client ID and secret. It is read-only: Pangolin never changes anything in Entra ID.
+
+<Steps>
+<Step title="Add Microsoft Graph application permissions">
+  On the app registration, go to **API permissions** and click **Add a permission** → **Microsoft Graph** → **Application permissions**. Search for and select:
+
+  | Permission | Used for |
+  |---|---|
+  | `User.Read.All` | Listing users and their status for directory sync and migration |
+  | `GroupMember.Read.All` | Listing groups and their members, and looking up a user's groups |
+
+  <Frame>
+    <img src="/images/idp/azure/08-graph-application-permissions.jpg" alt="Request API permissions panel with Application permissions selected and GroupMember.Read.All ticked" />
+  </Frame>
+
+  Click **Add permissions**.
+
+  <Warning>
+    Choose **Application permissions**, not **Delegated permissions**. Pangolin reads the directory in the background, without a signed-in user, so delegated permissions don't work. `Group.Read.All` also works in place of `GroupMember.Read.All`, but grants more access than Pangolin needs.
+  </Warning>
+</Step>
+
+<Step title="Grant admin consent">
+  Application permissions only take effect after an admin consents for the whole tenant. Click **Grant admin consent for** your directory, and confirm with **Yes**.
+
+  The **Status** of each permission changes to **Granted**.
+
+  <Frame>
+    <img src="/images/idp/azure/09-admin-consent-granted.jpg" alt="Configured permissions showing User.Read.All and GroupMember.Read.All application permissions granted for the directory" />
+  </Frame>
+
+  The `User.Read` delegated permission that Entra adds by default can stay.
+</Step>
+
+<Step title="Turn on the integration in Pangolin">
+  On the identity provider's **Integration** tab, turn on **Enable API Integration** and click **Save Settings**. There's nothing else to enter: the integration uses the tenant ID, client ID and client secret from the OAuth tab.
+
+  <Frame>
+    <img src="/images/idp/azure/10-pangolin-integration-tab.jpg" alt="Integration tab in Pangolin with the API integration enabled" />
+  </Frame>
+</Step>
+
+<Step title="Test the integration">
+  Click **Test API Integration**. Pangolin runs four checks against your directory:
+
+  - **Get an access token:** the tenant ID, client ID and client secret are valid
+  - **Read users:** `User.Read.All` is granted
+  - **Read groups:** `GroupMember.Read.All` is granted
+  - **Read a user's groups (used at sign-in)**
+
+  <Frame>
+    <img src="/images/idp/azure/11-pangolin-api-test-passed.jpg" alt="Test API Integration with all four checks passed" />
+  </Frame>
+
+  If a check fails, see [Troubleshooting](#troubleshooting). Permission changes in Entra can take a few minutes to apply.
+</Step>
+</Steps>
+
+With the integration working:
+
+- **Groups at sign-in:** when [just-in-time provisioning](/manage/identity-providers/auto-provisioning) is on, Pangolin adds the user's groups to their claims before the mappings run, including nested groups and group names.
+- **Directory sync:** you can turn on [directory sync](/manage/identity-providers/directory-sync) on the **Provisioning** tab.
+- **Migration:** if this identity provider was created before Pangolin 1.28, you can [migrate it to permanent user IDs](/manage/identity-providers/identifier-migration).
+
+### Groups Without the API Integration
+
+You don't need to configure a groups claim in Entra when the API integration is on. Pangolin's lookup replaces it, and avoids the limits of the token claim:
+
+- Entra only puts group **object IDs** in the token, not names.
+- If a user is in more than 200 groups, Entra leaves the claim out of the token entirely (group overage).
+
+If you don't use the API integration, you can still add groups to the ID token: on the app registration, open **Token configuration** → **Add groups claim**, choose **Security groups**, and under **ID** select **Group ID**. Then match on the object IDs in `groups` in your mappings.
+
+## Microsoft Claims
+
+These are the claims you can use in [mappings](/manage/identity-providers/auto-provisioning#mappings).
+
+**At sign-in**, the claims come from the Entra ID token, such as:
+- `oid`: the user's permanent object ID
+- `tid`: your tenant ID
+- `name`: the user's display name
+- `preferred_username`: the user's sign-in name, usually their UPN
+- `email`: the user's email address, when their account has one
+
+With the API integration, Pangolin adds two more:
+- `groups`: the object IDs of the user's groups, including nested groups
+- `groupNames`: the display names of those groups
+
+**In directory sync**, Pangolin builds the same shape from the directory, so the same mappings work for both:
+
+```json
+{
+  "iss": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0",
+  "oid": "9f8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "tid": "00000000-0000-0000-0000-000000000000",
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "preferred_username": "alex@example.com",
+  "groups": ["2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091", "7a6b5c4d-3e2f-4a1b-9c8d-0e1f2a3b4c5d"],
+  "groupNames": ["Engineering", "IT Admins"]
+}
+```
+
+Match on `groupNames` to use readable names like `Engineering`. Match on `groups` if your group names might change. For example, to give the `Admin` role to members of the IT Admins group and `Member` to everyone else:
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
+```
+
+<Note>
+  In directory sync, `email` comes from the user's **mail** attribute, then their other email addresses, and for guest accounts from their user principal name. At sign-in it comes from Entra's own `email` claim, which is only present when the account has an email address.
+</Note>
+
+See [Directory sync](/manage/identity-providers/directory-sync#the-claims-object) for how sync-built claims differ from sign-in claims.
+
+## Troubleshooting
+
+<AccordionGroup>
+<Accordion title="AADSTS50011: The redirect URI doesn't match">
+  The redirect URL Pangolin sent isn't registered on the app. Copy the redirect URL from the identity provider's page in Pangolin and add it, exactly, under **Authentication** → **Web** on the app registration. Check that it's under the **Web** platform, not Single-page application, and that there's no trailing slash. If you use a custom login page domain, add its redirect URL too.
 </Accordion>
-
-## Creating an Azure Entra ID IdP in Pangolin
-
-In Pangolin, go to "Identity Providers" and click "Add Identity Provider". Select the Azure Entra ID provider option.
-
-<Frame>
-  <img src="/images/create-azure-idp.png" alt="Azure Entra ID identity provider setup in the Pangolin dashboard" />
-</Frame>
-
-In the OAuth2/OIDC Configuration, you'll need the following fields:
-
-<ResponseField name="Client ID" type="string" required>
-  The application (client) ID from the "Overview" section of your app registration
-</ResponseField>
-
-<ResponseField name="Client Secret" type="string" required>
-  The client secret value from the "Certificates and secrets" section of your app registration
-</ResponseField>
-
-## Token Configuration
-
-When you're done, click "Create Identity Provider". Then, copy the Redirect URL in the "General" tab as you will now need this for your app registration.
-
-## Returning to Azure
-
-Lastly, you'll need to return to your app registration in order to add the redirect URI created by Pangolin. On the "Overview" tab, click "Add a Redirect URI". The click "Add a platform", and select "Web". Here, you can add the redirect URL from Pangolin and click "Configure". Your configuration should now be complete. You'll now need to add an external user to Pangolin, or if you have "Auto Provision Users" enabled, you can now log in using Azure SSO.
+<Accordion title="AADSTS700016: Application not found in the directory">
+  The client ID doesn't belong to an app in this tenant. Copy the **Application (client) ID** and **Directory (tenant) ID** from the same app registration's overview page.
+</Accordion>
+<Accordion title="AADSTS90002: Tenant not found">
+  The tenant ID is wrong. Use the **Directory (tenant) ID** from the app registration's overview. The values `common`, `organizations` and `consumers` can't be used to read a directory.
+</Accordion>
+<Accordion title="AADSTS7000215: Invalid client secret">
+  The client secret is wrong. Paste the secret's **Value**, not its **Secret ID**. If you no longer have the value, create a new secret.
+</Accordion>
+<Accordion title="AADSTS7000222: The client secret has expired">
+  Create a new secret under **Certificates & secrets** and paste its value into **Client Secret** on the OAuth tab. Sign-in and the API integration both use it.
+</Accordion>
+<Accordion title="AADSTS50105: The user isn't assigned to a role for the application">
+  **Assignment required** is turned on for the app, and the user isn't assigned. Add the user, or a group they're in, under **Enterprise apps** → **Pangolin** → **Users and groups**.
+</Accordion>
+<Accordion title="Authorization_RequestDenied: Insufficient privileges to complete the operation">
+  The app is missing a Microsoft Graph permission, or admin consent wasn't granted. Check that `User.Read.All` and `GroupMember.Read.All` are listed as **Application** permissions, not Delegated, and that their status is **Granted**. Then test again: consent can take a few minutes to apply.
+</Accordion>
+<Accordion title="Users don't get group-based roles">
+  Run a [test link](/manage/identity-providers/testing#test-links). The result shows whether groups were fetched, and if not, why: the API integration is off, just-in-time provisioning is off, or the plan doesn't include it. Also check that you're matching group names in `groupNames`, and group object IDs in `groups`.
+</Accordion>
+</AccordionGroup>

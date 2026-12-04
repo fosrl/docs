@@ -1,0 +1,159 @@
+---
+title: "Manual Provisioning"
+description: "Add identity provider users to an organization ahead of time and choose their roles yourself"
+---
+
+<Info>
+This is one of three ways users get into an organization. See also [Auto Provisioning (JIT)](/manage/identity-providers/auto-provisioning) and [Directory Sync](/manage/identity-providers/directory-sync). You can turn on more than one on the identity provider's **Provisioning** tab.
+</Info>
+
+With manual provisioning, an admin adds each user to the organization and picks their roles. The user then signs in with the identity provider, and Pangolin matches them to the account you created.
+
+**Use manual provisioning when:**
+- only a few specific people from your identity provider should get access,
+- you want to choose each person's roles yourself, or
+- you want to give one person different access from what your mappings would give them.
+
+Manual provisioning is on by default for every identity provider, and works with every provider type and every edition.
+
+## Add a User
+
+<Steps>
+<Step title="Open Create User">
+  In the organization, go to **Users** and click **Create User**.
+</Step>
+
+<Step title="Choose the identity provider">
+  Under the user type, choose the identity provider the person signs in with. Only identity providers with manual provisioning turned on are listed.
+</Step>
+
+<Step title="Enter who the user is">
+  What you enter depends on the provider type.
+
+  <Tabs>
+  <Tab title="Google and Azure Entra ID">
+    Google and Azure users are identified by their permanent user ID, not their email, so the account keeps working if their email changes. You can look the ID up by email, or enter it yourself.
+
+    **Look the user up by email** (needs the [API integration](/manage/identity-providers/add-an-idp#api-integration)):
+
+    1. Enter the user's email address and click **Look up**. Any of their addresses works: the primary email or an alias in Google, and `mail`, the user principal name, other emails or a proxy address in Entra ID.
+    2. Pangolin finds the user in your directory and shows their **name**, **email** and **User ID**, so you can check it's the right person. The **User ID** field is filled in, and so is **Name** if it was empty.
+
+    The result also warns you when:
+    - the account is disabled or suspended in the directory, so the user won't be able to sign in, or
+    - the user is already a member of this organization.
+
+    If you change the email after looking it up, the result is cleared, so look the user up again.
+
+    <Frame>
+      <img src="/images/idp/manual/google-lookup.jpg" alt="Create User with a Google identity provider: the email was looked up, showing the user's name, email and user ID, and the User ID field filled in" />
+    </Frame>
+
+    **Or enter the user ID yourself:**
+
+    <ResponseField name="User ID" type="string" required>
+      The user's permanent ID:
+      - **Google**: the user ID from the Google Admin console or the Directory API, which is the `sub` claim of their sign-in.
+      - **Azure**: the **Object ID** in Entra ID (**Users** → the user → **Overview**), which is the `oid` claim of their sign-in.
+
+      Without the API integration, this is the only way to add a user. A [test link](/manage/identity-providers/testing#test-links) also shows it.
+    </ResponseField>
+
+    <ResponseField name="Email" type="string">
+      Optional when you enter the user ID. Replaced with the email from the identity provider when the user signs in.
+    </ResponseField>
+
+    <ResponseField name="Name" type="string">
+      Optional. Replaced with the name from the identity provider when the user signs in.
+    </ResponseField>
+
+    <Note>
+      An identity provider that still identifies users by email, from before Pangolin 1.28, only asks for the **Email**, which is used as the identifier. [Migrate it to permanent IDs](/manage/identity-providers/identifier-migration) to get the user ID and lookup.
+    </Note>
+  </Tab>
+  <Tab title="OAuth2/OIDC">
+    <ResponseField name="Username" type="string" required>
+      The user's identifier: the value Pangolin reads from their claims with the identity provider's [identifier path](/manage/identity-providers/openid-connect#token-configuration). With the default path `sub`, this is the provider's user ID, not the user's email address. It must match exactly.
+    </ResponseField>
+
+    <ResponseField name="Email" type="string">
+      Optional. Replaced with the email from the identity provider when the user signs in.
+    </ResponseField>
+
+    <ResponseField name="Name" type="string">
+      Optional. Replaced with the name from the identity provider when the user signs in.
+    </ResponseField>
+
+    <Frame>
+      <img src="/images/idp/manual/oidc-username.jpg" alt="Create User with a generic OAuth2/OIDC identity provider selected, showing the Username, Email and Name fields" />
+    </Frame>
+  </Tab>
+  </Tabs>
+</Step>
+
+<Step title="Choose roles">
+  Pick one or more roles and click **Create User**. The user can sign in with the identity provider straight away.
+</Step>
+</Steps>
+
+### Finding a User's Identifier
+
+For Google and Azure with the API integration on, use **Look up** instead. Otherwise you need the exact value of the identifier claim. To find it, ask the person to sign in through a [test link](/manage/identity-providers/testing#test-links): the result shows the **Identifier** Pangolin read, without signing them in or changing anything. You can also find it in your provider's admin console, usually as the user's ID, object ID or subject.
+
+If you enter the wrong identifier, the user's sign-in fails with "No policies matched", and the error shows the identifier Pangolin actually received.
+
+### If the Lookup Fails
+
+| Error | What to do |
+|---|---|
+| No user with the email was found in the directory | Check the address, or enter the user ID instead. The user must be in the directory the API integration reads |
+| Looking up users by email needs the API integration | Turn on and save the [API integration](/manage/identity-providers/add-an-idp#api-integration), or enter the user ID |
+| The plan doesn't include the API integration | Enter the user ID instead |
+| Several users in the directory have the email (Azure) | The address belongs to more than one user. Enter the right user's Object ID |
+| Could not look up the user in the directory | The provider returned an error, shown in the message. Click **Test API Integration** on the identity provider's **Integration** tab to check its credentials and permissions |
+
+## How Manual Users Are Managed
+
+Users you add manually are yours to manage, because their membership isn't [auto managed](#the-auto-managed-setting):
+
+- **Auto provisioning and directory sync never change them.** Their roles and membership stay as you set them, even if the mappings would give them different roles, or none. In a [test link](/manage/identity-providers/testing#test-links) result, their membership shows as "Kept, added manually".
+- **They aren't removed automatically.** If someone leaves, or is removed from a group in your identity provider, they stay in the organization until an admin removes them. They can't sign in with a deleted or disabled account, but turn on [session revalidation](/manage/identity-providers/session-revalidation) to also end the sessions they already have.
+- **Their name and email update** from the identity provider each time they sign in.
+
+To change a manual user's roles, or remove them, use the organization's **Users** page.
+
+<Tip>
+  You can combine methods: for example, let auto provisioning or directory sync handle most people through group mappings, and add a few exceptions manually. Manually added memberships always win.
+</Tip>
+
+## The Auto Managed Setting
+
+Whether auto provisioning and directory sync can change a user is controlled by the **Auto Managed** setting on their membership. To see or change it, open the user on the organization's **Users** page and go to the **General** tab. It's only shown for users from an identity provider.
+
+| | Auto Managed on | Auto Managed off |
+|---|---|---|
+| Set by default for | Users created by [auto provisioning](/manage/identity-providers/auto-provisioning) or [directory sync](/manage/identity-providers/directory-sync) | Users added by an admin |
+| Roles | Replaced with the mapped roles at each sign-in and each sync | Kept as you set them |
+| Removed from the organization | When the mappings no longer place them in it at sign-in, or, with **Sync User Deletions** on, when sync finds they're gone from the directory or get no roles | Never automatically |
+| Sign-in when no mapping matches | Denied, unless they belong to another organization | Allowed: the membership lets them in |
+| [Test link](/manage/identity-providers/testing#test-links) result | Shows the changes the sign-in would make | "Kept, added manually" |
+
+The organization owner is never removed or changed by directory sync, whatever the setting.
+
+**Use it to:**
+- **Make an exception for one person.** Turn **Auto Managed** off for a user who came in through auto provisioning or sync, then set their roles yourself. The mappings stop changing them.
+- **Hand a user over to your mappings.** Turn **Auto Managed** on for a user you added manually. From their next sign-in or sync, their roles follow the mappings, and they can be removed automatically.
+
+<Warning>
+  Turning **Auto Managed** on lets the mappings remove the user. If the mappings don't place them in this organization, their next sign-in or sync removes them from it.
+</Warning>
+
+## Turn Off Manual Provisioning
+
+Turn off **Manual** under **User Provisioning** on the identity provider's **Provisioning** tab to stop admins from adding users with this identity provider, for example when every user should come from your directory through [directory sync](/manage/identity-providers/directory-sync). The identity provider is then no longer listed on **Create User**.
+
+<Frame>
+  <img src="/images/idp/provisioning-methods.jpg" alt="User Provisioning section with the Manual, Just in Time and Directory Sync methods" />
+</Frame>
+
+Turning it off doesn't remove users who were already added manually.

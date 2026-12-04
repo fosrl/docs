@@ -1,207 +1,243 @@
 ---
-title: "Auto Provisioning"
-description: "Automatically create and manage user accounts from external identity providers"
+title: "Auto Provisioning (JIT)"
+description: "Create users automatically the first time they sign in, with org and role mappings, JMESPath, group claims from the API integration, and policies for global identity providers"
 ---
 
-Auto provisioning is a feature that allows you to automatically create and manage user accounts in Pangolin when they log in using an external identity provider rather than pre-provisioning (manually creating) a user with a role and organization. This is useful for organizations that want to streamline the onboarding process for new users and ensure that their user accounts are always up-to-date.
+<Info>
+This is one of three ways users get into an organization. See also [Manual Provisioning](/manage/identity-providers/manual-provisioning) and [Directory Sync](/manage/identity-providers/directory-sync). You can turn on more than one on the identity provider's **Provisioning** tab.
+</Info>
 
-You will be able to programmatically decide the roles and organizations for new users based on the information provided by the identity provider.
-
-## Enable Auto Provision
-
-Toggle the "Auth Provision Users" switch when creating or editing an identity provider.
-
-<Frame>
-  <img src="/images/mapping-builder.png" alt="Auto provision users setting in the Pangolin dashboard" />
-</Frame>
-
-## What if Auto Provisioning is Disabled?
-
-If auto provision is disabled, organization admins will need to manually create the user accounts and select the role for each user. When creating a user, you can select the identity provider that the user will be associated with. A user will not be able to log in using the identity provider if a user is not pre-provisioned in the system.
+**Use auto provisioning when:**
+- you don't want to add every user ahead of time,
+- access should follow your identity provider's groups or other claims, and
+- it's fine for changes to apply when the user next signs in.
 
 <Frame>
-  <img src="/images/create-idp-user.png" alt="Creating an identity provider user in the Pangolin dashboard" />
+  <img src="/images/idp/provisioning-methods-default.jpg" alt="User Provisioning section with the Manual, Just in Time and Directory Sync methods" />
 </Frame>
 
-## Role Mappings
+## How It Works
 
-When you configure role mappings in auto provisioning settings, you use one of three approaches: fixed roles, mapping builder, or raw expression. These options are available for global identity providers and for organization-only identity providers.
+With **Just in Time (Auto Provisioning)** on, a user who signs in for the first time is created automatically, and added to organizations with roles based on the [mappings](#mappings). There is nothing to do ahead of time.
+
+The mappings run again on **every** sign-in, not only the first:
+
+- If the user now matches with different roles, their roles are updated.
+- If the user matches an organization they're not in, they're added.
+- If the user no longer matches an organization, they're removed from it.
+- Memberships that aren't [auto managed](/manage/identity-providers/manual-provisioning#the-auto-managed-setting), such as those an admin added manually, are never changed. In a test link result these show as "Kept, added manually".
+
+If the mappings don't place the user in any organization, and they have no other membership (such as one an admin added), sign-in is denied with a "No policies matched" error.
 
 <Note>
-  Auto provisioning does not create roles in Pangolin. Every role you assign whether you pick fixed roles, map IdP values in the builder, or return names from a raw expression must already exist in the target organization, and the name you use must match that role’s name exactly (character-for-character). This one-to-one name match applies to all three mapping types. If a name does not match an existing role, the user will not receive that role (and may not be added to the organization, depending on your setup).
+  Just-in-time provisioning only updates users when they sign in. Someone removed from a group in your identity provider keeps their roles in Pangolin until their next sign-in. To remove access as soon as the directory changes, use [directory sync](/manage/identity-providers/directory-sync), and consider [session revalidation](/manage/identity-providers/session-revalidation).
 </Note>
 
-### Role Mapping: Fixed Roles
+### Groups from the API Integration
 
-Fixed roles is the simplest option. Every user who signs in through the identity provider receives the same set of roles. The roles you select must already exist in Pangolin, and you must choose them by their exact names in that organization. Use this when you do not need dynamic mapping and a single role assignment for everyone is enough. You can still change roles on individual users after they have been auto-provisioned. This is the easiest way to get started.
+The mappings run on the **claims** of the ID token. For Google and Azure identity providers with the [API integration](/manage/identity-providers/add-an-idp#api-integration) on, Pangolin first looks up the user's groups in the directory and adds them to the claims:
 
-<Frame>
-  <img src="/images/fixed-roles.png" alt="Fixed roles mapping option in the Pangolin dashboard" />
-</Frame>
+| Claim | Contains |
+|---|---|
+| `groups` | The IDs of the user's groups, including nested groups (Google group IDs, Azure object IDs) |
+| `groupNames` | The display names of those groups, such as `Engineering` |
 
-### Role Mapping: Mapping Builder
+These replace any `groups` claim from the token itself. That matters because:
+- **Google** never puts groups in its ID tokens.
+- **Azure** leaves them out when a user is in too many groups (group overage), or when the app isn't set up to send them, and only sends IDs, never names.
 
-The mapping builder lets you map roles from your identity provider to Pangolin roles without writing expressions. For example, a user might sign in from Azure and belong to several groups there. Azure identifies those groups with its own internal ID strings. With the mapping builder, you translate those IDs to Pangolin role names in the UI.
+The lookup uses the user's permanent ID from the token. If it fails, for example because the provider's API is unreachable, sign-in carries on with the token's own claims. A [test link](/manage/identity-providers/testing#test-links) shows whether groups were fetched, and why not if they weren't.
 
-First, choose the claim in the OIDC token where roles or groups are provided such as `groups`. Then define a one-to-one mapping for each role: on one side, the role or group ID from the identity provider; on the other, the Pangolin role name that already exists in the organization. The Pangolin side must match that role’s name exactly (same spelling, spacing, and casing).
+For generic OIDC providers, the claims are exactly what the provider puts in the ID token. Most providers can include groups through a `groups` scope or claim mapper; check your provider's documentation.
 
-<Frame>
-  <img src="/images/mapping-builder.png" alt="Role mapping builder in the Pangolin dashboard" />
-</Frame>
+## Mappings
 
-### Role Mapping: Raw Expression
+Both just-in-time provisioning and directory sync use two mappings:
 
-Raw expression is the most flexible option and the most complex. It matches how many users previously defined mappings in Pangolin. You provide a [JMESPath](https://jmespath.org/) expression that must evaluate to a string or array of strings. Each value must be the exact name of a role that already exists in the organization. If you can express the logic in JMESPath, it will work (for example, combining conditions on name, email, and other claims).
-
-The expression is evaluated against the token from the identity provider on each login. Results are matched per organization:
-
-- Each returned string must be the exact name of a role that already exists in that organization (same rules as fixed roles and the mapping builder).
-- If no matching role is found for the resolved names, the user is not added to the organization.
-
-<Frame>
-  <img src="/images/raw-expression.png" alt="Raw expression role mapping in the Pangolin dashboard" />
-</Frame>
-
-#### Raw Expression Example: JMESPath role selection
-
-This expression returns `"Admin"` when the user is in the `admin` group, and `"Member"` otherwise.
-
-**Expression:**
+- The **[organization mapping](#organization-mapping)** decides *whether* the user joins an organization.
+- The **[role mapping](#role-mappings)** decides *which roles* they get there.
 
 <Note>
-When entering a string literal in JMESPath, surround it with `'` (single quotes), as in the example below.
+  A role mapping is required when just-in-time provisioning is on. A user is only added to an organization if the role mapping returns at least one role.
 </Note>
 
-```
-contains(groups, 'admin') && 'Admin' || 'Member'
+### Role Mappings
+
+Pick one of three modes. The roles you return must match the names of roles in the organization exactly, unless **Create Missing Roles** is on.
+
+#### Fixed Roles
+
+Every provisioned user gets the same roles. Use this when everyone who can sign in should get the same access, such as `Member`.
+
+<Frame>
+  <img src="/images/idp/mappings-fixed-roles.jpg" alt="Fixed roles mapping with the Member role selected" />
+</Frame>
+
+#### Mapping Builder
+
+Assign roles based on the values in one claim, usually groups, without writing an expression.
+
+1. Pick the **Claim Path**:
+   - **Group names (`groupNames`):** match group names, such as `Engineering`. Works for sign-in and directory sync with Google and Azure.
+   - **Group IDs (`groups`):** match the provider's group IDs. These don't change when a group is renamed.
+   - **Custom path:** any other claim, such as `roles`, or `groups` from a generic OIDC provider.
+
+   <Frame>
+     <img src="/images/idp/mapping-builder-claim-path.jpg" alt="Mapping builder claim path options: group names, group IDs, or a custom path" />
+   </Frame>
+
+2. Add a rule for each value: a **Match Value**, and the roles to give users whose claim contains it.
+
+   <Frame>
+     <img src="/images/idp/mapping-builder-rules.jpg" alt="Mapping builder rules giving the Member role to Engineering and the Admin role to IT Admins" />
+   </Frame>
+
+A user who matches several rules gets the roles from all of them. The builder saves a JMESPath expression; for the rules above, it's:
+
+```text
+[contains(groupNames, 'Engineering') && ['Member'] || [], contains(groupNames, 'IT Admins') && ['Admin'] || []][]
 ```
 
-**Identity provider token (excerpt):**
+#### Raw Expression
+
+Write a [JMESPath](/manage/identity-providers/jmespath) expression that returns a role name, or an array of role names. This is the most flexible mode: you can combine any claims, such as groups, email, or domain.
+
+<Note>
+  In JMESPath, put string literals in single quotes: `'Admin'`. Use backticks for JSON literals: `` `true` ``.
+</Note>
+
+Give `Admin` to the IT Admins group, and `Member` to everyone else:
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
+```
+
+Return several roles:
+
+```text
+contains(groupNames, 'IT Admins') && ['Admin', 'Member'] || ['Member']
+```
+
+Give a role based on the email domain:
+
+```text
+ends_with(email, '@example.com') && 'Member' || 'Guest'
+```
+
+With these claims, the first expression returns `"Admin"`:
+
 ```json
 {
-   ...
-    "sub": "9590c3bfccd1b1a54b35845fb1bb950057dfa50fba43cb8bada58b462c80e207",
-    "aud": "JJoSvHCZcxnXT2sn6CObj6a21MuKNRXs3kN5wbys",
-    "exp": 1745790819,
-    "iat": 1745789019,
-    "auth_time": 1745789019,
-    "email": "user@example.com",
-    "email_verified": true,
-    "name": "Example User",
-    "groups": [
-        "home-lab",
-        "admin"
-    ]
+  "sub": "107873553056569976771",
+  "email": "alex@example.com",
+  "email_verified": true,
+  "name": "Alex Rivera",
+  "groups": ["03rdcrjn2abc123", "01ci93xb3def456"],
+  "groupNames": ["Engineering", "IT Admins"]
 }
 ```
+
+<Tip>
+  Try expressions in the [Mapping Playground](/manage/identity-providers/testing#mapping-playground) against real claims before saving them.
+</Tip>
+
+#### Create Missing Roles
+
+Normally, a returned role that doesn't exist in the organization is ignored. With **Create Missing Roles** on, Pangolin creates the role, with the default permissions for new roles, so you can manage roles from your identity provider alone. Review the permissions of created roles afterwards. To create a role for each of a user's groups, see [Mirror Groups as Roles](/manage/identity-providers/jmespath#mirror-groups-as-roles).
+
+<Note>
+  If your plan doesn't include multiple roles per user, a user only gets the first role the mapping returns.
+</Note>
 
 ### Organization Mapping
 
-Use this when you want to conditionally evaluate if the user should be added to an organization based on the identity provider data. For example, you can add users to an organization based on their email domain or if they are a member of a specific group.
+The organization mapping is an optional JMESPath expression that decides whether the user should join the organization at all, for example based on their email domain or a group. It's evaluated for each organization and must return `true`, or the organization's ID, for the user to be added.
 
-This is different from the role mapping options because it is not based on the roles assigned to the user, but rather on the organization they should be added to.
+If it's empty, every user with at least one role from the role mapping joins.
 
-The expression will be matched against each organization. Meaning:
+Only add users with an `example.com` email:
 
-- The result of the expression must return true or the organization ID as it is defined in the system.
-- If no matching organization is found, the user will not be added to the organization.
-
-If auto provisioning is enabled but no organization or role mapping matches the user, login fails with a "No policies matched" error and the user is not allowed access. See [IdP troubleshooting](/manage/identity-providers/add-an-idp#troubleshooting).
-
-You can insert the template variable `{{orgId}}` in the expression. This will be replaced with the organization ID when the expression is evaluated.
-
-#### Example: Email-based Selection
-
-<Note>
-When entering a string literal in JMESPath, surround it with `'` (single quotes).
-</Note>
-
-This example will return true since the user's email ends with @acme.com. Use this if you want to add users to an organization based on their email domain.
-
-**Expression:**
-```
-ends_with(email, '@acme.com')
+```text
+ends_with(email, '@example.com')
 ```
 
-**Identity Provider Data:**
-```json
-{
-   ...
-    "sub": "9590c3bfccd1b1a54b35845fb1bb950057dfa50fba43cb8bada58b462c80e207",
-    "aud": "JJoSvHCZcxnXT2sn6CObj6a21MuKNRXs3kN5wbys",
-    "exp": 1745790819,
-    "iat": 1745789019,
-    "auth_time": 1745789019,
-    "email": "user@acme.com",
-    "email_verified": true,
-    "name": "Example User",
-    "groups": [
-        "home-lab",
-        "admin"
-    ]
-}
+Only add users in the Engineering group:
+
+```text
+contains(groupNames, 'Engineering')
 ```
+
+#### The `{{orgId}}` Template Variable
+
+`{{orgId}}` is replaced with the ID of the organization being evaluated before the expression runs. This lets one expression work for many organizations, which is most useful with [global identity providers](#global-identity-providers). For example, add users to every organization whose ID matches one of their group names:
+
+```text
+contains(groupNames, '{{orgId}}')
+```
+
+When this is evaluated for the organization `home-lab`, it becomes `contains(groupNames, 'home-lab')`.
+
+### Separate Sync Mappings
+
+By default, sign-in and directory sync use the same mappings. That's usually what you want, since Pangolin builds [directory sync claims](/manage/identity-providers/directory-sync#the-claims-object) in the same shape as the sign-in claims.
+
+Turn on **Separate Sync Mappings (Advanced)** to give directory sync its own org and role mappings. This is useful when a sign-in mapping uses a claim that only exists in the ID token.
+
+<Frame>
+  <img src="/images/idp/separate-sync-mappings.jpg" alt="Separate Sync Mappings turned on, showing Just in Time Mappings and Directory Sync Mappings with a warning" />
+</Frame>
+
+<Warning>
+  Sign-in and directory sync each apply their own mapping. If they give the same user different roles, the user's roles flip every time they sign in and every time sync runs. Keep the two mappings consistent.
+</Warning>
 
 ## Global Identity Providers
 
-After you create a global IdP, on the edit page you can manage organization policies from the Auto Provisioning tab. You can set a default (fallback) role mapping and organization rules, and you can add per-organization mappings that override or extend behavior for specific organizations. The fixed roles, mapping builder, and raw expression options apply both here (default and per org) and in organization-only identity providers.
+A [global identity provider](/manage/identity-providers/add-an-idp#global-identity-providers) can add users to any organization on the server, so its mappings decide which organizations a user joins, as well as their roles. Configure them in **Server Admin** → **Identity Providers** → the identity provider → **Provisioning**:
 
-### How Organization Policies Are Evaluated
+- **Default Mappings (Optional):** an organization mapping and a role mapping used for every organization that has no policy of its own.
+- **Organization Policies:** mappings for one specific organization, which override the defaults there. Each part falls back to the default on its own: a policy with only a role mapping still uses the default organization mapping.
 
-It is helpful to think of the auto provisioning process as follows:
+### How Policies Are Evaluated
 
 <Steps>
-<Step title="User Login">
-  User successfully logs in using an identity provider.
+<Step title="The user signs in">
+  The user authenticates with the identity provider, and Pangolin creates their account if it's their first sign-in.
 </Step>
 
-<Step title="Account Creation">
-  Pangolin creates a user account for the user.
+<Step title="Each organization is evaluated">
+  For every organization on the server, Pangolin takes that organization's policy, or the defaults. `{{orgId}}` is replaced with the organization's ID, and the organization mapping is evaluated. The user is only considered for organizations where it returns `true` or the organization's ID, or where there's no organization mapping.
 </Step>
 
-<Step title="Organization Evaluation">
-  Pangolin loops through each organization and evaluates the JMESPath expression for organization membership. If the expression does not return true or the same ID as the current organization, the user will not be added to the organization.
+<Step title="Roles are assigned">
+  For each of those organizations, the role mapping runs. Returned roles must exist in that organization, unless Create Missing Roles is on. If no valid role is returned, the user isn't added to that organization.
 </Step>
 
-<Step title="Role Assignment">
-  For each organization, Pangolin applies the configured role mapping (fixed roles, mapping builder, or raw expression). Resolved names must match existing Pangolin roles exactly; otherwise those assignments do not apply, and the user may not be added to the organization.
+<Step title="Memberships are updated">
+  The user is added to, updated in, or removed from each organization, following the [auto provisioning rules](#how-it-works). If they end up in no organization, sign-in is denied.
 </Step>
 </Steps>
 
-### Role mappings for global IdPs
+<Warning>
+  A default policy with no organization mapping applies to **every** organization on the server. Set a default organization mapping, or only use organization policies, unless every user should join every organization.
+</Warning>
 
-Use a default policy, per-organization policies, or both. Role mapping options (fixed roles, mapping builder, raw expression) work the same way as described in [Role mappings](#role-mappings).
- 
-### Default (Fallback) Policy
+### Example: Organizations from Groups
 
-You can optionally configure a default policy for all organizations. This will be used if the organization does not have its own policy configured.
+Default organization mapping:
 
-This example will always return 'home-lab' meaning the user will always be added to the "home-lab" organization.
-
-### Example: Dynamic Organization Selection with Interpolation
-
-When Pangolin evaluates this expression against the "home-lab" organization, it will replace `{{orgId}}` with "home-lab". The result of the expression will return true since the user is a member of the "home-lab" group.
-
-**Expression:**
-```
-contains(groups, '{{orgId}}')
+```text
+contains(groupNames, '{{orgId}}')
 ```
 
-**Identity Provider Data:**
-```json
-{
-   ...
-    "sub": "9590c3bfccd1b1a54b35845fb1bb950057dfa50fba43cb8bada58b462c80e207",
-    "aud": "JJoSvHCZcxnXT2sn6CObj6a21MuKNRXs3kN5wbys",
-    "exp": 1745790819,
-    "iat": 1745789019,
-    "auth_time": 1745789019,
-    "email": "user@example.com",
-    "email_verified": true,
-    "name": "Example User",
-    "groups": [
-        "home-lab",
-        "admin"
-    ]
-}
+Default role mapping (raw expression):
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
 ```
+
+A user in the groups `home-lab` and `IT Admins` joins the `home-lab` organization as `Admin`, and isn't added to any other organization unless an organization policy says so.
+
+## Organization Identity Providers
+
+For an [organization identity provider](/manage/identity-providers/add-an-idp#organization-identity-providers), the mappings on its **Provisioning** tab only apply to that organization. If the identity provider is shared with other organizations, each organization configures its own provisioning, with its own roles.

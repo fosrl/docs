@@ -1,65 +1,207 @@
 ---
 title: "OAuth2/OIDC"
-description: "Configure OpenID Connect identity provider for external authentication"
+description: "Connect any OpenID Connect provider, such as Okta, Authentik, Keycloak, Zitadel or Pocket ID, to Pangolin"
 ---
-This identity provider follows the OpenID Connect protocol. This means that it can be used to connect to any external identity provider that supports the OpenID Connect protocol such as Authentik, Keycloak, Okta, etc.
 
-## Creating a Generic OAuth2/OIDC IdP in Pangolin
+The **OAuth2/OIDC** identity provider type connects Pangolin to any provider that supports [OpenID Connect](https://openid.net/developers/how-connect-works/): Okta, Authentik, Keycloak, Zitadel, Pocket ID, Authelia, Auth0, JumpCloud, and many more. Users sign in with the provider, and Pangolin reads who they are from the ID token.
 
-In Pangolin, go to "Identity Providers" and click "Add Identity Provider". Select the OAuth2/OIDC provider option.
+<Note>
+The OAuth2/OIDC type is available in every edition. In Community Edition it's a [global identity provider](/manage/identity-providers/add-an-idp#global-identity-providers). In [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition), it can also be an [organization identity provider](/manage/identity-providers/add-an-idp#organization-identity-providers). Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
 
-<Frame>
-  <img src="/images/create-oidc-idp.png" alt="Pangolin dashboard form for adding an OAuth2/OIDC identity provider" />
-</Frame>
+For Google Workspace and Microsoft Entra ID, use the dedicated [Google](/manage/identity-providers/google) and [Azure Entra ID](/manage/identity-providers/azure) types instead: they add group lookup and directory sync.
 
-In the OAuth2/OIDC Configuration, you'll need the following fields:
+## How It Works
 
-<ResponseField name="Client ID" type="string" required>
-  The client identifier provided by your identity provider.
-</ResponseField>
+Pangolin uses the OpenID Connect **authorization code flow with PKCE** (`S256`):
 
-<ResponseField name="Client Secret" type="string" required>
-  The client secret provided by your identity provider.
-</ResponseField>
+1. The user clicks the identity provider's button and is sent to its **Authorization URL**, with the **Scopes** you configure.
+2. After they sign in, the provider redirects back to Pangolin's **redirect URL** with a code.
+3. Pangolin exchanges the code at the **Token URL**, using the client ID and secret, and receives an ID token.
+4. Pangolin reads the user's identifier, email and name from the **ID token's claims** with the paths in [Token Configuration](#token-configuration), then applies [provisioning](/manage/identity-providers/add-an-idp#how-users-get-into-an-organization).
 
-<ResponseField name="Authorization URL" type="string" required>
-  The authorization endpoint URL from your identity provider.
-</ResponseField>
+<Warning>
+Pangolin only reads the **ID token**. It doesn't call the provider's userinfo endpoint. Every claim you want to use, whether for the identifier, the email, the name, or in [mappings](/manage/identity-providers/auto-provisioning#mappings) (such as `groups`), must be included in the ID token. Many providers only put some claims in the userinfo response by default. Check your provider's settings for including them in the ID token.
+</Warning>
 
-<ResponseField name="Token URL" type="string" required>
-  The token endpoint URL from your identity provider.
-</ResponseField>
+**What you need from your provider:**
+- A **confidential** client (also called a web application or server-side app) with a client secret. Public clients without a secret aren't supported.
+- The **authorization** and **token** endpoint URLs.
+- The ability to register Pangolin's redirect URL.
+
+## Set Up an OAuth2/OIDC Provider
+
+<Steps>
+<Step title="Create the identity provider in Pangolin">
+  Create the identity provider first, so you have the redirect URL for your provider.
+
+  In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button, keep **OAuth2/OIDC** selected, and click **Create Identity Provider**.
+
+  <Frame>
+    <img src="/images/idp/oidc/01-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with OAuth2/OIDC selected and the name Company SSO" />
+  </Frame>
+
+  Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll register both.
+
+  <Frame>
+    <img src="/images/idp/oidc/02-pangolin-oauth-tab-empty.jpg" alt="The new OAuth2/OIDC identity provider in Pangolin, showing the redirect URL and empty client and endpoint fields" />
+  </Frame>
+</Step>
+
+<Step title="Create a client in your provider">
+  In your provider's admin console, create an OAuth2/OpenID Connect application or client for Pangolin. The names differ between providers, but the settings are the same:
+
+  | Setting | Value |
+  |---|---|
+  | Client or application type | Confidential, web application, or "client secret" authentication |
+  | Grant type | Authorization code |
+  | Redirect URI (sign-in or callback URL) | The redirect URL from Pangolin, exactly |
+  | Scopes | `openid`, `profile` and `email`, plus any your provider needs for groups |
+  | PKCE | Allowed, with the `S256` method (it's on by default in most providers) |
+
+  Copy the **client ID** and **client secret**.
+</Step>
+
+<Step title="Find the endpoints">
+  Your provider publishes its endpoints in its discovery document, at `https://<issuer>/.well-known/openid-configuration`. Open it in a browser and copy:
+
+  - `authorization_endpoint`: the **Authorization URL**
+  - `token_endpoint`: the **Token URL**
+
+  Some common formats:
+
+  | Provider | Authorization URL | Token URL |
+  |---|---|---|
+  | Authentik | `https://authentik.example.com/application/o/authorize/` | `https://authentik.example.com/application/o/token/` |
+  | Keycloak | `https://keycloak.example.com/realms/<realm>/protocol/openid-connect/auth` | `https://keycloak.example.com/realms/<realm>/protocol/openid-connect/token` |
+  | Okta | `https://<org>.okta.com/oauth2/default/v1/authorize` | `https://<org>.okta.com/oauth2/default/v1/token` |
+  | Zitadel | `https://<instance>/oauth/v2/authorize` | `https://<instance>/oauth/v2/token` |
+  | Authelia | `https://auth.example.com/api/oidc/authorization` | `https://auth.example.com/api/oidc/token` |
+
+  The discovery document is always the source of truth for your setup.
+</Step>
+
+<Step title="Configure the identity provider in Pangolin">
+  On the identity provider's **OAuth** tab, fill in the client and endpoints, check the [Token Configuration](#token-configuration), and click **Save Settings**.
+
+  <ResponseField name="Client ID" type="string" required>
+    The client ID from your provider.
+  </ResponseField>
+
+  <ResponseField name="Client Secret" type="string" required>
+    The client secret from your provider.
+  </ResponseField>
+
+  <ResponseField name="Authorization URL" type="string" required>
+    The provider's authorization endpoint (`authorization_endpoint` in the discovery document).
+  </ResponseField>
+
+  <ResponseField name="Token URL" type="string" required>
+    The provider's token endpoint (`token_endpoint` in the discovery document).
+  </ResponseField>
+
+  <Frame>
+    <img src="/images/idp/oidc/03-pangolin-oauth-filled.jpg" alt="OAuth tab in Pangolin with the client ID, authorization URL and token URL filled in, and the Token Configuration section with identifier path sub, scopes, email path and name path" />
+  </Frame>
+</Step>
+
+<Step title="Test the sign-in">
+  On the **Test & Debug** tab, create a [test link](/manage/identity-providers/testing#test-links) and sign in with it. The result shows the claims in the ID token and the identifier, email and name Pangolin read from them, without signing anyone in or changing anything. Use it to check your token configuration before rolling the identity provider out.
+</Step>
+</Steps>
+
+Users can now sign in with your provider, but only into organizations where they're allowed in. Set up [manual provisioning](/manage/identity-providers/manual-provisioning) or [auto provisioning](/manage/identity-providers/auto-provisioning) next.
 
 ## Token Configuration
 
-Use JMESPath to select attributes from the claims token. See [JMESPath](https://jmespath.org/) for more information on how to use JMESPath.
-
-Determine how to access information from the claims token returned by the identity provider. This is used to map the user information from the identity provider to the user information in Pangolin.
+Token configuration tells Pangolin which claims in the ID token describe the user. The paths are [JMESPath](/manage/identity-providers/jmespath) expressions evaluated against the ID token's claims. Scopes are a plain list.
 
 <ResponseField name="Identifier Path" type="string" required>
-  This must be unique for each user within an identity provider.
-  
-  **Example**: `sub` or `user_id`
+  The claim that identifies the user. Pangolin stores it as the user's username for this identity provider, so it must be unique for each user and should never change.
+
+  **Default**: `sub`
+
+  Use an immutable ID, such as `sub`, rather than `email`. An email address can change, which gives the user a new account, or be reused, which gives someone else the old account.
+
+  <Warning>
+    Changing the identifier path of an identity provider that already has users means they're no longer recognized. They get new accounts on their next sign-in, without their roles. Pangolin asks you to confirm before saving the change.
+  </Warning>
+</ResponseField>
+
+<ResponseField name="Scopes" type="string" required>
+  The scopes to request, separated by spaces. This isn't a JMESPath expression.
+
+  **Default**: `openid profile email`
+
+  `openid` is required to receive an ID token. Add any scopes your provider needs to include extra claims, such as `groups`.
 </ResponseField>
 
 <ResponseField name="Email Path" type="string">
-  Path to the user's email address in the claims token.
-  
-  **Example**: `email`
+  The claim with the user's email address. Optional.
+
+  **Default**: `email`
 </ResponseField>
 
 <ResponseField name="Name Path" type="string">
-  Path to the user's display name in the claims token.
-  
-  **Example**: `name` or `preferred_username`
+  The claim with the user's display name. Optional.
+
+  **Default**: `name`. Some providers only send `preferred_username` or `given_name`.
 </ResponseField>
 
-<ResponseField name="Scopes" type="string">
-  The scopes to request from the identity provider (not JMESPath; must be space-delimited strings).
-  
-  **Default**: `openid profile email`
-  
-  <Note>
-  Generally, `openid profile email` is sufficient for most use cases.
-  </Note>
-</ResponseField>
+### Path Examples
+
+Most paths are plain claim names, but JMESPath can also reach nested claims or combine them:
+
+| Claims (excerpt) | Path | Result |
+|---|---|---|
+| `{"sub": "8f3c9a"}` | `sub` | `8f3c9a` |
+| `{"user": {"id": "42"}}` | `user.id` | `42` |
+| `{"cognito:username": "alex"}` | `"cognito:username"` | `alex` (quote keys with special characters) |
+| `{"given_name": "Alex", "family_name": "Rivera"}` | `join(' ', [given_name, family_name])` | `Alex Rivera` |
+
+## Groups and Roles
+
+To give roles based on groups, the groups must be in the ID token. How depends on the provider:
+
+| Provider | How to include groups |
+|---|---|
+| Authentik | Included in the `groups` claim of the default `profile` scope |
+| Keycloak | Add a **Group Membership** mapper to the client's dedicated scope, with **Add to ID token** on. Turn off **Full group path** to get plain names. Realm roles are in `realm_access.roles` |
+| Okta | Add a **Groups claim** to the app's ID token, with a filter that selects the groups to send |
+| Zitadel | Turn on **User roles inside ID Token** in the app's token settings. Roles are in `urn:zitadel:iam:org:project:roles` |
+| Pocket ID | Request the `groups` scope |
+
+Then use the claim in your [role mappings](/manage/identity-providers/auto-provisioning#role-mappings), for example with the mapping builder's **Custom path** set to `groups`, or a raw expression:
+
+```text
+contains(groups, 'admins') && 'Admin' || 'Member'
+```
+
+A [test link](/manage/identity-providers/testing#test-links) shows exactly which claims your provider sends, and warns when there are no groups.
+
+<Note>
+  Generic OIDC identity providers don't have an API integration, so there's no [directory sync](/manage/identity-providers/directory-sync) and no group lookup at sign-in. Users are updated when they sign in, through [auto provisioning](/manage/identity-providers/auto-provisioning).
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+<Accordion title="redirect_uri mismatch or invalid redirect URI">
+  The redirect URL Pangolin sent isn't registered on the client. Copy it from the identity provider's page in Pangolin and add it exactly, including `https://` and without a trailing slash. If you use a custom login page domain, register its redirect URL too.
+</Accordion>
+<Accordion title="invalid_client or unauthorized client">
+  The client ID or secret is wrong, or the client isn't confidential. Check that the client uses a client secret, and copy both values again.
+</Accordion>
+<Accordion title="Sign-in fails after returning from the provider">
+  Check that the Token URL is the provider's token endpoint and that `openid` is in the scopes: without it, the provider doesn't return an ID token. If your provider requires PKCE settings on the client, allow the `S256` method.
+</Accordion>
+<Accordion title="The identifier path returned nothing">
+  The claim at the identifier path isn't in the ID token. Run a test link to see the claims your provider sends, and set the path to one that's there.
+</Accordion>
+<Accordion title="No groups, or group-based roles don't work">
+  Your provider isn't putting groups in the ID token, only in userinfo, or under a different claim name. See [Groups and Roles](#groups-and-roles), and check the claims in a test link.
+</Accordion>
+<Accordion title="No policies matched">
+  The user signed in, but provisioning didn't place them in an organization. See [Troubleshooting](/manage/identity-providers/add-an-idp#troubleshooting) on the overview page.
+</Accordion>
+</AccordionGroup>
