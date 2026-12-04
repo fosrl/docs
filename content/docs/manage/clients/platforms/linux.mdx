@@ -107,6 +107,10 @@ If you use the AppIndicator extension instead, Pangolin's icon appears there too
 
 If Pangolin cannot find a system tray or the GNOME extension, it opens the Settings window when it starts so you can still use it.
 
+## Resources
+
+The system tray menu (or the GNOME top bar menu) lists the private resources you can access in the selected organization, under your account, organization, and exit node. Search the list, hover a resource to see its address, sites, and site status, then open it, copy its address or SSH command, or use it as an exit node. The section header has a refresh button and can be collapsed. See [Resources in the Client](/manage/client-resources).
+
 ## Background Service
 
 The `pangolin-client` systemd service runs as root and manages the tunnel, routes, and DNS. It also keeps your sign-in. The Pangolin app runs as your user and connects to the service. On OpenRC systems that installed the `.tar.gz`, it is the `pangolin-client` OpenRC service instead.
@@ -165,6 +169,10 @@ When enabled, Pangolin starts when you sign in to your desktop session. This use
 ### Connect at Start
 
 When enabled, the tunnel connects whenever Pangolin starts. This also opens Pangolin at sign-in.
+
+### Show Resources
+
+When enabled, the Pangolin menu lists the private resources you can access. See [Resources](#resources). On by default.
 
 ### Config File
 
@@ -251,6 +259,14 @@ Most keys in the `Config` object below can be set in either file. If the same ke
 
     <ResponseField name="logLevel" type="string">
       **System config only.** Controls client log verbosity. Supported values include `debug` and `info`. If omitted, the default is `info`.
+    </ResponseField>
+
+    <ResponseField name="showResourcesInMenu" type="boolean">
+      When true, matches the **Show Resources** setting and lists the private resources you can access in the system tray menu. If omitted, the default is `true`.
+    </ResponseField>
+
+    <ResponseField name="resourcesCollapsed" type="boolean">
+      When true, the Resources section of the system tray menu is collapsed to its header. The app sets this when you collapse or expand the section. If omitted, the default is `false`.
     </ResponseField>
 
     <ResponseField name="sessionCookieName" type="string">

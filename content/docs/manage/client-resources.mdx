@@ -1,0 +1,55 @@
+---
+title: "Resources in the Client"
+description: "Browse, search, and open the private resources you can access from the Pangolin desktop and mobile apps"
+---
+
+The Pangolin apps for Mac, Windows, Linux, iOS/iPadOS, and Android list the [private resources](/manage/resources/understanding-resources#private-resource-types) you can access in the selected organization. Search them, check which sites are online, copy an address or SSH command, and switch exit nodes without opening the dashboard. For public resources and the full dashboard view, use the [Resource Launcher](/manage/resource-launcher).
+
+<Frame caption="The Resources section in the Pangolin menu bar menu on macOS, with details for a host resource.">
+  <img src="/images/client-resources-mac.png" alt="Pangolin menu bar menu on macOS with the Resources section open and details for a PostgreSQL host resource"/>
+</Frame>
+
+## What You See
+
+The **Resources** list shows every private resource your user or [role](/manage/access-control/create-user#roles) has been granted in the selected organization: [hosts](/manage/resources/private/host), [CIDR ranges](/manage/resources/private/cidr), [HTTP](/manage/resources/private/private-http), [SSH](/manage/resources/private/ssh), [AI gateways](/manage/resources/private/ai-gateway), and [exit nodes](/manage/resources/private/exit-node). Each one has an icon for its type. The search field at the top filters the list as you type.
+
+Select a resource to see its details:
+
+- **Type and address:** the hostname, [alias](/manage/resources/private/alias), CIDR range, or URL the resource answers on.
+- **Sites:** which [sites](/manage/sites/understanding-sites) serve the resource and whether each one is online, so you can tell whether it is reachable before you try it.
+- **Actions** that match the resource type.
+
+## Actions
+
+| Action | Resource types | What it does |
+| --- | --- | --- |
+| **Open in Browser** | HTTP | Opens the resource's URL in your default browser. |
+| **Copy SSH Command** | SSH | Copies a ready-to-run `pangolin ssh` command for the resource's alias. See [Pangolin CLI](/manage/clients/platforms/cli). |
+| **Copy Address** | Host, CIDR, and others with an address | Copies the address to paste into another tool, such as a database client. |
+| **Use as Exit Node** | Exit node | Routes all of your traffic through that [exit node](/manage/resources/private/exit-node). **Stop Using as Exit Node** turns it off again. Disabled when your administrator has locked the exit node. |
+
+Private resources only work while the client is connected. The list itself does not change access: it shows what your grants already allow.
+
+## Desktop
+
+On [Mac](/manage/clients/platforms/mac#resources), [Windows](/manage/clients/platforms/windows#resources), and [Linux](/manage/clients/platforms/linux#resources), resources are in the menu bar or system tray menu, under your account, organization, and exit node. Hover a resource to open its details in a submenu.
+
+The section header has a refresh button and can be collapsed to keep the menu short. The client remembers whether it is collapsed.
+
+<Frame caption="The Resources section in the Pangolin system tray menu on Windows.">
+  <img src="/images/client-resources-windows.jpeg" alt="Pangolin tray menu on Windows with the Resources section and details for a PostgreSQL host resource"/>
+</Frame>
+
+To hide resources from the menu, turn off **Show Resources** in **Settings** > **General**.
+
+## Mobile
+
+On [iOS/iPadOS](/manage/clients/platforms/ios#resources) and [Android](/manage/clients/platforms/android#resources), resources have their own **Resources** tab. Each row shows the resource's address under its name. Tap a resource to open a detail page with the same information and actions. If you are not connected, the detail page says so and offers a **Connect** button.
+
+<Frame caption="Resources tab, a host resource, and an exit node on iOS.">
+  <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+    <img src="/images/client-resources-ios-list.png" alt="Resources tab on iOS listing resources with their addresses and a search field" style={{ width: "220px", height: "auto" }}/>
+    <img src="/images/client-resources-ios-host.png" alt="Detail page on iOS for a PostgreSQL host resource with a Connect prompt, address, Copy Address button, and site status" style={{ width: "220px", height: "auto" }}/>
+    <img src="/images/client-resources-ios-exit-node.png" alt="Detail page on iOS for an exit node resource with a Use as Exit Node button and site status" style={{ width: "220px", height: "auto" }}/>
+  </div>
+</Frame>

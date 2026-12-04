@@ -42,6 +42,7 @@
           "pages": [
             "manage/resources/understanding-resources",
             "manage/resource-launcher",
+            "manage/client-resources",
             {
               "group": "Public Resources",
               "pages": [

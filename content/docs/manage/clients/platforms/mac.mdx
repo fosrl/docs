@@ -42,6 +42,19 @@ description: "Install, configure, and update the Pangolin client for Mac"
 
    - Click the Pangolin icon in the menu bar and select Log in.
 
+## Resources
+
+The menu bar menu lists the private resources you can access in the selected organization, under your account, organization, and exit node. Search the list, hover a resource to see its address, sites, and site status, then open it, copy its address or SSH command, or use it as an exit node. The section header has a refresh button and can be collapsed. See [Resources in the Client](/manage/client-resources).
+
+<Frame caption="Resources in the Pangolin menu bar menu">
+  <img
+    src="/images/client-resources-mac.png"
+    alt="Pangolin menu bar menu on macOS with the Resources section open and details for a PostgreSQL host resource"
+  />
+</Frame>
+
+The resource list requires Pangolin for macOS 0.15 or later.
+
 ## Companion Mode
 
 Companion mode lets [Pangolin CLI](/manage/clients/platforms/cli) use this app's login and tunnel. Sign in and connect here, then run CLI commands as that same account. You do not run `pangolin login` again.
@@ -71,6 +84,10 @@ This section covers the general settings for this platform. DNS, MTU, and other 
 ### Start at Login
 
 When enabled, Pangolin opens automatically when you log in to your Mac.
+
+### Show Resources
+
+When enabled, the menu bar menu lists the private resources you can access. See [Resources](#resources). On by default.
 
 ### Connect Automatically On
 
