@@ -1,0 +1,114 @@
+---
+title: "Block and Allow Lists"
+description: "Create your own lists of domains to block or allow, by hand or from a published list URL"
+---
+
+<Note>
+Custom lists are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+</Note>
+
+The built-in categories cover common needs. Custom lists cover everything else: a service your policy doesn't allow, domains from a threat intelligence feed, a community ad list you already trust, or exceptions for a site a category blocks by mistake.
+
+Lists belong to the organization. Creating a list doesn't block anything until you [add it to a role](/internet-security/dns-filtering/enable-on-roles).
+
+## List Types
+
+Each list is either a block list or an allow list. You choose when you create it, and it can't be changed afterwards.
+
+**Block List.** Devices refuse to resolve the domains on the list.
+
+**Allow List.** Domains on the list are never blocked, even when a built-in category or a block list on the same role, or on any other role of the user, includes them.
+
+Both types cover subdomains: `example.com` on a list also matches `www.example.com` and `a.b.example.com`. An allow list entry for a subdomain lets that subdomain through while the parent stays blocked. For example, block `example.com` and allow `status.example.com`.
+
+## Create a List
+
+<Steps>
+<Step title="Open DNS Lists">
+  In the dashboard, go to **DNS Lists** in the **Network** section of the sidebar and click **Add List**.
+</Step>
+<Step title="Name it and pick the type">
+  Enter a **Name** and an optional **Description**, then choose **Block List** or **Allow List**.
+</Step>
+<Step title="Choose a source">
+  Pick **Custom** to type or paste domains, or **Fetch From URL** to use a list published online. See [Fetch a List from a URL](#fetch-a-list-from-a-url).
+</Step>
+<Step title="Enter the domains">
+  For a custom list, enter one domain per line in **Domains**. Comments are ignored, and the [formats below](#supported-formats) are accepted, so you can paste a hosts file as is.
+</Step>
+<Step title="Placeholder page (block lists only)">
+  Turn on **Show placeholder page** if people open these sites on purpose and should see why they're blocked. Leave it off for ad and tracker lists. See [Placeholder Page](/internet-security/dns-filtering/placeholder-page).
+</Step>
+<Step title="Create and add to roles">
+  Click **Create**, then add the list to roles on their **DNS Blocking** tab.
+</Step>
+</Steps>
+
+{/* SCREENSHOT TODO: Create DNS List page, General section with Block List selected and Source set to Custom, a few domains typed in. Save as /images/internet-security/create-dns-list.png */}
+<Frame caption="Creating a custom block list.">
+  <img src="/images/internet-security/create-dns-list.png" alt="Create DNS List form" />
+</Frame>
+
+{/* SCREENSHOT TODO: DNS Lists table with a mix of block and allow lists, Custom and URL sources, domain counts and the Show Placeholder Page column. Save as /images/internet-security/dns-lists-table.png */}
+<Frame caption="The DNS Lists page.">
+  <img src="/images/internet-security/dns-lists-table.png" alt="DNS Lists table" />
+</Frame>
+
+When you edit a list's domains, devices of users in roles that use it update right away. Deleting a list removes it from every role that uses it.
+
+## Fetch a List from a URL
+
+Pick **Fetch From URL** and enter the **List URL**, an `http` or `https` address of a published list. Pangolin downloads it when you create the list and again every 24 hours. Use **Refresh Now** on the list's page to fetch it immediately.
+
+- The domains of a fetched list are replaced on every refresh and can't be edited in the dashboard. To add your own entries, create a separate custom list and add both to the role.
+- If a refresh fails, Pangolin keeps the domains from the last successful fetch and shows the error on the list's page. Devices keep filtering with the old copy.
+- The list page shows **Last Fetched** and how many lines were skipped, such as regular expressions or browser-only rules that can't be used for DNS.
+
+{/* SCREENSHOT TODO: edit page of a URL-sourced list showing Last Fetched, domain count, skipped lines notice and the Refresh Now button. Save as /images/internet-security/dns-list-url.png */}
+<Frame caption="A list fetched from a URL.">
+  <img src="/images/internet-security/dns-list-url.png" alt="DNS list fetched from a URL with refresh status" />
+</Frame>
+
+This works well with the lists people already use in Pi-hole, AdGuard Home and uBlock Origin: community ad lists, regional lists, and threat intelligence feeds that publish domains in hosts or Adblock format.
+
+## Supported Formats
+
+Each line is read on its own, so mixed files work. Lines starting with `#`, `!` or `//` are comments.
+
+| Format | Example |
+|--------|---------|
+| Plain domains | `example.com`, `*.example.com`, `.example.com` |
+| Hosts file | `0.0.0.0 example.com` or `127.0.0.1 a.example.com b.example.com` |
+| Adblock / AdGuard | `\|\|example.com^`, `\|\|example.com^$important` |
+| Adblock exceptions | `@@\|\|example.com^` |
+| dnsmasq | `address=/example.com/0.0.0.0`, `server=/example.com/` |
+| Unbound | `local-zone: "example.com" always_nxdomain` |
+| BIND zone | `zone "example.com" { type master; ... };` |
+| RPZ | `example.com CNAME .`, `*.example.com CNAME .` |
+
+Rules that can't be expressed as "this domain and its subdomains" are skipped and counted: regular expressions, cosmetic (element hiding) rules, URL path rules, and most Adblock modifiers.
+
+In a block list, exception rules such as `@@||example.com^` remove that domain from the list. In an allow list, plain domains and exception rules both count as allowed.
+
+## Limits
+
+- Up to 500,000 domains per list.
+- Up to 25 MB of list text, pasted or downloaded (after decompression).
+
+## Allow Lists
+
+Allow lists are the fix when filtering catches something it shouldn't: a vendor's site in the Social Media category, an analytics domain your own app needs, a CDN that an ad list blocks.
+
+<Steps>
+<Step title="Find the domain">
+  Open the [DNS query log](/internet-security/dns-filtering/query-logs), filter **Action** to **Blocked** and the user or client, and find the domain. The **Lists** column shows which category or list blocked it.
+</Step>
+<Step title="Create an allow list">
+  Create a list of type **Allow List** with that domain.
+</Step>
+<Step title="Add it to a role">
+  Add it under **Allow Lists** on a role the affected users hold. The role must have **Enable DNS Blocking** on.
+</Step>
+</Steps>
+
+Keep allow lists narrow. Allowing `example.com` allows every subdomain of it, so prefer the exact name that needs to work.

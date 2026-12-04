@@ -264,6 +264,25 @@
       ]
     },
     {
+      "group": "Internet Security",
+      "pages": [
+        "internet-security/understanding-security",
+        "internet-security/ad-and-malware-blocking",
+        {
+          "group": "DNS Filtering",
+          "icon": "shield",
+          "pages": [
+            "internet-security/dns-filtering/how-it-works",
+            "internet-security/dns-filtering/enable-on-roles",
+            "internet-security/dns-filtering/dns-lists",
+            "internet-security/dns-filtering/placeholder-page",
+            "internet-security/dns-filtering/query-logs",
+            "internet-security/dns-filtering/troubleshooting"
+          ]
+        }
+      ]
+    },
+    {
       "group": "Self-host Pangolin",
       "pages": [
         "self-host/quick-install",

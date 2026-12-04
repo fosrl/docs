@@ -1,0 +1,104 @@
+---
+title: "Placeholder Page"
+description: "Show a page explaining why a site is blocked, with your organization's wording and help desk details"
+---
+
+<Note>
+The placeholder page is available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+</Note>
+
+A blocked domain normally fails to load, and the browser shows a generic "site can't be reached" error. People then assume the network is broken and open a ticket. The placeholder page replaces that error with a page from your organization that names the blocked site and tells people who to contact.
+
+{/* SCREENSHOT TODO: the public placeholder page in a browser, address bar showing a blocked domain (e.g. a gambling site), custom title, message and help desk contact. Save as /images/internet-security/placeholder-page-browser.png */}
+<Frame caption="A blocked site showing the placeholder page.">
+  <img src="/images/internet-security/placeholder-page-browser.png" alt="Placeholder page shown for a blocked site" />
+</Frame>
+
+## When It's Shown
+
+| Blocked by | Placeholder page |
+|------------|------------------|
+| Ads and Malware category | Never. These load in the background of other pages, and a page in their place would break the site around them. |
+| Other built-in categories | Always, where the device supports it |
+| Custom block lists | When the list has **Show placeholder page** turned on |
+
+Apps other than browsers just see the domain fail to resolve.
+
+## How It Works
+
+When a page-enabled domain is looked up, the Pangolin client answers with an address on the device itself instead of `NXDOMAIN`. A small web server in the client receives the browser's request and redirects it to your organization's placeholder page on the Pangolin dashboard, with the blocked domain in the URL.
+
+For `https://` sites, the browser expects a valid certificate for the blocked domain before it follows any redirect. The client creates its own certificate authority for this, unique to the device. The private key never leaves the device, and the certificate is used for nothing else. If the device doesn't trust it, page-enabled domains fail to load as usual, the same as without the placeholder page.
+
+The device has to reach your Pangolin dashboard to load the page. For self-hosted servers, that's the dashboard URL in your [config file](/self-host/advanced/config-file).
+
+## Customize the Page
+
+<Steps>
+<Step title="Open the organization settings">
+  In the dashboard, go to the organization's **Settings** and open the **Placeholder Page** tab.
+</Step>
+<Step title="Edit the text">
+  Set the **Title**, **Message** and **Contact Information**. Leave a field empty to use the default text. In the title, message and contact fields, `{{domain}}` is replaced with the blocked site and `{{orgName}}` with your organization's name.
+</Step>
+<Step title="Check the preview and save">
+  The **Preview** shows how the page looks for an example domain. Click **Save Settings**.
+</Step>
+</Steps>
+
+The defaults are:
+
+- **Title:** This site is blocked
+- **Message:** `{{domain}}` is blocked by `{{orgName}}`. Contact your administrator if you need access.
+
+A message with a little more context usually saves a ticket, for example:
+
+```text
+{{domain}} is blocked on {{orgName}} devices under our acceptable use policy.
+If you need it for work, request an exception in the IT portal and include the site name.
+```
+
+{/* SCREENSHOT TODO: org Settings > Placeholder Page tab with fields filled in and the live preview on the side. Save as /images/internet-security/placeholder-page-settings.png */}
+<Frame caption="Customizing the placeholder page.">
+  <img src="/images/internet-security/placeholder-page-settings.png" alt="Placeholder Page settings with preview" />
+</Frame>
+
+## Trust the Certificate on Each Platform
+
+<Tabs>
+<Tab title="macOS">
+  The Pangolin app asks to install the certificate during setup, on the **Install Certificate** step. macOS asks for an administrator's password twice: once to save the certificate and once to trust it. Skipping the step is fine; blocked sites then fail to load instead of showing the page.
+
+  If the organization starts using the placeholder page later, or the certificate is renewed, the app asks **Show a page when a site is blocked?** Click **Allow** to trust it.
+
+  You can change this at any time in **Settings** > **Connection** > **Block Page**. The row shows whether the certificate is trusted, with **Allow...** to trust it or **Remove...** to remove it. The row only appears while the connected organization uses the placeholder page.
+
+  {/* SCREENSHOT TODO: macOS onboarding "Install Certificate" step. Save as /images/internet-security/macos-install-certificate.png */}
+  <Frame caption="The Install Certificate step in the macOS app.">
+    <img src="/images/internet-security/macos-install-certificate.png" alt="macOS Pangolin onboarding Install Certificate step" />
+  </Frame>
+
+  {/* SCREENSHOT TODO: macOS Settings > Connection showing the Block Page section with "Show a Page for Blocked Sites" and the Allow... / Remove... button. Save as /images/internet-security/macos-block-page-settings.png */}
+  <Frame caption="Block Page settings in the macOS app.">
+    <img src="/images/internet-security/macos-block-page-settings.png" alt="macOS Pangolin Connection settings Block Page section" />
+  </Frame>
+</Tab>
+<Tab title="Windows">
+  The Pangolin client service adds the certificate to the Windows trust store when the organization uses the placeholder page. No action is needed. Uninstalling Pangolin removes it.
+
+  {/* SCREENSHOT TODO: Windows browser (Edge or Chrome) showing the placeholder page for a blocked domain. Save as /images/internet-security/windows-placeholder.png */}
+  <Frame caption="The placeholder page on Windows.">
+    <img src="/images/internet-security/windows-placeholder.png" alt="Placeholder page in a Windows browser" />
+  </Frame>
+</Tab>
+<Tab title="Linux">
+  The client adds the certificate to the system trust store. Chrome and Firefox on Linux don't use the system store for this, so the client also writes browser policy files that trust it while a placeholder list is active and removes them when it isn't, or when the tunnel stops. Uninstalling the package removes the certificate everywhere.
+</Tab>
+<Tab title="iOS and Android">
+  Not available yet. Domains that would show the placeholder page fail to load instead. Blocking itself works the same as on desktop.
+</Tab>
+</Tabs>
+
+<Warning>
+Removing the certificate, or declining to trust it, doesn't turn off filtering. Blocked sites still fail to load; they just don't show the page.
+</Warning>

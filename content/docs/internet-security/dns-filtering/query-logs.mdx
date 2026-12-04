@@ -1,0 +1,87 @@
+---
+title: "DNS Query Logs and Analytics"
+description: "See which domains devices look up, what was blocked, and which lists matched"
+---
+
+<Note>
+DNS query logs are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+</Note>
+
+When query logging is on, Pangolin clients report the DNS lookups they answer, both allowed and blocked. Use the logs to check that filtering works, find what a category blocked by mistake, and investigate a device that looked up a known-bad domain.
+
+## Turn On Query Logging
+
+Query logging is off until you set a retention period. Devices don't report anything while it's off.
+
+<Steps>
+<Step title="Open log settings">
+  Go to the organization's **Settings** and open the **Logs** tab.
+</Step>
+<Step title="Set retention">
+  Set **DNS Query Log Retention** to how long Pangolin should keep DNS queries, and save. Choose **Disabled** to stop collecting them.
+</Step>
+</Steps>
+
+Once retention is set, every Pangolin client in the organization on Olm 1.11.0 or later reports its queries, including devices whose roles don't block anything. Turning retention on or off reaches connected devices right away.
+
+<Warning>
+DNS logs show the sites people visit. Tell your users that queries are logged, check your local privacy and employment rules, and keep retention as short as your needs allow.
+</Warning>
+
+### What's Recorded
+
+To keep traffic and storage down, the client groups queries before reporting them. Each row is one domain, looked up by one device, with one result, during a reporting interval of about a minute:
+
+| Field | Meaning |
+|-------|---------|
+| Timestamp | Time of the first query in the interval |
+| Domain | The name that was looked up |
+| Action | **Allowed** or **Blocked** |
+| Queries | How many times the device looked it up in the interval |
+| User | The signed-in user, for user devices |
+| Client | The device or machine client |
+| Lists | Every built-in category and custom list the domain was on, including lists the device doesn't use |
+
+Tagging queries with every matching list, not just the device's own, lets you see what a list would block before you add it to a role. Add a list to no roles, leave it for a few days, and filter the log by it.
+
+## DNS Analytics
+
+Go to **Analytics** > **DNS Queries** in the **Organization** section of the sidebar for a summary of a time range:
+
+- Total queries, blocked queries, unique domains and active clients
+- Queries per day, allowed and blocked
+- Top blocked domains and top allowed domains
+- Top lists, with how many queries matched each and how many were blocked
+- Top users by query count
+
+Filter by user, client and list. **Reset Filters** clears them.
+
+{/* SCREENSHOT TODO: DNS Analytics page with a week of data: stat tiles, Queries Per Day chart, Top Blocked Domains and Top Lists. Save as /images/internet-security/dns-analytics.png */}
+<Frame caption="DNS Analytics.">
+  <img src="/images/internet-security/dns-analytics.png" alt="DNS analytics dashboard" />
+</Frame>
+
+## DNS Query Log
+
+Go to **Logs** > **DNS Queries** for the raw rows. Pick a time range and filter by action, domain, user, client or list from the column headers. Export the current view to CSV with the export button.
+
+{/* SCREENSHOT TODO: DNS Queries log table filtered to Action = Blocked, showing the Lists column with category and custom list tags. Save as /images/internet-security/dns-query-log.png */}
+<Frame caption="The DNS query log, filtered to blocked queries.">
+  <img src="/images/internet-security/dns-query-log.png" alt="DNS query log table" />
+</Frame>
+
+To send DNS queries to a SIEM or object storage, see [Event Streaming](/manage/analytics/streaming).
+
+## Common Tasks
+
+<AccordionGroup>
+<Accordion title="A user says a site won't load">
+  Filter the log by the user's email and **Action** = **Blocked** around the time they tried. The **Lists** column shows what blocked the domain. If it shouldn't be blocked, add it to an [allow list](/internet-security/dns-filtering/dns-lists#allow-lists) on one of their roles.
+</Accordion>
+<Accordion title="Try a list before enforcing it">
+  Create the list and don't add it to any role. After a few days, filter the log by that list. Allowed rows tagged with it are what it would have blocked.
+</Accordion>
+<Accordion title="A device looked up a malware domain">
+  Filter by the domain to find every device that looked it up and when. Blocked rows mean filtering stopped the connection. Allowed rows on other devices mean they aren't covered: check that their roles have **Ads and Malware** on and that the client is up to date.
+</Accordion>
+</AccordionGroup>

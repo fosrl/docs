@@ -1,0 +1,40 @@
+---
+title: "Understanding Security"
+description: "How Pangolin protects devices on the open internet, and the features that do it"
+---
+
+Most of Pangolin is about getting people and machines to the things they're allowed to reach: public resources behind authentication, private resources over the tunnel. Internet security covers the rest of a device's traffic, the lookups and connections it makes to the wider internet while the Pangolin client is running.
+
+## Our Approach
+
+**Enforce on the device.** The Pangolin client already runs a DNS resolver on every connected device so that [aliases and private hostnames](/manage/clients/dns) resolve. That same resolver is where filtering happens. A blocked domain is refused on the laptop or phone itself, before any connection is attempted, whether the device is at the office, at home, or on hotel Wi-Fi. There is no appliance to install and no traffic hairpinned through a central filter.
+
+**Policy follows identity.** Filtering is configured on [roles](/manage/access-control/create-user), the same roles that already decide which resources someone can reach. A user gets the filtering of every role they hold, on every device they sign in on. Machine clients get the filtering of their own roles. Change a role and connected devices update within seconds.
+
+## Features
+
+<CardGroup cols={2}>
+<Card title="Ad and Malware Blocking" icon="shield" href="/internet-security/ad-and-malware-blocking">
+  Block advertising, tracking and known malware domains on every device. Free in every edition.
+</Card>
+<Card title="Category Filtering" icon="list-check" href="/internet-security/dns-filtering/enable-on-roles">
+  Turn on built-in categories per role: gambling, adult content, social media and misinformation sites.
+</Card>
+<Card title="Block and Allow Lists" icon="table-list" href="/internet-security/dns-filtering/dns-lists">
+  Write your own lists or subscribe to published ones by URL. Allow lists override everything else.
+</Card>
+<Card title="Placeholder Page" icon="globe" href="/internet-security/dns-filtering/placeholder-page">
+  Show users a page explaining that a site is blocked and who to contact, instead of a browser error.
+</Card>
+<Card title="DNS Query Logs and Analytics" icon="chart-bar" href="/internet-security/dns-filtering/query-logs">
+  See what devices look up, what was blocked, and which lists did the blocking.
+</Card>
+<Card title="How DNS Filtering Works" icon="book" href="/internet-security/dns-filtering/how-it-works">
+  The order of checks on the device, requirements, and what filtering can and can't stop.
+</Card>
+</CardGroup>
+
+{/* SCREENSHOT TODO: dashboard sidebar with "DNS Lists" highlighted, or the DNS Analytics page with a week of data. Save as /images/internet-security/overview.png */}
+<Frame caption="DNS filtering in the Pangolin dashboard.">
+  <img src="/images/internet-security/overview.png" alt="DNS analytics in the Pangolin dashboard" />
+</Frame>

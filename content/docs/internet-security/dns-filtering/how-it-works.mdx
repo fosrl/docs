@@ -1,0 +1,85 @@
+---
+title: "How DNS Filtering Works"
+description: "Where Pangolin filters DNS, the order of checks on the device, requirements and limits"
+---
+
+DNS filtering runs inside the Pangolin client's DNS resolver, the same resolver that answers [aliases and private hostnames](/manage/clients/dns). The server works out which domains each device should block from that device's roles and pushes the result to the client. The client checks every lookup against it.
+
+## From Role to Device
+
+1. An administrator turns on DNS blocking for a role and picks [built-in categories](/internet-security/dns-filtering/enable-on-roles) and [custom lists](/internet-security/dns-filtering/dns-lists).
+2. For each connected device, the server collects the DNS blocking settings of every role that applies to it. For a user's device, those are the user's roles in the organization. For a [machine client](/manage/clients/machine-clients), they are the client's own roles.
+3. The server merges them into one block list, removes anything covered by the roles' allow lists, and sends the result to the device over its existing connection.
+4. The client keeps the list in memory and checks each lookup against it.
+
+The server pushes a new list when a device connects, and again whenever something that affects it changes: a role's DNS blocking settings, a custom list's domains, a role membership, or an update to a built-in category. Connected devices pick up changes within seconds.
+
+## Order of Checks on the Device
+
+```mermaid
+flowchart TD
+  Q[App looks up a name] --> R[Pangolin resolver]
+  R --> B{On a block list?}
+  B -- No --> N[Resolve normally]
+  B -- Yes --> A{On an allow list, or a<br/>Pangolin alias?}
+  A -- Yes --> N
+  A -- No --> P{Placeholder page list<br/>and certificate trusted?}
+  P -- Yes --> PG[Answer with the client's<br/>placeholder page address]
+  P -- No --> X[Answer NXDOMAIN]
+```
+
+- **Allow lists win.** A domain on an allow list on any of the device's roles is never blocked, even if a built-in category or a block list on another role includes it.
+- **Pangolin names are never blocked.** Aliases and private HTTP hostnames for resources the device can reach always resolve, so a bad list entry can't cut off access to your own resources.
+- **Subdomains are covered.** Blocking `example.com` blocks `ads.example.com` too. Allowing `music.example.com` lets just that name (and its subdomains) through while the rest of `example.com` stays blocked.
+- **Filtering comes before match domains.** If the client has [match domains](/manage/clients/dns#match-domains) set, names outside them normally go straight to the system's DNS. Blocked names are refused first, so match domains don't create a way around filtering.
+- **Blocked answers are `NXDOMAIN`.** Apps see the domain as nonexistent. For lists that use the [placeholder page](/internet-security/dns-filtering/placeholder-page), browsers are sent to a page that explains the block instead.
+
+## Requirements
+
+<AccordionGroup>
+<Accordion title="Client version">
+  DNS filtering needs clients built on Olm 1.11.0 or later. Older clients connect and work normally, but the server doesn't send them a block list and they don't filter.
+</Accordion>
+<Accordion title="Override DNS must be on">
+  The client can only filter lookups that reach its resolver. **Enable Aliases (DNS Override)** is on by default. If a user turns it off, the device uses its normal DNS and isn't filtered. On Enterprise, you can lock this setting from the server with [managed client settings](/manage/clients/server-side-settings).
+</Accordion>
+<Accordion title="The client must be connected">
+  Filtering only applies while the tunnel is up. When the user disconnects, the client restores the device's original DNS settings and lookups aren't filtered.
+</Accordion>
+</AccordionGroup>
+
+## Platform Notes
+
+| Platform | Notes |
+|----------|-------|
+| Windows | The client adds a system DNS policy rule so that every adapter's lookups go through Pangolin. Without it, Windows could take an answer from the physical network adapter and skip the block. The rule is removed when the tunnel stops. |
+| macOS | Filtering runs in the Pangolin system extension. The [placeholder page](/internet-security/dns-filtering/placeholder-page#trust-the-certificate-on-macos) needs the user to approve a certificate once. |
+| Linux | Works with systemd-resolved, NetworkManager, resolvconf, or a plain `/etc/resolv.conf`. The client also configures Chrome and Firefox to trust its placeholder page certificate while a placeholder list is active. |
+| iOS and Android | Blocking works. The placeholder page isn't available yet, so domains that would show it fail to load instead. |
+
+## What DNS Filtering Doesn't Cover
+
+DNS filtering stops a device from finding a domain. It doesn't inspect traffic. Keep these gaps in mind:
+
+- **Browser DNS over HTTPS.** A browser set to its own secure DNS provider, such as Chrome's **Use secure DNS** with a named provider or Firefox's **Max Protection** mode, sends lookups straight to that provider. The client turns off Firefox's automatic DNS over HTTPS, but an explicit browser setting still wins. Use browser policies (Chrome `DnsOverHttpsMode`, Firefox `DNSOverHTTPS`) to turn it off on managed devices.
+- **Direct IP connections.** Software that connects to a hard-coded IP address never does a DNS lookup.
+- **Domains not on any list.** New malware domains appear every day. Filtering lowers risk and doesn't replace endpoint security.
+- **Shared domains.** Blocking a domain blocks everything on it. Ads served from the same domain as the content can't be separated with DNS.
+- **Devices without the client.** Only devices running a connected Pangolin client are filtered.
+
+## Self-hosted: Where Category Lists Come From
+
+Pangolin servers download the built-in category lists from the Fossorial API. The **Ads and Malware** list is fetched when the server starts. Other categories are fetched the first time a role uses them. The server keeps the lists in memory and checks for updates every 6 to 12 hours, then pushes changes to devices.
+
+You can change this in the [config file](/self-host/advanced/config-file):
+
+```yaml
+dns_blocklists:
+  upstream_url: "https://api.fossorial.io/api/v1/dns-blocklists"
+  refresh_interval_min_hours: 6
+  refresh_interval_max_hours: 12
+  # Read lists from disk instead of upstream_url, for offline servers:
+  # path: "/var/lib/pangolin/blocklists"
+```
+
+With `path` set, the server reads a hosts-format file named `hosts` in that directory for Ads and Malware, and `alternates/<name>/hosts` for the other categories, where `<name>` is `fakenews`, `gambling`, `porn` or `social`. Each alternates file holds the base list plus its category.
