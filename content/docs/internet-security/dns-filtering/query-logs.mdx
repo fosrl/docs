@@ -7,7 +7,7 @@ description: "See which domains devices look up, what was blocked, and which lis
 DNS query logs are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
-When query logging is on, Pangolin clients report the DNS lookups they answer, both allowed and blocked. Use the logs to check that filtering works, find what a category blocked by mistake, and investigate a device that looked up a known-bad domain.
+When query logging is on, Pangolin clients report the DNS lookups they answer, both allowed and blocked.
 
 ## Turn On Query Logging
 
@@ -22,10 +22,10 @@ Query logging is off until you set a retention period. Devices don't report anyt
 </Step>
 </Steps>
 
-Once retention is set, every Pangolin client in the organization on Olm 1.11.0 or later reports its queries, including devices whose roles don't block anything. Turning retention on or off reaches connected devices right away.
+Once retention is set, every Pangolin client in the organization reports its queries, including devices whose roles don't block anything.
 
 <Warning>
-DNS logs show the sites people visit. Tell your users that queries are logged, check your local privacy and employment rules, and keep retention as short as your needs allow.
+DNS logs show every site people visit.
 </Warning>
 
 ### What's Recorded
@@ -54,7 +54,7 @@ Go to **Analytics** > **DNS Queries** in the **Organization** section of the sid
 - Top lists, with how many queries matched each and how many were blocked
 - Top users by query count
 
-Filter by user, client and list. **Reset Filters** clears them.
+Filter by user, client and list.
 
 <Frame caption="DNS Analytics.">
   <img src="/images/internet-security/dns-analytics.png" alt="DNS analytics dashboard" />

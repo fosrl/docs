@@ -21,8 +21,6 @@ A blocked domain normally fails to load, and the browser shows a generic "site c
 | Other built-in categories | Always, where the device supports it |
 | Custom block lists | When the list has **Show placeholder page** turned on |
 
-Apps other than browsers just see the domain fail to resolve.
-
 ## How It Works
 
 When a page-enabled domain is looked up, the Pangolin client answers with an address on the device itself instead of `NXDOMAIN`. A small web server in the client receives the browser's request and redirects it to your organization's placeholder page on the Pangolin dashboard, with the blocked domain in the URL.
@@ -65,20 +63,22 @@ If you need it for work, request an exception in the IT portal and include the s
 
 <Tabs>
 <Tab title="macOS">
-  The Pangolin app asks to install the certificate during setup, on the **Install Certificate** step. macOS asks for an administrator's password twice: once to save the certificate and once to trust it. Skipping the step is fine; blocked sites then fail to load instead of showing the page.
+  The last step of setup in the Pangolin app is **Install the Pangolin Certificate**. Click **Install Certificate**. macOS asks for an administrator's password twice: once to add the certificate and once to trust it. You can click **Skip** and install it later; until then, blocked sites fail to load instead of showing the page.
 
-  If the organization starts using the placeholder page later, or the certificate is renewed, the app asks **Show a page when a site is blocked?** Click **Allow** to trust it.
+  <Frame caption="The certificate step in macOS setup.">
+    <img src="/images/internet-security/macos_install_certificate.png" alt="macOS Pangolin setup step: Install the Pangolin Certificate" />
+  </Frame>
 
-  You can change this at any time in **Settings** > **Connection** > **Block Page**. The row shows whether the certificate is trusted, with **Allow...** to trust it or **Remove...** to remove it. The row only appears while the connected organization uses the placeholder page.
+  If you skipped setup and your organization starts using the placeholder page, or the certificate is renewed, the app asks **Trust the Pangolin certificate?** Click **Allow** to trust it.
 
-  {/* SCREENSHOT TODO: macOS onboarding "Install Certificate" step. Save as /images/internet-security/macos-install-certificate.png */}
+  To install or remove the certificate later, go to **Settings** > **General** > **Certificate**. The **Pangolin Certificate** row shows whether this Mac trusts it, with a button to install or remove it.
 
-  {/* SCREENSHOT TODO: macOS Settings > Connection showing the Block Page section with "Show a Page for Blocked Sites" and the Allow... / Remove... button. Save as /images/internet-security/macos-block-page-settings.png */}
+  <Frame caption="The certificate in the macOS app's General settings.">
+    <img src="/images/internet-security/macos_certificate_settings.png" alt="macOS Pangolin General settings with the Pangolin Certificate row" />
+  </Frame>
 </Tab>
 <Tab title="Windows">
   The Pangolin client service adds the certificate to the Windows trust store when the organization uses the placeholder page. No action is needed. Uninstalling Pangolin removes it.
-
-  {/* SCREENSHOT TODO: Windows browser (Edge or Chrome) showing the placeholder page for a blocked domain. Save as /images/internet-security/windows-placeholder.png */}
 </Tab>
 <Tab title="Linux">
   The client adds the certificate to the system trust store. Chrome and Firefox on Linux don't use the system store for this, so the client also writes browser policy files that trust it while a placeholder list is active and removes them when it isn't, or when the tunnel stops. Uninstalling the package removes the certificate everywhere.

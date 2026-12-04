@@ -4,7 +4,7 @@ description: "Choose built-in categories and custom lists for the devices of eve
 ---
 
 <Note>
-The **Ads and Malware** category is available in every edition. The other categories and custom lists are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition). Without them, they appear on the role grayed out.
+The **Ads and Malware** category is available in every edition. The other categories and custom lists are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
 DNS filtering is set per role. Every device whose user holds the role, and every [machine client](/manage/clients/machine-clients) assigned the role, filters what the role selects.
@@ -63,25 +63,4 @@ A device is filtered by every role that applies to it, as long as that role has 
 - Allow lists apply across roles. A domain on an allow list on any of the device's roles is never blocked, even if another role's category or block list includes it.
 - A role with DNS blocking turned off contributes nothing, including its allow lists.
 
-This makes a common pattern simple: put a broad policy on a role everyone holds, then add narrow exceptions through an allow list on a smaller role, such as letting the marketing team reach social networks.
-
-## Common Setups
-
-<AccordionGroup>
-<Accordion title="Baseline for the whole organization">
-  On the role every member holds, turn on **Ads and Malware**. If you're on a paid plan, add **Gambling** and **Adult Content**. This covers most acceptable-use policies with no custom lists.
-</Accordion>
-<Accordion title="Family homelab">
-  Create a **Kids** role with **Ads and Malware**, **Adult Content**, **Gambling** and **Social Media**. Give the adults' role **Ads and Malware** only. Add an allow list to the Kids role for school sites that a category catches by mistake.
-</Accordion>
-<Accordion title="Servers and machine clients">
-  Give machine clients a role with **Ads and Malware** and a custom block list of known-bad infrastructure from your threat feed, [fetched by URL](/internet-security/dns-filtering/dns-lists#fetch-a-list-from-a-url). Servers rarely need ad domains, and blocking malware domains limits what a compromised host can reach.
-</Accordion>
-<Accordion title="Blocking specific apps or services">
-  Create a block list with the domains of the service, such as a file sharing or AI chat site your policy doesn't allow, turn on **Show placeholder page** so people know why, and add it to the relevant roles.
-</Accordion>
-</AccordionGroup>
-
-## Where to Find It Later
-
-The **DNS Lists** page shows a banner with a shortcut to **Roles** until you dismiss it. To see which roles use a custom list, check each role's **DNS Blocking** tab. To see the effect, use the [DNS query logs](/internet-security/dns-filtering/query-logs), which tag each query with the lists it matched.
+Put a broad policy on a role everyone holds, then add narrow exceptions through an allow list on a smaller role, such as letting the marketing team reach social networks.
