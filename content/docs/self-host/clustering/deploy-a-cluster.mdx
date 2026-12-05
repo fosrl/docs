@@ -319,6 +319,10 @@ Use the same `privateConfig.yml` on both nodes to enable Redis-backed cluster sy
 
 Pangolin uses the shared Redis server to elect one ACME leader. The leader issues and renews certificates via DNS-01 challenges and stores them encrypted in PostgreSQL. Both nodes read certificates from the shared database. If the leader goes offline, the other node can take over.
 
+<Note>
+Leader election requires Pangolin 1.25.0 or newer. Enabling `acme.enable_acme_client` on more than one node is optional - it provides issuer failover. The [`ha-reference`](https://github.com/fosrl/pangolin/tree/main/config/ha-reference) config enables the client on Node 1 only; a node with `cert_mode: "pangolin"` but the client disabled still serves certificates from the database, it just won't take over issuance.
+</Note>
+
 ```yaml title="config/privateConfig.yml"
 app:
   region: "region1"

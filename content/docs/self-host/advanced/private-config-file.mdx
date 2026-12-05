@@ -373,7 +373,7 @@ This section contains the complete reference for all configuration options in `p
 
       Possible values:
       - `traefik`: (default) Traefik's built-in ACME resolver handles certificate issuance and renewal itself.
-      - `pangolin`: Pangolin issues and manages certificates itself via its self-hosted ACME client, using DNS-01 challenges. Requires `dns.enabled` and `acme.enable_acme_client` to both be `true`.
+      - `pangolin`: Pangolin issues and manages certificates itself via its self-hosted ACME client, using DNS-01 challenges, and serves them from PostgreSQL. Requires `dns.enabled: true`. At least one node in the cluster must also set `acme.enable_acme_client: true` to issue and renew; nodes with `cert_mode: "pangolin"` but the client disabled still serve the stored certificates from the database.
 
       ```yaml
       acme:
@@ -385,6 +385,8 @@ This section contains the complete reference for all configuration options in `p
       Enable Pangolin's self-hosted ACME client. Requires `cert_mode: "pangolin"`.
 
       You can enable this setting on every node in a cluster. Pangolin uses the shared Redis server to elect one of the enabled nodes to run certificate issuance and renewal jobs. Another enabled node can take over if the leader goes offline.
+
+      Requires Pangolin 1.25.0 or newer. On earlier versions there is no leader election and every enabled node runs its own certificate jobs, so keep the client on a single node.
 
       ```yaml
       acme:
