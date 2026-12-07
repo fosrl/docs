@@ -3,7 +3,7 @@ title: "How Pangolin Works"
 description: "Learn about the fundamentals of Pangolin and how they work together."
 ---
 
-This page explains Pangolin's concepts: the server, sites, resources, users, and clients. Read it first. For a more technical picture of the software components and how they interact, see [System Architecture](/development/system-architecture) after this page.
+This page explains Pangolin's concepts: the server, sites, resources, users, clients, and internet security. Read it first. For a more technical picture of the software components and how they interact, see [System Architecture](/development/system-architecture) after this page.
 
 ## Basic Steps
 
@@ -174,6 +174,22 @@ A [private AI Gateway](/manage/resources/private/ai-gateway) uses the [Pangolin 
 
 <Card title="Read more about AI Gateway" icon="sparkles" href="/manage/ai/overview">
   Set up providers, resources, and identity-based access for coding agents and AI clients.
+</Card>
+
+### Internet Security
+
+Resources control what users can reach on your networks. Internet security protects the rest of a device's traffic: the sites and services it reaches on the open internet while the Pangolin client is running.
+
+The client already runs a DNS resolver on every connected device so that private hostnames and [aliases](/manage/clients/dns) resolve. That same resolver filters lookups, so a blocked domain is refused on the device itself before any connection is made, at the office, at home, or on hotel Wi-Fi. There is no appliance to install and no traffic routed through a central filter.
+
+Filtering is set on the same [roles](/manage/access-control/create-user#roles) that grant access to resources, so a user gets the same protection on every device they sign in on. Block ads, trackers, and known malware domains, turn on categories like gambling or adult content, write your own block and allow lists, and see what was blocked in [DNS analytics](/manage/analytics/dns).
+
+<Frame caption="DNS filtering in the Pangolin dashboard.">
+  <img src="/images/internet-security/overview.png" alt="DNS Lists page in the Pangolin dashboard" />
+</Frame>
+
+<Card title="Read more about internet security" icon="shield" href="/manage/internet-security/understanding-dns-filtering">
+  Learn how DNS filtering protects devices and how to set it up per role.
 </Card>
 
 ### Remote Nodes

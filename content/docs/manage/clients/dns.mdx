@@ -1,9 +1,11 @@
 ---
 title: "DNS for Clients"
-description: "How Pangolin clients resolve aliases and private hostnames, forward everything else, and how each DNS setting changes that behavior"
+description: "How Pangolin clients resolve aliases and private hostnames, filter blocked domains, forward everything else, and how each DNS setting changes that behavior"
 ---
 
 Every Pangolin client runs a small DNS resolver inside the tunnel. That resolver answers names for your private resources, such as [aliases](/manage/resources/private/alias) and [private HTTP/HTTPS](/manage/resources/private/private-http) hostnames, and forwards all other queries to an upstream DNS server. No external DNS records are needed for private names. They exist only for clients that are connected and have access.
+
+The same resolver also enforces [DNS filtering](/manage/internet-security/understanding-dns-filtering). If DNS blocking is on for any of the device's roles, the resolver refuses blocked domains, such as ads, malware or categories you choose, before they're looked up anywhere else.
 
 This page covers how the resolver works, what each client DNS setting does, and how to fix common DNS problems. For a short summary of the same settings, see [Connection Settings](/manage/clients/platforms#connection-settings).
 
@@ -16,7 +18,9 @@ From then on, every lookup on the device goes to the client's resolver first:
 ```mermaid
 flowchart TD
   Q[App looks up a name] --> R[Pangolin resolver<br/>100.96.128.1]
-  R --> M{Match domains set<br/>and name doesn't match?}
+  R --> F{Blocked by<br/>DNS filtering?}
+  F -- Yes --> X[NXDOMAIN or<br/>placeholder page]
+  F -- No --> M{Match domains set<br/>and name doesn't match?}
   M -- Yes --> S[System DNS<br/>outside the tunnel]
   M -- No --> L{Pangolin record for<br/>this name?}
   L -- Yes --> A[Answer with the<br/>resource's overlay address]
@@ -25,9 +29,10 @@ flowchart TD
   T -- Yes --> V[Upstream DNS<br/>through the tunnel to a site]
 ```
 
-1. **Match domains filter.** If [match domains](#match-domains) are set and the name does not match any pattern, the query goes straight to your system's original DNS servers. It never reaches Pangolin records or the upstream server.
-2. **Local Pangolin records.** For `A`, `AAAA`, and `PTR` queries, the resolver checks the records Pangolin pushed for the resources you can access. If the name matches, the resolver answers right away.
-3. **Upstream forwarding.** Anything else goes to the [upstream DNS servers](#upstream-dns). With [DNS over tunnel](#dns-over-tunnel) on, those queries go through the tunnel to a site instead of out your local network.
+1. **DNS filtering.** If the device's roles have [DNS blocking](/manage/internet-security/dns-filtering/how-it-works) on, the resolver checks the name against the block list first. A blocked name gets an `NXDOMAIN` answer, or the address of the [placeholder page](/manage/internet-security/dns-filtering/placeholder-page) for lists that use it. Allow lists and Pangolin aliases are never blocked.
+2. **Match domains filter.** If [match domains](#match-domains) are set and the name does not match any pattern, the query goes straight to your system's original DNS servers. It never reaches Pangolin records or the upstream server.
+3. **Local Pangolin records.** For `A`, `AAAA`, and `PTR` queries, the resolver checks the records Pangolin pushed for the resources you can access. If the name matches, the resolver answers right away.
+4. **Upstream forwarding.** Anything else goes to the [upstream DNS servers](#upstream-dns). With [DNS over tunnel](#dns-over-tunnel) on, those queries go through the tunnel to a site instead of out your local network.
 
 ### What Pangolin Records Resolve To
 
@@ -128,7 +133,7 @@ For the Linux GUI JSON keys, see [Linux](/manage/clients/platforms/linux). For O
 
 ### Override DNS (Enable Aliases)
 
-Override DNS points the operating system's resolver at the Pangolin resolver (`100.96.128.1`) for as long as the tunnel is up. This is the setting that makes aliases and private HTTP hostnames resolve.
+Override DNS points the operating system's resolver at the Pangolin resolver (`100.96.128.1`) for as long as the tunnel is up. This is the setting that makes aliases and private HTTP hostnames resolve, and the one that lets [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) apply to the device.
 
 **How it is applied.** Before overriding, the client saves your current system DNS servers. It uses them for [match domain](#match-domains) misses, for the default [upstream](#upstream-dns), and to resolve the Pangolin server and site endpoints so the tunnel can reconnect. Then it changes the system resolver:
 
@@ -170,6 +175,8 @@ nslookup db.internal 100.96.128.1
 
 **When to turn it off.** Turn Override DNS off only if you never use aliases or private HTTP hostnames and want the OS resolver left alone, or if other software, such as another VPN or endpoint security agent, must own DNS. With it off, you can still reach host and CIDR resources by IP.
 
+Turning Override DNS off also turns off [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) on that device, because lookups no longer reach the Pangolin resolver. If your organization relies on filtering, lock the setting on with [managed client settings](/manage/clients/server-side-settings) (Enterprise).
+
 <Warning>
 If DNS stays broken after a client crash, run `sudo pangolin reset-dns` on Linux or macOS to restore your original DNS settings. It refuses to run while a client is connected unless you pass `--force`. On Windows, the override is tied to the tunnel interface and is removed with it.
 </Warning>
@@ -187,6 +194,8 @@ Upstream DNS is where the Pangolin resolver sends queries that are not Pangolin 
 pangolin up --upstream-dns 1.1.1.1,9.9.9.9
 ```
 
+Blocked domains never reach the upstream server. [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) answers them on the device first.
+
 Upstream DNS only applies when Override DNS is on. With it off, the OS uses its own resolvers and never sends anything to the Pangolin resolver.
 
 ### Match Domains
@@ -199,6 +208,8 @@ When match domains are set:
 |------------|------|
 | Matches a pattern | Pangolin records first, then upstream DNS, through the tunnel if DNS over tunnel is on |
 | Does not match | Sent straight to the system's original DNS servers, outside the tunnel, skipping Pangolin records and upstream DNS |
+
+Match domains don't bypass [DNS filtering](/manage/internet-security/dns-filtering/how-it-works). Blocked names are refused before the match domains check, so a name outside your patterns is still blocked if it's on one of your roles' block lists.
 
 <Warning>
 Match domains filter **before** Pangolin records are checked. Every alias and private HTTP hostname must match one of your patterns, or it will not resolve. If your aliases are under `*.corp.internal` and your private HTTP resources are under `*.apps.example.com`, list both patterns.
@@ -242,6 +253,10 @@ With an [exit node](/manage/resources/private/exit-node) active, other private r
 ## Example: Pi-hole over the Tunnel
 
 This example sends every DNS query from a laptop to a Pi-hole on a home network, so ad blocking and local hostnames work anywhere.
+
+<Tip>
+If you only want ad blocking, you may not need Pi-hole at all. Pangolin's built-in [Ad and Malware Blocking](/manage/internet-security/ad-and-malware-blocking) filters on the device with nothing to host, and is free in every edition. Use Pi-hole over the tunnel when you want to keep an existing setup or need its local hostnames.
+</Tip>
 
 **Setup:** a Pangolin site runs on the home network, and Pi-hole listens on `192.168.1.53`.
 
@@ -293,7 +308,7 @@ This example sends every DNS query from a laptop to a Pi-hole on a home network,
 
 ### Browser Secure DNS (DoH)
 
-Browsers set to a specific DNS-over-HTTPS provider, such as Chrome **Use secure DNS → With: Cloudflare** or Firefox **DNS over HTTPS → Max Protection**, send lookups straight to that provider and skip the operating system's resolver. Aliases and private HTTP hostnames then fail or show the placeholder page. Set secure DNS to use your current service provider, the OS default, or turn it off for the browser profile you use with Pangolin.
+Browsers set to a specific DNS-over-HTTPS provider, such as Chrome **Use secure DNS → With: Cloudflare** or Firefox **DNS over HTTPS → Max Protection**, send lookups straight to that provider and skip the operating system's resolver. Aliases and private HTTP hostnames then fail or show the placeholder page, and [DNS filtering](/manage/internet-security/dns-filtering/how-it-works#what-dns-filtering-doesnt-cover) doesn't apply in that browser. Set secure DNS to use your current service provider, the OS default, or turn it off for the browser profile you use with Pangolin.
 
 ### Common Problems
 
@@ -307,6 +322,9 @@ Browsers set to a specific DNS-over-HTTPS provider, such as Chrome **Use secure 
 </Accordion>
 <Accordion title="Private HTTP shows the placeholder page">
   A cache is still using the public DNS answer. Clear the browser and OS caches as described in [DNS Caching](#dns-caching-and-private-httphttps-resources), check match domains, and check [browser secure DNS](#browser-secure-dns-doh).
+</Accordion>
+<Accordion title="A site doesn't load, but other sites do">
+  The domain may be blocked by [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) on one of your roles. Run `nslookup <domain> 100.96.128.1`. An `NXDOMAIN` answer for a site that exists usually means it's blocked. An administrator can find the domain in the [DNS query log](/manage/analytics/dns) with **Action** = **Blocked**, see which list matched, and add it to an [allow list](/manage/internet-security/dns-filtering/dns-lists#allow-lists) if it shouldn't be blocked.
 </Accordion>
 <Accordion title="All DNS stops working when DNS over tunnel is on">
   The upstream server is not reachable through the tunnel. Confirm a resource covers the upstream IP, that you have access to it, that UDP 53 is allowed, and that the site can reach the server. Test with `nslookup example.com <upstream-ip>` while connected.

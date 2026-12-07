@@ -9,7 +9,7 @@ Custom lists are available in [Pangolin Cloud](https://app.pangolin.net/auth/sig
 
 The built-in categories cover common needs. Custom lists cover everything else: a service your policy doesn't allow, domains from a threat intelligence feed, a community ad list you already trust, or exceptions for a site a category blocks by mistake.
 
-Lists belong to the organization. Creating a list doesn't block anything until you [add it to a role](/internet-security/dns-filtering/enable-on-roles).
+Lists belong to the organization. Creating a list doesn't block anything until you [add it to a role](/manage/internet-security/dns-filtering/enable-on-roles).
 
 ## List Types
 
@@ -37,7 +37,7 @@ Both types cover subdomains: `example.com` on a list also matches `www.example.c
   For a custom list, enter one domain per line in **Domains**. Comments are ignored, and the [formats below](#supported-formats) are accepted, so you can paste a hosts file as is.
 </Step>
 <Step title="Placeholder page (block lists only)">
-  Turn on **Show placeholder page** if people open these sites on purpose and should see why they're blocked. Leave it off for ad and tracker lists. See [Placeholder Page](/internet-security/dns-filtering/placeholder-page).
+  Turn on **Show placeholder page** if people open these sites on purpose and should see why they're blocked. Leave it off for ad and tracker lists. See [Placeholder Page](/manage/internet-security/dns-filtering/placeholder-page).
 </Step>
 <Step title="Create and add to roles">
   Click **Create**, then add the list to roles on their **DNS Blocking** tab.
@@ -98,7 +98,7 @@ Allow lists are the fix when filtering catches something it shouldn't: a vendor'
 
 <Steps>
 <Step title="Find the domain">
-  Open the [DNS query log](/internet-security/dns-filtering/query-logs), filter **Action** to **Blocked** and the user or client, and find the domain. The **Lists** column shows which category or list blocked it.
+  Open the [DNS query log](/manage/analytics/dns), filter **Action** to **Blocked** and the user or client, and find the domain. The **Lists** column shows which category or list blocked it.
 </Step>
 <Step title="Create an allow list">
   Create a list of type **Allow List** with that domain.

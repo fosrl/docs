@@ -215,6 +215,18 @@
           ]
         },
         {
+          "group": "DNS Filtering (Internet Security)",
+          "icon": "shield",
+          "pages": [
+            "manage/internet-security/understanding-dns-filtering",
+            "manage/internet-security/ad-and-malware-blocking",
+            "manage/internet-security/dns-filtering/how-it-works",
+            "manage/internet-security/dns-filtering/enable-on-roles",
+            "manage/internet-security/dns-filtering/dns-lists",
+            "manage/internet-security/dns-filtering/placeholder-page"
+          ]
+        },
+        {
           "group": "Logs & Analytics",
           "icon": "chart-bar",
           "pages": [
@@ -262,18 +274,6 @@
             "manage/remote-node/kubernetes-helm",
             "manage/remote-node/config-file",
             "manage/remote-node/backhaul"
-          ]
-        },
-        {
-          "group": "DNS Filtering (Internet Security)",
-          "icon": "shield",
-          "pages": [
-            "internet-security/understanding-security",
-            "internet-security/ad-and-malware-blocking",
-            "internet-security/dns-filtering/how-it-works",
-            "internet-security/dns-filtering/enable-on-roles",
-            "internet-security/dns-filtering/dns-lists",
-            "internet-security/dns-filtering/placeholder-page"
           ]
         },
         "manage/endpoints-and-pops",

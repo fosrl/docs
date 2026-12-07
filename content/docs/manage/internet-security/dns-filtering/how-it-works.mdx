@@ -7,11 +7,11 @@ DNS filtering runs inside the Pangolin client's DNS resolver, the same resolver 
 
 ## From Role to Device
 
-1. An administrator turns on DNS blocking for a role and picks [built-in categories](/internet-security/dns-filtering/enable-on-roles) and [custom lists](/internet-security/dns-filtering/dns-lists).
+1. An administrator turns on DNS blocking for a role and picks [built-in categories](/manage/internet-security/dns-filtering/enable-on-roles) and [custom lists](/manage/internet-security/dns-filtering/dns-lists).
 2. For each connected device, the server collects the DNS blocking settings of every role that applies to it.
 3. The server merges them into one block list, removes anything covered by the roles' allow lists, and sends the result to the device over its existing connection.
 4. The client keeps the list in memory and checks each lookup against it.
-5. If the domain is blocked, the client refuses it or optionally sends it to a [placeholder page](/internet-security/dns-filtering/placeholder-page). If the domain is allowed, the client resolves it normally.
+5. If the domain is blocked, the client refuses it or optionally sends it to a [placeholder page](/manage/internet-security/dns-filtering/placeholder-page). If the domain is allowed, the client resolves it normally.
 
 ## Order of Checks on the Device
 
@@ -30,7 +30,7 @@ flowchart TD
 - **Allow lists win.** A domain on an allow list on any of the device's roles is never blocked, even if a built-in category or a block list on another role includes it.
 - **Subdomains are covered.** Blocking `example.com` blocks `ads.example.com` too. Allowing `music.example.com` lets just that name (and its subdomains) through while the rest of `example.com` stays blocked.
 - **Filtering comes before match domains.** If the client has [match domains](/manage/clients/dns#match-domains) set, names outside them normally go straight to the system's DNS. Blocked names are refused first, so match domains don't create a way around filtering.
-- **Blocked answers are `NXDOMAIN`.** Apps see the domain as nonexistent. For lists that use the [placeholder page](/internet-security/dns-filtering/placeholder-page), browsers are sent to a page that explains the block instead.
+- **Blocked answers are `NXDOMAIN`.** Apps see the domain as nonexistent. For lists that use the [placeholder page](/manage/internet-security/dns-filtering/placeholder-page), browsers are sent to a page that explains the block instead.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ flowchart TD
 | Platform        | Notes                                                                                                                                                                                                                                   |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Windows         | The client adds a system DNS policy rule so that every adapter's lookups go through Pangolin. Without it, Windows could take an answer from the physical network adapter and skip the block. The rule is removed when the tunnel stops. |
-| macOS           | Filtering runs in the Pangolin system extension. The [placeholder page](/internet-security/dns-filtering/placeholder-page#trust-the-certificate-on-macos) needs the user to approve a certificate once.                                 |
+| macOS           | Filtering runs in the Pangolin system extension. The [placeholder page](/manage/internet-security/dns-filtering/placeholder-page#trust-the-certificate-on-macos) needs the user to approve a certificate once.                                 |
 | Linux           | Works with systemd-resolved, NetworkManager, resolvconf, or a plain `/etc/resolv.conf`. The client also configures Chrome and Firefox to trust its placeholder page certificate while a placeholder list is active.                     |
 | iOS and Android | Blocking works. The placeholder page isn't available yet, so domains that would show it fail to load instead.                                                                                                                           |
 
@@ -109,16 +109,16 @@ If the second command is blocked and the first isn't, something else on the devi
   - Disconnect and reconnect the client to fetch the list again.
 </Accordion>
 <Accordion title="nslookup is blocked but the browser still loads the site">
-  - The browser may be using its own DNS over HTTPS provider. Set secure DNS to the OS default or turn it off. See [What DNS Filtering Doesn't Cover](/internet-security/dns-filtering/how-it-works#what-dns-filtering-doesnt-cover).
+  - The browser may be using its own DNS over HTTPS provider. Set secure DNS to the OS default or turn it off. See [What DNS Filtering Doesn't Cover](/manage/internet-security/dns-filtering/how-it-works#what-dns-filtering-doesnt-cover).
   - The browser may have cached the address from before the block. Close and reopen the browser, or clear its DNS cache as described in [DNS Caching](/manage/clients/dns#dns-caching-and-private-httphttps-resources).
   - On Windows, make sure no other VPN or DNS agent is overriding the Pangolin DNS policy rule.
 </Accordion>
 <Accordion title="A site is blocked by mistake">
-  Find the domain in the [DNS query log](/internet-security/dns-filtering/query-logs) with **Action** = **Blocked**. The **Lists** column shows what matched. Add the domain to an [allow list](/internet-security/dns-filtering/dns-lists#allow-lists) on a role the user holds. The site often depends on several domains, such as a CDN or login service, so check for other blocked domains at the same time.
+  Find the domain in the [DNS query log](/manage/analytics/dns) with **Action** = **Blocked**. The **Lists** column shows what matched. Add the domain to an [allow list](/manage/internet-security/dns-filtering/dns-lists#allow-lists) on a role the user holds. The site often depends on several domains, such as a CDN or login service, so check for other blocked domains at the same time.
 </Accordion>
 <Accordion title="A site shows a browser error instead of the placeholder page">
   - The domain may be in the Ads and Malware category, which never shows the page, or on a custom list with **Show placeholder page** off.
-  - The device may not trust the client's certificate. On macOS, check **Settings** > **General** > **Certificate** and install the **Pangolin Certificate**. See [Trust the Certificate](/internet-security/dns-filtering/placeholder-page#trust-the-certificate-on-each-platform).
+  - The device may not trust the client's certificate. On macOS, check **Settings** > **General** > **Certificate** and install the **Pangolin Certificate**. See [Trust the Certificate](/manage/internet-security/dns-filtering/placeholder-page#trust-the-certificate-on-each-platform).
   - iOS and Android don't support the placeholder page yet.
   - The device can't reach the Pangolin dashboard, which serves the page.
 </Accordion>

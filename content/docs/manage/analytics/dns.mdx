@@ -3,13 +3,13 @@ title: "DNS Query Logs"
 description: "DNS query logs record the domains Pangolin clients look up, whether each lookup was allowed or blocked, and which DNS lists it matched"
 ---
 
-DNS query logs record the DNS lookups answered by Pangolin clients in your organization, both allowed and blocked. Each entry shows which device and user looked up a domain, whether [DNS filtering](/internet-security/dns-filtering/how-it-works) allowed or blocked it, and which DNS lists the domain is on.
+DNS query logs record the DNS lookups answered by Pangolin clients in your organization, both allowed and blocked. Each entry shows which device and user looked up a domain, whether [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) allowed or blocked it, and which DNS lists the domain is on.
 
 <Note>
 DNS query logs are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
-For how to use the logs and the DNS analytics dashboard with DNS filtering, see [DNS Query Logs and Analytics](/internet-security/dns-filtering/query-logs).
+For how to use the logs and the DNS analytics dashboard with DNS filtering, see [DNS Query Logs and Analytics](/manage/internet-security/dns-filtering/query-logs).
 
 ## What are DNS Query Logs?
 
@@ -40,7 +40,7 @@ Each DNS query log entry contains the following fields:
 | `clientName` | string \| null | The name of the client |
 | `userId` | string \| null | The user ID, for user devices |
 | `userEmail` | string \| null | The user's email, for user devices |
-| `lists` | string[] | Every built-in category and custom [DNS list](/internet-security/dns-filtering/dns-lists) the domain is on, including lists the client's roles don't use |
+| `lists` | string[] | Every built-in category and custom [DNS list](/manage/internet-security/dns-filtering/dns-lists) the domain is on, including lists the client's roles don't use |
 
 ## Log Retention
 

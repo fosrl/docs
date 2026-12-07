@@ -1,11 +1,11 @@
 ---
 title: "Introduction to Pangolin"
-description: "Connect and protect your users with an open-source networking and security platform"
+description: "Open-source reverse proxy, VPN replacement, and internet security, built on WireGuard"
 ---
 
-Pangolin is an open-source platform for secure access to your apps, infrastructure, and AI. Connect and protect your workforce, AI agents, and infrastructure, wherever they are.
+Pangolin lets your users reach private apps, servers, and AI models from anywhere, without opening ports or putting anything on the public internet. It also protects your users from threats on the internet, on every device. It's open source, and you can self-host it or use our cloud.
 
-Pangolin gives people access to exactly what their role allows (web apps, SSH, remote desktops, private hosts, and AI models) without exposing anything to the public internet or opening up a whole network with a legacy VPN. Share a link and someone can sign in from a browser, or install a client to reach private resources by name. Every access decision follows identity and gets logged.
+People sign in with their account and get only what their role allows: a web app, an SSH terminal, a remote desktop, a database. Open it from a link in the browser, or install the client to connect like a VPN, but only to the things you've been given. All access is logged and auditable. It covers what teams usually buy from Cloudflare, Zscaler, or Palo Alto, in one open platform built on WireGuard®.
 
 <Frame caption="Public resources in the Pangolin dashboard: HTTPS, SSH, RDP, VNC, and AI Gateway.">
   <img src="/images/hero.png" alt="Manage Public Resources page in the Pangolin dashboard"/>
@@ -13,19 +13,12 @@ Pangolin gives people access to exactly what their role allows (web apps, SSH, r
 
 ## What You Get
 
-- **Access in minutes, with just a link.** Clientless, browser-based access to web apps, terminals, and remote desktops. No jump boxes, no open ports.
-- **A faster, safer VPN replacement.** Users reach only the resources they are granted, over direct connections, signing in with their existing work account.
-- **A smaller blast radius.** A compromised login cannot roam your network. Sync users and roles from your identity provider and offboard someone once, everywhere.
-- **Audits with less work.** Every access decision is logged with who, what, and when.
-- **AI under the same rules.** An identity-aware AI Gateway puts roles, budgets, and session history in front of cloud and self-hosted model APIs, so AI agents follow the same policy as people.
-
-## Why Pangolin
-
-Connectivity and security belong together. SASE platforms like Cloudflare One, Zscaler, and Prisma Access got that idea right, but delivered it as heavyweight, closed, cloud-locked stacks. Pangolin brings them into one platform with a single identity and policy model, and keeps it simple enough to run yourself.
-
-- **Open source and auditable.** Every component, from the server to the clients, is on GitHub. See exactly how traffic is handled and how access decisions are made.
-- **Lightweight by design.** The control plane runs on a modest server. A user-space connector sits in your private networks.
-- **Run it your way.** [Self-host](/self-host/quick-install) or use [Pangolin Cloud](https://app.pangolin.net/auth/signup). No lock-in.
+- **A reverse proxy with sign-in built in.** Put web apps, terminals, and remote desktops on your own domain with automatic HTTPS, and users open them from a link in the browser. Nothing to install, no open ports.
+- **A VPN replacement.** Users connect only to what they're allowed to use, not your whole network, so a stolen password can't be used to roam around.
+- **One place to manage people.** Sync users and roles from your identity provider, and remove someone everywhere at once.
+- **A record of who accessed what.** Every access is logged with who, what, and when.
+- **Control over AI use.** Put roles, spending limits, and history in front of cloud and self-hosted AI models, so AI agents follow the same rules as people.
+- **Safer browsing on every device.** Block ads, malware, and unwanted sites at home, in the office, or on the road. See [Internet Security](/manage/internet-security/understanding-dns-filtering).
 
 ## Core Concepts
 
@@ -54,6 +47,12 @@ Pangolin is organized around a few pieces you will use everywhere:
   </Card>
   <Card title="AI Gateway" icon="sparkles" href="/manage/ai/overview">
     Put identity, budgets, and session history in front of cloud and self-hosted model APIs.
+  </Card>
+  <Card title="Clients" icon="desktop" href="/manage/clients/understanding-clients">
+    Connect devices on macOS, Windows, Linux, iOS, and Android to the private resources they're allowed to reach.
+  </Card>
+  <Card title="Internet Security" icon="shield" href="/manage/internet-security/understanding-dns-filtering">
+    Block ads, malware, and unwanted categories on every connected device with DNS filtering set per role.
   </Card>
 </CardGroup>
 

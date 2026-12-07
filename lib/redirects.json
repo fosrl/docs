@@ -133,5 +133,15 @@
     "source": "/manage/clients/credentials",
     "destination": "/manage/clients/machine-clients#credentials",
     "permanent": true
+  },
+  {
+    "source": "/internet-security/:path*",
+    "destination": "/manage/internet-security/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/manage/internet-security/understanding-security",
+    "destination": "/manage/internet-security/understanding-dns-filtering",
+    "permanent": true
   }
 ]
