@@ -11,11 +11,11 @@ export const LINKS = {
 
 /** announcement card at the top of the sidebar; bump `id` when the copy changes */
 export const FEATURE_BANNER = {
-  id: 'ai-gateway',
+  id: 'internet-security',
   badge: 'New',
-  title: 'AI Gateway is now available',
-  description: 'Identity-aware access to any AI provider. No API keys to hand out.',
-  href: '/manage/ai/overview',
+  title: 'Internet Security is now available',
+  description: 'DNS and content filtering on every device.',
+  href: '/manage/internet-security/understanding-dns-filtering',
 };
 
 export const FEATURE_BANNER_STORAGE_KEY = 'pangolin:docs-feature-banner';
