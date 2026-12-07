@@ -31,7 +31,7 @@ A Pangolin cluster consists of several coordinated components that work together
 - Each instance can independently handle user authentication and requests
 - All instances share state through the PostgreSQL database and Valkey
 - Each instance embeds a DNS server used for resource resolution and ACME DNS-01 challenges
-- Only one instance in the cluster should be configured as the ACME client. It issues and renews certificates and stores them encrypted in PostgreSQL. Every other instance reads the same certificates from the database
+- Every instance can enable Pangolin's ACME client. Pangolin uses the shared Redis server to elect one instance to issue and renew certificates. The leader stores them encrypted in PostgreSQL, where all instances can read them
 
 **High Availability**: A load balancer sits in front of all Pangolin instances. If any instance goes down, the load balancer automatically routes traffic to healthy nodes, ensuring the UI, API, and DNS remain accessible from the same domain without interruption.
 
