@@ -467,7 +467,7 @@ Newt chart `1.4.0` changed the RBAC default to `rbac.create=false`. Existing ins
 
   <Accordion title="Service annotations">
 
-Newt can create Pangolin resources from annotations on Kubernetes Services. This option is only in the Newt chart (`newtInstances[]`), not the Pangolin CLI chart. See [Kubernetes Service Annotations](/manage/blueprints#kubernetes-service-annotations) for the annotation format.
+The site can create Pangolin resources from annotations on Kubernetes Services. See [Kubernetes Service Annotations](/manage/blueprints#kubernetes-service-annotations) for the annotation format.
 
 Enable it per Newt instance:
 
@@ -527,7 +527,7 @@ subjects:
 If you enable [network policies](#configuration-sections) that restrict egress, also enable the `kubeApi` component for the instance so Newt can reach the Kubernetes API server.
 
 <Note>
-Newt chart `1.6.1` and earlier do not have the `kubernetes` values. Check the [version matrix](#version-context) and use a Newt image and chart release that include Service annotation support.
+Newt chart `1.6.1` and Pangolin CLI chart `0.1.1` and earlier do not have the `kubernetes` values. Check the [version matrix](#version-context) and use a Newt image and chart release that include Service annotation support.
 </Note>
 
 </Accordion>
