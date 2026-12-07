@@ -720,7 +720,7 @@ metadata:
   namespace: apps
   annotations:
     pangolin.public-resources.web.name: Web
-    pangolin.public-resources.web.protocol: http
+    pangolin.public-resources.web.mode: http
     pangolin.public-resources.web.full-domain: web.example.com
     pangolin.public-resources.web.auth.sso-roles.0: Member
     pangolin.public-resources.web.targets.0.method: http
@@ -735,7 +735,7 @@ The name part of an annotation key can be at most 63 characters. For long resour
 
 ```yaml
 annotations:
-  pangolin.net/public-resources.my-long-resource-name.targets.0.healthcheck.hostname: web.apps.svc
+  pangolin.net/public-resources.my-long-resource-name.targets.0.hostname: web.apps.svc
 ```
 
 ### Blueprint Snippet
@@ -753,7 +753,7 @@ metadata:
       public-resources:
         api:
           name: API
-          protocol: http
+          mode: http
           full-domain: api.example.com
           auth:
             sso-enabled: true
@@ -768,16 +768,18 @@ spec:
     - port: 8000
 ```
 
-The snippet accepts the `public-resources` and `private-resources` sections. Use plain YAML lists in the snippet, not dotted indexes.
+The snippet accepts the `public-resources` and `private-resources` sections, and their aliases `proxy-resources` and `client-resources`. Use plain YAML lists in the snippet, not dotted indexes.
 
 ### Service Annotation Behavior
 
 <Card title="Automatic Discovery">
-  If a target does not set `hostname`, it defaults to the in-cluster DNS name of the Service, `<service>.<namespace>.svc`. If it does not set `port`, it defaults to the first port in the Service. Set them explicitly to point at a different port or host.
+  If a target does not set `hostname`, it defaults to the in-cluster DNS name of the Service, `<service>.<namespace>.svc`. If it does not set `port`, it defaults to the first `port` listed in the Service spec (the Service port, not its `targetPort`). Set them explicitly to point at a different port or host.
+
+  The default hostname only resolves inside the cluster. If the site runs outside the cluster with `--kubeconfig`, set `hostname` and `port` to an address the site can reach.
 </Card>
 
 <Card title="Site Assignment">
-  If no `site` is specified, the resource is assigned to the site that is watching the Service.
+  If no `site` is specified on a target (public resource) or on a private resource, it is assigned to the site that is watching the Service.
 </Card>
 
 <Card title="Continuous Apply">
