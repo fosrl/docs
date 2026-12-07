@@ -315,13 +315,15 @@ See the [full configuration reference](/self-host/advanced/config-file) for ever
 </Step>
 
 <Step title="Write privateConfig.yml">
-`privateConfig.yml` enables Redis-backed cluster sync and Pangolin's built-in DNS and ACME client. **Only one node** - Node 1 in this example - should have `acme.enable_acme_client` set to `true`. That node issues and renews certificates via DNS-01 challenges and stores them encrypted in PostgreSQL; every other node reads the same certificates from the database.
+Use the same `privateConfig.yml` on both nodes to enable Redis-backed cluster sync and Pangolin's built-in DNS and ACME client. Set `acme.enable_acme_client` to `true` on both nodes so either can run the certificate jobs.
 
-<Warning>
-Do not enable `acme.enable_acme_client` on more than one node. Multiple nodes issuing certificates simultaneously will conflict with each other.
-</Warning>
+Pangolin uses the shared Redis server to elect one ACME leader. The leader issues and renews certificates via DNS-01 challenges and stores them encrypted in PostgreSQL. Both nodes read certificates from the shared database. If the leader goes offline, the other node can take over.
 
-```yaml tab="Node 1 (ACME client enabled)"
+<Note>
+Leader election requires Pangolin 1.25.0 or newer. Enabling `acme.enable_acme_client` on more than one node is optional - it provides issuer failover. The [`ha-reference`](https://github.com/fosrl/pangolin/tree/main/config/ha-reference) config enables the client on Node 1 only; a node with `cert_mode: "pangolin"` but the client disabled still serves certificates from the database, it just won't take over issuance.
+</Note>
+
+```yaml title="config/privateConfig.yml"
 app:
   region: "region1"
   identity_provider_mode: "org"
@@ -335,25 +337,6 @@ acme:
   cert_mode: "pangolin"
   contact_email: "<CONTACT_EMAIL>"
   enable_acme_client: true
-dns:
-  enabled: true
-  nameserver_name: "ns.example.com"
-  cname_extension: "cname.example.com"
-  site_extension: "site.example.com" # Optional
-```
-
-```yaml tab="Node 2 (ACME client disabled)"
-app:
-  region: "region1"
-  identity_provider_mode: "org"
-redis:
-  host: "<REDIS_INTERNAL_HOST>"
-  port: 6379
-flags:
-  enable_redis: true
-  use_pangolin_dns: true
-acme:
-  cert_mode: "pangolin"
 dns:
   enabled: true
   nameserver_name: "ns.example.com"
