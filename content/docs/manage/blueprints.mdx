@@ -182,7 +182,8 @@ Substitution happens on the machine that reads the file, using that process's en
 | --- | --- |
 | Site with `--blueprint-file` or `--provisioning-blueprint-file` | Yes, every time the file is sent, including after the file changes |
 | CLI `pangolin apply blueprint` | Yes |
-| Dashboard, API, container labels | No. Placeholders are sent unchanged |
+| Kubernetes Service annotations | Yes, in individual annotations and in the `pangolin.net/blueprint` snippet, using the site's environment (not the pod's) |
+| Dashboard, API, Docker container labels | No. Placeholders are sent unchanged |
 
 <Note>
 If a variable is not set, its placeholder is replaced with an empty string, which can produce invalid names or domains. Make sure every referenced variable is set before the site or CLI starts. Placeholders that don't start with `env.` are left as-is.
