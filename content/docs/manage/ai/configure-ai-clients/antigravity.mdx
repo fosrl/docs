@@ -1,0 +1,63 @@
+---
+title: "Antigravity CLI"
+description: "Connect Antigravity CLI to a Pangolin AI Gateway resource"
+---
+
+Antigravity CLI (`agy`) is Google's terminal agent and replaces Gemini CLI. It talks Google's native `generateContent` API, so the resource you point it at needs a [Google Gemini](/manage/ai/providers/google-gemini) provider attached (Vertex AI won't work, since `agy` calls the Gemini Developer API). See [AI Gateway Overview](/manage/ai/overview) if you haven't set that up yet.
+
+
+You'll need the resource's URL (its `<endpoint>`) and its API key (`<key>`). Both are on the resource's Keys page.
+
+<include>../../../../snippets/ai-gateway-key.mdx</include>
+
+## Fastest: Pangolin CLI
+
+[Install the Pangolin CLI](/manage/clients/platforms/cli#install) if you don't have it, then log in:
+
+```bash
+pangolin login
+```
+
+Configure Antigravity CLI against a resource:
+
+```bash
+pangolin configure antigravity
+```
+
+This prompts you to pick an organization and resource if you have more than one, and fetches a key for you if the resource needs one. It then sets `"modelProvider": "gemini"` in `~/.gemini/antigravity-cli/settings.json`, leaving any other settings in that file alone. That switches `agy` from Google sign-in to the Gemini API, which is the only mode that honors a custom endpoint.
+
+Antigravity CLI has no setting for the endpoint or key and doesn't read `.env` files, so those two have to come from your shell environment. The command prints the `export` lines to run; add them to your shell profile (`~/.bashrc`, `~/.zshrc`) if you want them to stick.
+
+To skip the prompts:
+
+```bash
+pangolin configure antigravity --resource <resource-niceid-or-domain>
+```
+
+To undo it:
+
+```bash
+pangolin configure antigravity --reset
+```
+
+This removes `modelProvider` from the settings file, which puts `agy` back on Google sign-in. Unset `GOOGLE_GEMINI_BASE_URL` and `GEMINI_API_KEY` yourself if you exported them.
+
+## Manual setup
+
+Merge this into `~/.gemini/antigravity-cli/settings.json`:
+
+```json
+{
+    "modelProvider": "gemini"
+}
+```
+
+Then export the endpoint and key before running `agy`:
+
+```bash
+export GOOGLE_GEMINI_BASE_URL=<endpoint>
+export GEMINI_API_KEY=<key>
+agy
+```
+
+For a private resource, keep `GEMINI_API_KEY` in place and set it to `none`. With `modelProvider` set, Antigravity CLI won't start without it set to something.

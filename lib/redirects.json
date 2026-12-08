@@ -61,7 +61,12 @@
   },
   {
     "source": "/manage/ai/gemini",
-    "destination": "/manage/ai/configure-ai-clients/gemini",
+    "destination": "/manage/ai/configure-ai-clients/antigravity",
+    "permanent": false
+  },
+  {
+    "source": "/manage/ai/configure-ai-clients/gemini",
+    "destination": "/manage/ai/configure-ai-clients/antigravity",
     "permanent": false
   },
   {
