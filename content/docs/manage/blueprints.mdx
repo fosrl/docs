@@ -182,7 +182,7 @@ Substitution happens on the machine that reads the file, using that process's en
 | --- | --- |
 | Site with `--blueprint-file` or `--provisioning-blueprint-file` | Yes, every time the file is sent, including after the file changes |
 | CLI `pangolin apply blueprint` | Yes |
-| Kubernetes Service annotations | Yes, in individual annotations and in the `pangolin.net/blueprint` snippet, using the site's environment (not the pod's) |
+| Kubernetes Service annotations | Yes, in individual annotations and in the `pangolin.net/blueprint` snippet, using the site's environment (not the environment of the Service's pods). With the Helm charts, set the variables with `extraEnv` or `extraEnvFrom`; see [Service annotations](/manage/sites/kubernetes/configuration#configuration-sections) |
 | Dashboard, API, Docker container labels | No. Placeholders are sent unchanged |
 
 <Note>
