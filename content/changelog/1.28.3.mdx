@@ -1,0 +1,18 @@
+## 1.28.3
+
+<p className="changelog-date">December 9, 2026</p>
+
+### Read the Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.28: DNS Filtering, Directory Sync, and Resources in the Client](https://pangolin.net/news/1-28-release)
+
+### What's Changed [!toc]
+- Add remote node adopt, list, get, and delete endpoints to the integration API
+- Improve the share link UI by resetting the create form and hiding disabled resources
+- Fix blueprint apply retrying when it fails due to a database error
+- Fix invites reporting invite steps as statuses instead of errors
+- Fix pushing client peers to Newt on Olm sync
+- Fix keep target method when a blueprint only sets targets, so it no longer writes `null`
+- Fix log exports and URL params using the picked times
+- Fix gracefully alerting offline sites during rolling updates
+- Fix connection log flushes isolating bad rows so they no longer fail repeatedly
