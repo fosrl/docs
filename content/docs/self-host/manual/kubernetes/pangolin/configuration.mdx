@@ -470,6 +470,7 @@ Important settings:
 | `gerbil.ports.wg2`           | Second WireGuard UDP port. Keep aligned with `pangolin.config.gerbil.clients_start_port`. |
 | `gerbil.ports.internalApi`   | Internal Gerbil API/listener port.                                                        |
 | `gerbil.service.enabled`     | Creates a Service for Gerbil UDP traffic.                                                 |
+| `gerbil.service.loadBalancerClass` | Load balancer class of the Gerbil Service when `gerbil.service.type=LoadBalancer`. Available in Pangolin chart releases after `0.3.0`. |
 | `gerbil.persistence.enabled` | Persists Gerbil key/config data. Recommended for production.                              |
 
 <Info>
@@ -684,6 +685,8 @@ Default behavior:
 | Gerbil     | No                           | Gerbil manages WireGuard and does not need Kubernetes API access.       |
 | Controller | Yes                          | The controller reconciles Traefik CRDs and needs Kubernetes API access. |
 
+In standalone mode, the chart-managed Traefik gets a ServiceAccount token and a ClusterRole for its Kubernetes providers. Turning both providers off removes them. See "Kubernetes providers" in the Standalone Traefik section.
+
 <Note>
 In `deployment.mode=single` with `deployment.type=controller`, Kubernetes ServiceAccount selection is Pod-level. The shared Pod uses the controller ServiceAccount and token.
 </Note>
@@ -816,12 +819,22 @@ traefik:
   service:
     enabled: true
     type: LoadBalancer
+    loadBalancerClass: ""
   config:
     dashboard: false
     httpEntrypoint: web
     httpsEntrypoint: websecure
     certResolver: letsencrypt
     letsencryptEmail: ""
+    acmeDnsProvider: ""
+    dynamicRouters:
+      enabled: true
+      host: pangolin.example.com
+    kubernetesCRDProvider:
+      enabled: true
+    kubernetesIngressProvider:
+      enabled: true
+  extraEnv: {}
   persistence:
     enabled: false
 ```
@@ -832,6 +845,56 @@ Important notes:
 - `traefik.config.letsencryptEmail` is required when standalone Traefik is enabled.
 - If you enable the Traefik dashboard, enable `traefik.persistence.enabled` so ACME state survives restarts.
 - In controller mode, prefer using an existing or bundled Traefik controller instead of standalone Traefik.
+
+| Setting | Description |
+| --- | --- |
+| `traefik.config.dynamicRouters.host` | Hostname of the Pangolin dashboard. Must be the host of `pangolin.config.app.dashboard_url`. |
+| `traefik.config.dynamicRouters.enabled` | Routes the dashboard host to Pangolin. Set to `false` if you route the dashboard yourself. |
+| `traefik.config.acmeDnsProvider` | ACME DNS challenge provider, as a [lego provider code](https://go-acme.github.io/lego/dns/). Empty uses Cloudflare when `traefik.cloudflare` credentials are set, and the HTTP challenge otherwise. |
+| `traefik.extraEnv` | Extra environment variables for the Traefik container, such as the settings of the DNS provider. |
+| `traefik.config.kubernetesCRDProvider.enabled` | Runs Traefik's `kubernetescrd` provider. |
+| `traefik.config.kubernetesIngressProvider.enabled` | Runs Traefik's `kubernetesingress` provider. |
+| `traefik.service.loadBalancerClass` | Load balancer class of the Traefik Service. Only rendered when `traefik.service.type=LoadBalancer`. |
+
+The settings in this table, except `traefik.config.dynamicRouters.host`, are available in Pangolin chart releases after `0.3.0`.
+
+### Dashboard routes
+
+The chart-managed Traefik routes `traefik.config.dynamicRouters.host` to the Pangolin dashboard, API and WebSocket endpoint, with the same routers as the Docker Compose install. They are loaded through Traefik's file provider from a ConfigMap, and the Traefik Pod restarts when they change.
+
+The install notes print a warning when the host does not match the host of `pangolin.config.app.dashboard_url`. If you already route the dashboard host to Pangolin, for example with your own Ingress, set `traefik.config.dynamicRouters.enabled=false` so the two routes do not compete.
+
+### ACME DNS challenge
+
+Without DNS provider settings, Traefik requests certificates with the HTTP challenge on the `web` entrypoint. Configured `traefik.cloudflare` credentials switch it to the Cloudflare DNS challenge. For any other provider, set its lego provider code and pass its settings as environment variables:
+
+```yaml
+traefik:
+  config:
+    acmeDnsProvider: route53
+    acmeDelayBeforeCheck: 30
+  extraEnv:
+    AWS_REGION: us-east-1
+```
+
+<Warning>
+`traefik.extraEnv` values are written into the Deployment as plain text. Where the provider supports it, use workload identity (such as IRSA on EKS or Workload Identity on GKE) instead of putting API keys in your values.
+</Warning>
+
+### Kubernetes providers
+
+Standalone routing only needs the HTTP provider, which polls Pangolin's generated Traefik configuration, and the file provider for the dashboard routes. The `kubernetescrd` and `kubernetesingress` providers are on by default and log failed watches on a cluster without the Traefik CRDs or the Traefik ClusterRole. To turn them off:
+
+```yaml
+traefik:
+  config:
+    kubernetesCRDProvider:
+      enabled: false
+    kubernetesIngressProvider:
+      enabled: false
+```
+
+With both off, the chart renders no Traefik ClusterRole and mounts no ServiceAccount token into the Traefik container. With one off, the ClusterRole keeps only the rules of the remaining provider.
 
 </Accordion>
 
