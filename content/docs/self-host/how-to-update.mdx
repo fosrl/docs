@@ -44,6 +44,18 @@ Because migrations can change the database schema, downgrading is sometimes impo
 
 ## Update Process
 
+Run these commands from your Pangolin install directory, the one that contains `docker-compose.yml` and the `config` folder. The installer suggests `/opt/pangolin`:
+
+```bash
+cd /opt/pangolin
+```
+
+If you installed somewhere else, use that path here and in the commands below. If you don't remember where it is, this command shows it while the stack is running:
+
+```bash
+sudo docker compose ls
+```
+
 <Steps>
 <Step title="Stop the stack">
   Stop all running containers:
@@ -67,7 +79,11 @@ sudo docker compose down
 </Step>
 
 <Step title="Update version numbers">
-  Edit your `docker-compose.yml` file and update the image versions:
+  Edit your `docker-compose.yml` file and update the image versions. You can open it with any text editor, such as `nano`:
+
+```bash
+sudo nano /opt/pangolin/docker-compose.yml
+```
 
 ```yaml title="docker-compose.yml"
 services:
@@ -89,6 +105,10 @@ services:
   </Note>
 
   Increase the Badger version number in `config/traefik/traefik_config.yml`:
+
+  ```bash
+  sudo nano /opt/pangolin/config/traefik/traefik_config.yml
+  ```
 
   ```yaml title="traefik_config.yml"
   experimental:
