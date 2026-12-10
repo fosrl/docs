@@ -70,6 +70,7 @@ tls:
         - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
         - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
       curvePreferences:
+        - MLKEM1024 # Sometimes errors sometimes doesn't.. 
         - X25519MLKEM768
         - SecP384r1MLKEM1024
         - SecP256r1MLKEM768
