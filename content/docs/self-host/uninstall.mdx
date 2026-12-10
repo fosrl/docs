@@ -17,10 +17,13 @@ Run these commands from the directory that contains your `docker-compose.yml` (t
 
 <Steps>
 <Step title="Stop and remove containers">
-  Stop the stack and remove its containers and networks:
+  Stop the stack and remove its containers and networks. To also remove the stack's images and free their disk space, use the **Remove the images** command instead. It keeps any image that another container still uses. Choose before you run either one: after a plain `down`, `--rmi all` no longer finds the images, because their containers are gone.
 
-```bash
+```bash tab="Keep the images"
 sudo docker compose down
+```
+```bash tab="Remove the images"
+sudo docker compose down --rmi all
 ```
 
   This leaves your files on disk: `docker-compose.yml` and the data directories are unchanged.
@@ -38,14 +41,6 @@ sudo rm -rf config postgres18 redis8
 ```bash
 cd ..
 sudo rm -rf <pangolin-install-directory>
-```
-</Step>
-
-<Step title="Remove images (optional)">
-  Free disk space by removing the Pangolin-related images if nothing else uses them:
-
-```bash
-sudo docker image rm fosrl/pangolin fosrl/gerbil traefik
 ```
 </Step>
 </Steps>
