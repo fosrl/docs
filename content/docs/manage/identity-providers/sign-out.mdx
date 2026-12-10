@@ -1,0 +1,98 @@
+---
+title: "Sign Out of the Identity Provider"
+description: "End the user's session at the identity provider when they log out of Pangolin"
+---
+
+By default, logging out of Pangolin only ends the Pangolin session. The user stays signed in at the identity provider (IdP), so the next time they click the IdP on the login page they're signed straight back in without entering a password.
+
+Turn on **Sign Out of the Identity Provider** to end the IdP session too. When the user logs out, Pangolin sends their browser to the IdP's sign-out page, the IdP ends its session, and then sends them back to the Pangolin login page. This is called RP-initiated logout in the OpenID Connect specification.
+
+**This feature is for you if:**
+- Users share devices, and logging out of Pangolin should require a full sign-in for the next person
+- You expect "Log Out" to sign the user out of the IdP, not just Pangolin
+
+<Warning>
+Ending the IdP session also signs the user out of every other app that uses that IdP in the same browser. For Microsoft Entra ID, this includes Outlook, Teams and other Microsoft 365 apps.
+</Warning>
+
+## How It Works
+
+1. When the setting is on, Pangolin keeps the ID token the IdP issued at sign-in, encrypted, and links it to the user's session.
+2. When the user selects **Log Out** in the dashboard, Pangolin ends its own session and sends the browser to the IdP's end session URL with:
+   - `client_id`: the OAuth client ID of the identity provider
+   - `id_token_hint`: the stored ID token, which tells the IdP which session to end
+   - `post_logout_redirect_uri`: where the IdP sends the user afterwards
+3. The IdP ends its session. Depending on the IdP, it may ask the user to confirm first.
+4. The IdP sends the browser back to the Pangolin login page.
+
+Only **Log Out** in the user menu signs out of the IdP. Pangolin still logs out locally in other places, such as switching accounts or accepting an invite as a different user, so those flows aren't interrupted.
+
+## Enable Sign Out
+
+The setting is per identity provider and off by default.
+
+<Steps>
+<Step title="Open the identity provider">
+  Go to **Identity Providers** in your organization, or in the Server Admin UI for global identity providers, and open the identity provider.
+</Step>
+
+<Step title="Turn on Sign Out of the Identity Provider">
+  On the **OAuth** tab, find the **Sign Out** section and enable **Sign Out of the Identity Provider**.
+</Step>
+
+<Step title="Set the end session URL">
+  Enter the IdP's end session URL. See [Find the End Session URL](#find-the-end-session-url). For Azure Entra ID, it's filled in for you.
+</Step>
+
+<Step title="Register the post-logout redirect URI">
+  Copy the **Post-Logout Redirect URI** shown under the setting and add it to the OAuth client in your IdP. See [Register the Redirect URI](#register-the-redirect-uri).
+</Step>
+
+<Step title="Save">
+  Save the settings.
+</Step>
+</Steps>
+
+Sign out applies fully to logins made after it's enabled. Users who were already signed in still sign out of the IdP, but without an ID token, so some IdPs ask them to confirm.
+
+If you turn the setting off, Pangolin deletes the ID tokens it stored for that IdP.
+
+## Find the End Session URL
+
+Most IdPs publish their end session URL as `end_session_endpoint` in their OpenID configuration document, at `/.well-known/openid-configuration` under the IdP's issuer URL. Common formats:
+
+| Identity provider | End session URL |
+| --- | --- |
+| Authentik | `https://<authentik-host>/application/o/<application-slug>/end-session/` |
+| Keycloak | `https://<keycloak-host>/realms/<realm>/protocol/openid-connect/logout` |
+| Okta | `https://<okta-domain>/oauth2/default/v1/logout` |
+| Azure Entra ID | Filled in for you: `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/logout` |
+
+Check your IdP's OpenID configuration document if yours isn't listed or uses a custom authorization server.
+
+### Google
+
+Google doesn't support RP-initiated logout, so the setting isn't available for Google identity providers. Logging out of Pangolin ends only the Pangolin session.
+
+## Register the Redirect URI
+
+The IdP only sends users back to a post-logout redirect URI that is registered on the OAuth client. The URI is your Pangolin dashboard URL followed by `/auth/login`, for example `https://pangolin.example.com/auth/login`. The dashboard shows it with a copy button under the setting.
+
+- **Authentik:** add the URI to the provider's **Redirect URIs/Origins**. If your version asks for a type, choose logout.
+- **Keycloak:** add the URI to the client's **Valid post logout redirect URIs**.
+- **Okta:** add the URI to the app integration's **Sign-out redirect URIs**.
+- **Azure Entra ID:** add the URI to the app registration under **Authentication**, next to the existing redirect URI.
+
+If the URI isn't registered, the IdP usually shows its own "You have signed out" page instead of returning to Pangolin. Some IdPs redirect to another registered URI instead.
+
+<Note>
+Users always return to the main dashboard URL, even if they signed in through a [custom login page](/manage/access-control/login-page) on another domain.
+</Note>
+
+## Troubleshooting
+
+**The user isn't sent to the IdP when logging out.** Check that the setting is on for the IdP the user signed in with and that the end session URL is correct.
+
+**The IdP doesn't send the user back to Pangolin.** Register the post-logout redirect URI in the IdP exactly as shown in the dashboard, including the scheme and with no trailing slash.
+
+**The IdP asks the user to confirm signing out.** Some IdPs do this when they don't receive an ID token, for example for users who signed in before the setting was turned on. It stops once those users sign in again. Microsoft Entra ID may also show an account picker when more than one Microsoft account is signed in.

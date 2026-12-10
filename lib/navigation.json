@@ -210,6 +210,7 @@
             "manage/identity-providers/jmespath",
             "manage/identity-providers/identifier-migration",
             "manage/identity-providers/session-revalidation",
+            "manage/identity-providers/sign-out",
             "manage/identity-providers/openid-connect",
             "manage/identity-providers/google",
             "manage/identity-providers/azure"

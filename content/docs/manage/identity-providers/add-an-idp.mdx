@@ -175,6 +175,10 @@ Custom login pages are most useful with organization identity providers: the pag
 
 In [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition), enable [continuous session revalidation](/manage/identity-providers/session-revalidation) on an identity provider to have Pangolin periodically check sessions with the provider and end them when the provider revokes the user's access.
 
+## Sign Out
+
+Turn on [Sign Out of the Identity Provider](/manage/identity-providers/sign-out) to also end the user's session at the identity provider when they log out of Pangolin.
+
 ## Troubleshooting
 
 The fastest way to debug sign-in problems is a [test link](/manage/identity-providers/testing#test-links): it shows the claims Pangolin received, the identifier it read, and how every organization's mappings evaluated.
