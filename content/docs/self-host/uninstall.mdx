@@ -24,6 +24,12 @@ sudo docker compose down
 ```
 
   This leaves your files on disk: `docker-compose.yml` and the data directories are unchanged.
+
+  To also remove the stack's images and free their disk space, run this instead. It keeps any image another container still uses. Use it in place of the command above, not after it: once the containers are gone, `--rmi all` no longer finds their images.
+
+```bash
+sudo docker compose down --rmi all
+```
 </Step>
 
 <Step title="Delete the data directories">
@@ -38,14 +44,6 @@ sudo rm -rf config postgres18 redis8 gerbil
 ```bash
 cd ..
 sudo rm -rf <pangolin-install-directory>
-```
-</Step>
-
-<Step title="Remove images (optional)">
-  Free disk space by removing the Pangolin-related images if nothing else uses them:
-
-```bash
-sudo docker image rm fosrl/pangolin fosrl/gerbil traefik
 ```
 </Step>
 </Steps>
