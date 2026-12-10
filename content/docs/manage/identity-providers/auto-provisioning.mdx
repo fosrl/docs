@@ -22,10 +22,10 @@ With **Just in Time (Auto Provisioning)** on, a user who signs in for the first 
 
 The mappings run again on **every** sign-in, not only the first:
 
-- If the user now matches with different roles, their roles are updated.
+- If the user now matches with different roles, their roles are updated. Roles an admin added are kept if the user is set to [Identity provider + manual additions](/manage/identity-providers/role-management).
 - If the user matches an organization they're not in, they're added.
 - If the user no longer matches an organization, they're removed from it.
-- Memberships that aren't [auto managed](/manage/identity-providers/manual-provisioning#the-auto-managed-setting), such as those an admin added manually, are never changed. In a test link result these show as "Kept, added manually".
+- Memberships whose [role management](/manage/identity-providers/role-management) is **Manual**, such as those an admin added manually, are never changed. In a test link result these show as "Kept, added manually".
 
 If the mappings don't place the user in any organization, and they have no other membership (such as one an admin added), sign-in is denied with a "No policies matched" error.
 

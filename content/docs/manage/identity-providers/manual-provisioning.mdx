@@ -14,6 +14,8 @@ With manual provisioning, an admin adds each user to the organization and picks 
 - you want to choose each person's roles yourself, or
 - you want to give one person different access from what your mappings would give them.
 
+To give a user extra roles while your identity provider keeps managing them, use [role management](/manage/identity-providers/role-management) instead.
+
 Manual provisioning is on by default for every identity provider, and works with every provider type and every edition.
 
 ## Add a User
@@ -114,7 +116,7 @@ If you enter the wrong identifier, the user's sign-in fails with "No policies ma
 
 ## How Manual Users Are Managed
 
-Users you add manually are yours to manage, because their membership isn't [auto managed](#the-auto-managed-setting):
+Users you add manually are yours to manage, because their [role management](/manage/identity-providers/role-management) is set to **Manual**:
 
 - **Auto provisioning and directory sync never change them.** Their roles and membership stay as you set them, even if the mappings would give them different roles, or none. In a [test link](/manage/identity-providers/testing#test-links) result, their membership shows as "Kept, added manually".
 - **They aren't removed automatically.** If someone leaves, or is removed from a group in your identity provider, they stay in the organization until an admin removes them. They can't sign in with a deleted or disabled account, but turn on [session revalidation](/manage/identity-providers/session-revalidation) to also end the sessions they already have.
@@ -123,29 +125,19 @@ Users you add manually are yours to manage, because their membership isn't [auto
 To change a manual user's roles, or remove them, use the organization's **Users** page.
 
 <Tip>
-  You can combine methods: for example, let auto provisioning or directory sync handle most people through group mappings, and add a few exceptions manually. Manually added memberships always win.
+  You can combine methods: for example, let auto provisioning or directory sync handle most people through group mappings, and add a few exceptions manually. Manually added memberships always win. To add a role to someone the identity provider manages without taking them out of sync, use [Identity provider + manual additions](/manage/identity-providers/role-management#the-three-options).
 </Tip>
 
-## The Auto Managed Setting
+## Changing Who Manages a User
 
-Whether auto provisioning and directory sync can change a user is controlled by the **Auto Managed** setting on their membership. To see or change it, open the user on the organization's **Users** page and go to the **General** tab. It's only shown for users from an identity provider.
+Whether sign-in and sync can change a user is set by their **Role Management** setting, on the user's **General** tab. See [Role Management](/manage/identity-providers/role-management) for the options, how sign-in and sync treat each one, and when to use which.
 
-| | Auto Managed on | Auto Managed off |
-|---|---|---|
-| Set by default for | Users created by [auto provisioning](/manage/identity-providers/auto-provisioning) or [directory sync](/manage/identity-providers/directory-sync) | Users added by an admin |
-| Roles | Replaced with the mapped roles at each sign-in and each sync | Kept as you set them |
-| Removed from the organization | When the mappings no longer place them in it at sign-in, or, with **Sync User Deletions** on, when sync finds they're gone from the directory or get no roles | Never automatically |
-| Sign-in when no mapping matches | Denied, unless they belong to another organization | Allowed: the membership lets them in |
-| [Test link](/manage/identity-providers/testing#test-links) result | Shows the changes the sign-in would make | "Kept, added manually" |
+**To make an exception for one person** who came in through auto provisioning or sync, switch them to **Manual** and set their roles yourself. If they only need an extra role, use **Identity provider + manual additions** instead, so they're still removed when they leave.
 
-The organization owner is never removed or changed by directory sync, whatever the setting.
-
-**Use it to:**
-- **Make an exception for one person.** Turn **Auto Managed** off for a user who came in through auto provisioning or sync, then set their roles yourself. The mappings stop changing them.
-- **Hand a user over to your mappings.** Turn **Auto Managed** on for a user you added manually. From their next sign-in or sync, their roles follow the mappings, and they can be removed automatically.
+**To hand a user over to your mappings**, switch a user you added manually to **Identity provider**. From their next sign-in or sync, their roles follow the mappings, and they can be removed automatically.
 
 <Warning>
-  Turning **Auto Managed** on lets the mappings remove the user. If the mappings don't place them in this organization, their next sign-in or sync removes them from it.
+  Switching a user to either identity provider option lets the mappings remove them. If the mappings don't place them in this organization, their next sign-in or sync removes them from it.
 </Warning>
 
 ## Turn Off Manual Provisioning

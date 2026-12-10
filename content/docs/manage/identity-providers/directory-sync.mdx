@@ -74,10 +74,10 @@ If a run is still going when the next one is due, the next one is skipped.
 | Situation | What happens |
 |---|---|
 | User in the directory, not in Pangolin, mappings return roles | The user is created and added to the organization |
-| User already in the organization with an auto managed membership, such as one added by sync or just-in-time provisioning | Their roles are updated to match the mappings |
+| User already in the organization and managed by the identity provider, such as one added by sync or just-in-time provisioning | Their roles are updated to match the mappings. Roles an admin added are kept if the user is set to [Identity provider + manual additions](/manage/identity-providers/role-management) |
 | User already in Pangolin | Their name and email are updated from the directory |
 | User doesn't match the mappings, or gets no roles | Not added. If they were added by sync or sign-in, they're removed when Sync User Deletions is on |
-| User whose membership isn't [auto managed](/manage/identity-providers/manual-provisioning#the-auto-managed-setting), such as one added manually by an admin, or the organization owner | Never changed or removed |
+| User whose [role management](/manage/identity-providers/role-management) is **Manual**, such as one added manually by an admin, or the organization owner | Never changed or removed |
 
 Sync and just-in-time provisioning share the memberships they create. A user added by sync can sign in with no extra setup, and a user created at sign-in is kept up to date by sync.
 

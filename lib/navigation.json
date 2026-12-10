@@ -203,6 +203,7 @@
           "pages": [
             "manage/identity-providers/add-an-idp",
             "manage/identity-providers/manual-provisioning",
+            "manage/identity-providers/role-management",
             "manage/identity-providers/auto-provisioning",
             "manage/identity-providers/directory-sync",
             "manage/identity-providers/testing",
