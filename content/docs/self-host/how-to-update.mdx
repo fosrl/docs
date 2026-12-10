@@ -56,6 +56,8 @@ If you installed somewhere else, use that path here and in the commands below. I
 sudo docker compose ls
 ```
 
+The commands use `sudo`. If you are logged in as root, leave it out.
+
 <Steps>
 <Step title="Stop the stack">
   Stop all running containers:
@@ -66,10 +68,14 @@ sudo docker compose down
 </Step>
 
 <Step title="Back up your data">
-  Copy your install directory while the stack is stopped, so the database files are consistent:
+  Copy the install directory you are in while the stack is stopped, so the database files are consistent. The check makes sure you are in the install directory before copying anything:
 
 ```bash
-sudo cp -a /opt/pangolin /opt/pangolin-backup-$(date +%F)
+if [ -f docker-compose.yml ]; then
+  sudo cp -a "$PWD" "$PWD-backup-$(date +%Y%m%d-%H%M%S)"
+else
+  echo "Run this from your install directory, the one with docker-compose.yml"
+fi
 ```
 
   Besides `config`, the copy includes `docker-compose.yml` with the image versions to go back to and, depending on your setup, the PostgreSQL data (`postgres18`), the Redis data (`redis8`) and Gerbil's WireGuard key (`gerbil`). `cp -a` keeps the files' owners and permissions.
