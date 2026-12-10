@@ -35,7 +35,7 @@ Because migrations can change the database schema, downgrading is sometimes impo
 ## Before You Update
 
 <Warning>
-**Always backup your data before updating.** Copy your `config` directory to a safe location so you can roll back if needed.
+**Always back up your data before updating**, so you can roll back if needed. Copy your whole install directory, not just `config`, while the stack is stopped: the second step below shows how.
 </Warning>
 
 <Tip>
@@ -63,6 +63,20 @@ sudo docker compose ls
 ```bash
 sudo docker compose down
 ```
+</Step>
+
+<Step title="Back up your data">
+  Copy the install directory you are in while the stack is stopped, so the database files are consistent. The check makes sure you are in the install directory before copying anything:
+
+```bash
+if [ -f docker-compose.yml ]; then
+  sudo cp -a "$PWD" "$PWD-backup-$(date +%Y%m%d-%H%M%S)"
+else
+  echo "Run this from your install directory, the one with docker-compose.yml"
+fi
+```
+
+  Besides `config`, the copy includes `docker-compose.yml` with the image versions to go back to and, if you use them, the PostgreSQL data (`postgres18`) and the Redis data (`redis8`). `cp -a` keeps the files' owners and permissions.
 </Step>
 
 <Step title="Check latest versions">
