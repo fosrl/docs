@@ -513,11 +513,11 @@ This section contains the complete reference for all configuration options in `c
     </ResponseField>
 
     <ResponseField name="monitor_interval" type="integer">
-      Interval in milliseconds for monitoring configuration changes.
+      Interval in milliseconds for monitoring configuration changes. Changes made through Pangolin are applied right away, so this only bounds how long other changes take to show up.
 
-      **Example**: `5000`
+      **Example**: `10000`
 
-      **Default**: `5000`
+      **Default**: `10000`
     </ResponseField>
 
     <ResponseField name="dynamic_cert_config_path" type="string">
