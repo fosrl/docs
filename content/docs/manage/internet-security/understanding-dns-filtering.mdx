@@ -5,6 +5,16 @@ description: "How Pangolin protects devices on the open internet, and the featur
 
 Most of Pangolin is about getting people and machines to the things they're allowed to reach: public resources behind authentication, private resources over the tunnel. Internet security covers the rest of a device's traffic, the lookups and connections it makes to the wider internet while the Pangolin client is running.
 
+<iframe
+    className="w-full aspect-video rounded-xl"
+    src="https://www.youtube.com/embed/Isc_OqCeIPc?si=yyHhkRTKC-EhmKKw"
+    title="YouTube video player"
+    frameborder="0"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen
+></iframe>
+
 ## Our Approach
 
 **Enforce on the device.** The Pangolin client already runs a DNS resolver on every connected device so that [aliases and private hostnames](/manage/clients/dns) resolve. That same resolver is where filtering happens. A blocked domain is refused on the laptop or phone itself, before any connection is attempted, whether the device is at the office, at home, or on hotel Wi-Fi. There is no appliance to install and no traffic hairpinned through a central filter.
@@ -14,29 +24,67 @@ Most of Pangolin is about getting people and machines to the things they're allo
 ## Features
 
 <CardGroup cols={2}>
-<Card title="Ad and Malware Blocking" icon="shield" href="/manage/internet-security/ad-and-malware-blocking">
-  Block advertising, tracking and known malware domains on every device. Free in every edition.
-</Card>
-<Card title="Category Filtering" icon="list-check" href="/manage/internet-security/dns-filtering/enable-on-roles">
-  Turn on built-in categories per role: gambling, adult content, social media and misinformation sites.
-</Card>
-<Card title="Block and Allow Lists" icon="table-list" href="/manage/internet-security/dns-filtering/dns-lists">
-  Write your own lists or subscribe to published ones by URL. Allow lists override everything else.
-</Card>
-<Card title="Community Block Lists" icon="users" href="/manage/internet-security/dns-filtering/community-blocklists">
-  Published ad, malware, telemetry and content lists from the Pi-hole and AdGuard community, ready to add by URL.
-</Card>
-<Card title="Placeholder Page" icon="globe" href="/manage/internet-security/dns-filtering/placeholder-page">
-  Show users a page explaining that a site is blocked and who to contact, instead of a browser error.
-</Card>
-<Card title="DNS Query Logs and Analytics" icon="chart-bar" href="/manage/analytics/dns">
-  See what devices look up, what was blocked, and which lists did the blocking.
-</Card>
-<Card title="How DNS Filtering Works" icon="book" href="/manage/internet-security/dns-filtering/how-it-works">
-  The order of checks on the device, requirements, and what filtering can and can't stop.
-</Card>
+    <Card
+        title="Ad and Malware Blocking"
+        icon="shield"
+        href="/manage/internet-security/ad-and-malware-blocking"
+    >
+        Block advertising, tracking and known malware domains on every device.
+        Free in every edition.
+    </Card>
+    <Card
+        title="Category Filtering"
+        icon="list-check"
+        href="/manage/internet-security/dns-filtering/enable-on-roles"
+    >
+        Turn on built-in categories per role: gambling, adult content, social
+        media and misinformation sites.
+    </Card>
+    <Card
+        title="Block and Allow Lists"
+        icon="table-list"
+        href="/manage/internet-security/dns-filtering/dns-lists"
+    >
+        Write your own lists or subscribe to published ones by URL. Allow lists
+        override everything else.
+    </Card>
+    <Card
+        title="Community Block Lists"
+        icon="users"
+        href="/manage/internet-security/dns-filtering/community-blocklists"
+    >
+        Published ad, malware, telemetry and content lists from the Pi-hole and
+        AdGuard community, ready to add by URL.
+    </Card>
+    <Card
+        title="Placeholder Page"
+        icon="globe"
+        href="/manage/internet-security/dns-filtering/placeholder-page"
+    >
+        Show users a page explaining that a site is blocked and who to contact,
+        instead of a browser error.
+    </Card>
+    <Card
+        title="DNS Query Logs and Analytics"
+        icon="chart-bar"
+        href="/manage/analytics/dns"
+    >
+        See what devices look up, what was blocked, and which lists did the
+        blocking.
+    </Card>
+    <Card
+        title="How DNS Filtering Works"
+        icon="book"
+        href="/manage/internet-security/dns-filtering/how-it-works"
+    >
+        The order of checks on the device, requirements, and what filtering can
+        and can't stop.
+    </Card>
 </CardGroup>
 
 <Frame caption="DNS filtering in the Pangolin dashboard.">
-  <img src="/images/internet-security/overview.png" alt="DNS Lists page in the Pangolin dashboard" />
+    <img
+        src="/images/internet-security/overview.png"
+        alt="DNS Lists page in the Pangolin dashboard"
+    />
 </Frame>
