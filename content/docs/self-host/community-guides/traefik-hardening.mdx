@@ -74,10 +74,9 @@ tls:
         - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
         - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
       curvePreferences:
-        #- MLKEM1024 # Traefik recommends it but will break connections with it on as go/tls disagrees with traefik (might be fixed in a more later update) (Fine for 3.8.4+ 
+        - MLKEM1024 # Traefik recommends it but will break your config if you're not on v3.8.4+
         - X25519MLKEM768
         - SecP384r1MLKEM1024
-        - SecP256r1MLKEM768
 ```
 
 `/rules/middlewares.yml`
