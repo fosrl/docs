@@ -5,10 +5,10 @@ description: "Remove a self-hosted Pangolin Docker Compose installation and its 
 
 This guide covers uninstalling a Pangolin instance installed with Docker Compose, either through the [installer script](/self-host/quick-install) or a [manual Docker Compose setup](/self-host/manual/docker-compose).
 
-All Pangolin data (database, certificates, Traefik config, and app settings) lives in the `config` directory next to your `docker-compose.yml`. Removing the containers alone leaves that data on disk.
+Pangolin keeps its data next to your `docker-compose.yml`. The `config` directory holds the app settings, certificates, Traefik config and the SQLite database. With PostgreSQL or Redis, installs made with the installer keep their data in the `postgres18` and `redis8` directories next to it. Removing the containers alone leaves all of this on disk.
 
 <Warning>
-Uninstalling deletes your Pangolin data. Back up the `config` directory first if you might need it later.
+Uninstalling deletes your Pangolin data. Back up the whole install directory first if you might need it later.
 </Warning>
 
 ## Uninstall Process
@@ -23,14 +23,14 @@ Run these commands from the directory that contains your `docker-compose.yml` (t
 sudo docker compose down
 ```
 
-  This leaves your files on disk. Your `config` directory and `docker-compose.yml` are unchanged.
+  This leaves your files on disk: `docker-compose.yml` and the data directories are unchanged.
 </Step>
 
-<Step title="Delete the config directory">
-  Remove the `config` directory to delete the database, certificates, and configuration:
+<Step title="Delete the data directories">
+  Remove the `config` directory, and the `postgres18` and `redis8` directories if you have them, to delete the database, certificates and configuration:
 
 ```bash
-sudo rm -rf config
+sudo rm -rf config postgres18 redis8
 ```
 
   To remove the entire installation directory (including `docker-compose.yml` and any installer files), delete the parent folder instead:
