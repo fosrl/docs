@@ -790,7 +790,9 @@ pangolin.net/public-resources.main.targets.path: /billing
 
 The site numbers each resource's targets across all of its Services, oldest Service first, so a deployment that runs only some of the Services still sends a complete target list. Each target's `hostname` and `port` default to its own Service.
 
-Pangolin matches targets to the existing ones by position. A new Service adds its targets at the end, but removing a Service moves the targets of newer Services up one place, and those targets are updated in place. Targets from Docker containers on the same site are not renumbered, so do not add Docker and Kubernetes targets to the same resource.
+Each target gets a default [`name`](#configuration-reference): `<namespace>/<service>` for a Service's first target, and `<namespace>/<service>/<index>` for any others it adds to the resource. Set `targets.name` to choose your own. Pangolin matches named targets by name, so adding or removing a Service leaves the targets of the other Services untouched. With a Pangolin version that does not support target names, targets are matched by position instead, and removing a Service updates the targets of newer Services in place.
+
+Targets from Docker containers on the same site are not renumbered, so do not add Docker and Kubernetes targets to the same resource.
 
 ### Service Annotation Behavior
 
@@ -1544,6 +1546,13 @@ public-resources:
         Container label: `pangolin.public-resources.web-app.targets[0].hostname=app`
 
         <Expandable title="Target object">
+          <ResponseField name="name" type="string">
+            Stable identifier for the target, unique within the resource. When a blueprint is applied again, a named target updates the existing target with the same name on the same site, so two sites can each add a target with the same name to a shared resource. Targets without a name are matched to existing ones by their position in the list, so adding or removing a target can update the targets after it in place. Name targets when targets come and go independently, for example from different containers or Kubernetes Services. Naming existing targets updates them in place. Renaming a target deletes it and creates a new one.
+
+            YAML: `name: api`  
+            Container label: `pangolin.public-resources.web-app.targets[0].name=api`
+          </ResponseField>
+
           <ResponseField name="site" type="string">
             Site that hosts the target. Optional when deploying from a site. If omitted, the target is assigned to the site that applied the blueprint.
 
@@ -2156,6 +2165,10 @@ Set `auth-daemon.port` whenever `auth-daemon.mode: remote` is used.
 ### "destination is required unless mode is 'ssh' with auth-daemon mode 'native', 'inference', or 'gateway'"
 
 Private resources need a `destination` except for SSH resources using native auth-daemon mode, `inference` resources, and `exit-node` (`gateway`) resources.
+
+### "Target names must be unique within a resource"
+
+Two targets of the same resource have the same `name`. Give each target its own name, or leave `name` out.
 
 ### "Resource must either be targets-only or have both 'name' and 'protocol' fields"
 
