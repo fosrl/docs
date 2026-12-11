@@ -771,6 +771,27 @@ spec:
 
 The snippet accepts the `public-resources` and `private-resources` sections, and their aliases `proxy-resources` and `client-resources`. Use plain YAML lists in the snippet, not dotted indexes.
 
+### Targets Across Services
+
+Target indexes are local to each Service, and a target property without an index, such as `targets.path`, means the Service's first target. Several Services can add targets to the same resource without coordinating indexes, which suits one domain with a path-based route per Service:
+
+```yaml
+# Service "api" defines the resource and its own target
+pangolin.net/public-resources.main.name: Main
+pangolin.net/public-resources.main.mode: http
+pangolin.net/public-resources.main.full-domain: app.example.com
+pangolin.net/public-resources.main.targets.method: http
+pangolin.net/public-resources.main.targets.path: /api
+
+# Service "billing" only adds a target
+pangolin.net/public-resources.main.targets.method: http
+pangolin.net/public-resources.main.targets.path: /billing
+```
+
+The site numbers each resource's targets across all of its Services, oldest Service first, so a deployment that runs only some of the Services still sends a complete target list. Each target's `hostname` and `port` default to its own Service.
+
+Pangolin matches targets to the existing ones by position. A new Service adds its targets at the end, but removing a Service moves the targets of newer Services up one place, and those targets are updated in place. Targets from Docker containers on the same site are not renumbered, so do not add Docker and Kubernetes targets to the same resource.
+
 ### Service Annotation Behavior
 
 <Card title="Automatic Discovery">
