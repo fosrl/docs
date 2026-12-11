@@ -210,3 +210,33 @@ When deploying services in Docker alongside Pangolin:
   - Consider using VPN or secure tunnels
 </Accordion>
 </AccordionGroup>
+
+## FAQ
+
+<AccordionGroup>
+<Accordion title="Can I use my own reverse proxy instead of Traefik?">
+  Not easily, and we don't recommend it. Pangolin is built to be the reverse proxy and expects Traefik to run alongside it. Pangolin sends its routing configuration to Traefik and uses it to serve resources, issue certificates, and enforce authentication on every request.
+
+  It is possible to run Pangolin without Traefik, but that setup is not documented or supported. You would need to rebuild these features yourself in another proxy, and many Pangolin features would not work.
+</Accordion>
+
+<Accordion title="Can I swap Traefik for Caddy, Nginx, or another reverse proxy?">
+  No. You can't drop in Caddy, Nginx, Nginx Proxy Manager, HAProxy, or another proxy as a replacement for Traefik. Pangolin requires Traefik for resources, SSL certificates, authentication, and other features. Keep the Traefik container from the install and manage your resources in the Pangolin dashboard.
+</Accordion>
+
+<Accordion title="I already run a reverse proxy on my server. Can Pangolin use it?">
+  Pangolin won't use your existing proxy in place of Traefik. Pangolin works best on its own server, where Traefik can use ports 80 and 443.
+
+  If you want to keep your existing proxy, the simplest option is to move the services behind it into Pangolin as resources and let Pangolin handle the routing. Otherwise, run Pangolin on a separate server or put your existing proxy in front of Pangolin, as described below.
+</Accordion>
+
+<Accordion title="Can I put a reverse proxy in front of Pangolin?">
+  Yes, but Pangolin still requires Traefik to run alongside it. The proxy in front only forwards traffic. It does not replace Traefik. Forward the Pangolin dashboard domain and all resource domains to Traefik, which still routes the traffic to resources and enforces authentication.
+
+  This setup is not documented beyond [Cloudflare Proxy](/self-host/advanced/cloudflare-proxy), so you will need to configure the front proxy yourself. Keep these points in mind:
+
+  - Site tunnels and clients use UDP ports 51820 and 21820, which go directly to the Pangolin server. An HTTP reverse proxy can't forward them.
+  - Pass the real client IP to Traefik, or IP-based rules and logs will show the proxy's address.
+  - Check how SSL certificates will be issued, since Traefik can't complete HTTP challenges if the front proxy terminates TLS. [Wildcard certificates](/self-host/advanced/wild-card-domains) with a DNS challenge avoid this.
+</Accordion>
+</AccordionGroup>
