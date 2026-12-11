@@ -7,6 +7,8 @@ The steps I would take to secure Traefik and such post install.
 
 Treat this as a template—adapt entrypoint names, paths, resolvers, and middleware references to your stack. Don't copy-paste the blocks wholesale without checking they match your setup.
 
+(Some of the doc has been updated to reflect early PQ)
+
 A few I would recommend but this assumes you won't ever be doing http traffic.. (externally)
 
 ```yaml
@@ -30,7 +32,7 @@ By default it's using a file path which makes adding more file like stuff annoyi
 
 ```yaml
   traefik:
-    image: traefik:v3.7
+    image: traefik:v3
     container_name: traefik
     network_mode: service:gerbil
     restart: always
@@ -38,6 +40,8 @@ By default it's using a file path which makes adding more file like stuff annoyi
       - cf_dns_api_token
     security_opt:
       - no-new-privileges:true
+    environment:
+      - DOMAIN1=${DOMAIN1} # or plaintext the domain where ${} So it would be DOMAIN1=domain.com
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./rules:/rules:ro # This
@@ -55,7 +59,7 @@ Anyways, `/rules/tls.yml`
 tls:
   options:
     default:
-      minVersion: VersionTLS12
+      minVersion: VersionTLS12 # Set to the below if you want to be pure PQ
       maxVersion: VersionTLS13
       sniStrict: true # Clients without SNI or wrong hostname will fail; expected for strict TLS.
 #      clientAuth:
@@ -70,7 +74,7 @@ tls:
         - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
         - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
       curvePreferences:
-        #- MLKEM1024 # Traefik recommends it but will break connections with it on as go/tls disagrees with traefik (might be fixed in a more later update) 
+        #- MLKEM1024 # Traefik recommends it but will break connections with it on as go/tls disagrees with traefik (might be fixed in a more later update) (Fine for 3.8.4+ 
         - X25519MLKEM768
         - SecP384r1MLKEM1024
         - SecP256r1MLKEM768
@@ -160,9 +164,9 @@ certificatesResolvers:
   dns:
     acme:
       storage: acme.json # Use a persistent volume path; file must be writable by Traefik and chmod'd to 600.
-      keyType: 'EC384' # This asks LE for ECC certs over RSA, For reference a ECC384 is like asking for a RSA 7680-bit over like the normal RSA4096 or 2048's.
+      keyType: 'EC384' # This asks LE for ECC certs over RSA, For reference a ECC384 is like asking for a RSA 7680-bit over like the normal RSA4096 or 2048's. LE doesn't accept PQ certs yet this will likely be end of year or feburary 2027.
       dnsChallenge:
-        provider: cloudflare # Change if you use another DNS host; provider must match your env/secrets setup.
+        provider: cloudflare # Change if you use another DNS host; provider must match your env/secrets setup. (https://go-acme.github.io/lego/dns/)
         resolvers:
           - "1.1.1.1:53"
           - "1.0.0.1:53"
@@ -213,3 +217,4 @@ tcp:
 ```
 
 What's not shown is like DANE-443 (TLSA), RoFS which I will write later along with the apparmor/seccomp profiles.
+You can do ROFS already just be mindfull of your volumes, like traefik's acme.json should be :rw but other stuff is fine to be :ro (Add a line read_only: true)
