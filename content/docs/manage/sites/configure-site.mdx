@@ -180,6 +180,16 @@ Almost every setting below can also be set via an environment variable (**Env va
   **Config file key**: `kubernetesNamespace`
 </ResponseField>
 
+<ResponseField name="kubernetes-own-namespace" type="boolean">
+  Only watch Services in the namespace the site runs in, without naming it. Inside the cluster the site reads its namespace from the `POD_NAMESPACE` environment variable, or else from its service account. With `--kubeconfig` it uses the namespace of the current context. Ignored when `kubernetes-namespace` is set. Requires a Newt release after 1.22.0.
+
+  **Default**: `false`
+
+  **Env var**: `KUBERNETES_OWN_NAMESPACE`
+
+  **Config file key**: `kubernetesOwnNamespace`
+</ResponseField>
+
 <ResponseField name="kubeconfig" type="string">
   Path to a kubeconfig file, for running the site outside the cluster. When empty, the site uses the in-cluster configuration and then falls back to the `KUBECONFIG` environment variable and `~/.kube/config`.
 
@@ -586,6 +596,7 @@ If `--config-file`/`CONFIG_FILE` isn't set, the site reads and writes the config
 
   "kubernetes": false,
   "kubernetesNamespace": "",
+  "kubernetesOwnNamespace": false,
   "kubeconfig": "",
 
   "healthFile": "/tmp/healthy",
@@ -675,7 +686,7 @@ If the site container is run with a network mode of `host`, this feature will no
 
 The site can watch Kubernetes Services and create Pangolin resources from their annotations. This works like Docker container labels, but the definition lives on the Service next to the rest of your manifests, which suits GitOps workflows. The annotation format is described in [Kubernetes Service Annotations](/manage/blueprints#kubernetes-service-annotations).
 
-Enable it with the `--kubernetes` CLI argument or the `KUBERNETES_ENABLED` environment variable. By default the site watches Services in every namespace. Use `--kubernetes-namespace` or `KUBERNETES_NAMESPACE` to limit it to one namespace.
+Enable it with the `--kubernetes` CLI argument or the `KUBERNETES_ENABLED` environment variable. By default the site watches Services in every namespace. Use `--kubernetes-namespace` or `KUBERNETES_NAMESPACE` to limit it to one namespace, or `--kubernetes-own-namespace` or `KUBERNETES_OWN_NAMESPACE=true` to limit it to the namespace the site runs in. If the site can't determine its own namespace, it logs an error and does not watch Services.
 
 When the site runs inside the cluster it uses its pod service account. To run it somewhere else, point `--kubeconfig` at a kubeconfig file. Targets default to the Service's in-cluster DNS name, which a site outside the cluster cannot resolve, so in that case set `hostname` and `port` on each target.
 
@@ -711,7 +722,9 @@ subjects:
     namespace: pangolin
 ```
 
-If you set `--kubernetes-namespace`, a namespaced `Role` and `RoleBinding` in that namespace is enough.
+If you set `--kubernetes-namespace` or `--kubernetes-own-namespace`, a namespaced `Role` and `RoleBinding` in the watched namespace is enough.
+
+Annotations can reference the site's environment variables with `{{env.VARIABLE_NAME}}`. See [Environment Variable Templating](/manage/blueprints#environment-variable-templating).
 
 Only Services that have at least one `pangolin.` annotation are sent to Pangolin. The site sends an updated list when a Service with Pangolin annotations is created, changed or deleted.
 

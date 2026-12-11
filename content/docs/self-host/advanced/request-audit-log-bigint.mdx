@@ -1,0 +1,84 @@
+---
+title: "Converting the Request Audit Log ID to Bigint"
+description: "Convert requestAuditLog.id from integer to bigint by hand when the 1.28.0 upgrade skips it"
+---
+
+In 1.28.0 the `id` column of the `requestAuditLog` table changes from `integer` to `bigint`. An `integer` column tops out at 2,147,483,647, and very busy installs can reach that.
+
+This only applies to Postgres. SQLite installs don't need to do anything.
+
+The upgrade converts the column for you if the table is under 1 GB. It leaves the column alone if the table is bigger, or if the conversion fails (usually because of disk space or a lock). In those cases one of these warnings appears in the Pangolin logs at startup:
+
+```
+requestAuditLog is <N> MB, so its id column was left as integer. ...
+Unable to convert requestAuditLog.id to bigint; leaving it as integer. ...
+```
+
+Pangolin keeps working with an `integer` column, so you don't have to do this right away. To see how close you are to the limit:
+
+```sql
+SELECT max("id") AS current_max, 2147483647 - max("id") AS remaining
+FROM "requestAuditLog";
+```
+
+## Running the Conversion by Hand
+
+<Warning>
+The conversion rewrites the whole table. It locks the table while it runs, needs free disk space of about twice the table's size, and can take several minutes on a large table. Do it during a maintenance window.
+</Warning>
+
+<Steps>
+<Step title="Stop Pangolin">
+  Stop Pangolin so nothing writes to the table:
+
+  ```bash
+  docker stop pangolin
+  ```
+
+  Lowering the audit log retention or deleting old rows first makes the rewrite faster, but you don't have to.
+</Step>
+
+<Step title="Open a database shell">
+  Change the container, user and database names to match your setup. With the [example Compose file](/self-host/advanced/postgresql) they are all `postgres`:
+
+  ```bash
+  docker exec -it postgres psql -U postgres -d postgres
+  ```
+</Step>
+
+<Step title="Find the sequence name">
+  ```sql
+  SELECT pg_get_serial_sequence('"requestAuditLog"', 'id');
+  ```
+
+  It's usually `public."requestAuditLog_id_seq"`.
+</Step>
+
+<Step title="Convert the column and sequence">
+  Run both changes in one transaction, using the sequence name from the previous step:
+
+  ```sql
+  BEGIN;
+  ALTER TABLE "requestAuditLog" ALTER COLUMN "id" SET DATA TYPE bigint;
+  ALTER SEQUENCE public."requestAuditLog_id_seq" AS bigint;
+  COMMIT;
+  ```
+</Step>
+
+<Step title="Check the result">
+  This should return `bigint`:
+
+  ```sql
+  SELECT data_type FROM information_schema.columns
+  WHERE table_name = 'requestAuditLog' AND column_name = 'id';
+  ```
+</Step>
+
+<Step title="Start Pangolin">
+  ```bash
+  docker start pangolin
+  ```
+</Step>
+</Steps>
+
+Once the column is `bigint`, later upgrades skip this step.

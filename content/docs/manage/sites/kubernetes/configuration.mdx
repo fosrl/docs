@@ -288,6 +288,29 @@ Key settings:
 Newt 1.11 changed upstream ping defaults. Set `pingInterval` and `pingTimeout` explicitly if you need older timing behavior.
 </Note>
 
+#### Extra environment variables
+
+Use `extraEnv` for literal values and `extraEnvFrom` to load every key of a Secret or ConfigMap. Both can be set under `global` for all instances and per instance:
+
+```yaml
+global:
+  extraEnvFrom:
+    - configMapRef:
+        name: site-shared
+
+newtInstances:
+  - name: main-tunnel
+    enabled: true
+    extraEnv:
+      REGION: us-east
+    extraEnvFrom:
+      - secretRef:
+          name: site-secrets
+        prefix: APP_   # optional
+```
+
+`extraEnvFrom` entries are standard Kubernetes `EnvFromSource` objects and are rendered as `envFrom` on the Newt container, global entries first. If the same variable is also set through `env`, including `extraEnv`, the `env` value wins. `extraEnvFrom` is available in Newt chart releases after `1.7.0` and Pangolin CLI chart releases after `0.2.0`.
+
 </Accordion>
 
   <Accordion title="Service and connectivity">
@@ -481,6 +504,19 @@ newtInstances:
       namespace: apps
 ```
 
+To watch only the namespace the instance is deployed to, set `ownNamespace` instead of naming the namespace:
+
+```yaml
+newtInstances:
+  - name: main-tunnel
+    enabled: true
+    kubernetes:
+      enabled: true
+      ownNamespace: true
+```
+
+The chart fills in the instance's namespace as `KUBERNETES_NAMESPACE`, so this works with any Newt version that supports Service annotations. `namespace` takes precedence when both are set.
+
 This sets `KUBERNETES_ENABLED` and `KUBERNETES_NAMESPACE` on the Newt container, or the matching `--kubernetes` and `--kubernetes-namespace` flags when `useCommandArgs` is set. It also mounts the ServiceAccount token for that instance, even when `automountServiceAccountToken` is `false`, because Newt needs it to reach the Kubernetes API.
 
 Newt needs `get`, `list` and `watch` on `services`. With `rbac.create: true` the chart adds this permission for instances that use Service annotations:
@@ -488,7 +524,7 @@ Newt needs `get`, `list` and `watch` on `services`. With `rbac.create: true` the
 ```yaml
 rbac:
   create: true
-  # Needed when kubernetes.namespace is empty (watch all namespaces).
+  # Needed when kubernetes.namespace is empty and kubernetes.ownNamespace is false (watch all namespaces).
   clusterRole: true
 ```
 
@@ -496,7 +532,8 @@ rbac:
 | --- | --- |
 | `rbac.clusterRole: true` | A `ClusterRole` and `ClusterRoleBinding` with read access to Services in every namespace |
 | `rbac.clusterRole: false` and `kubernetes.namespace` set | A `Role` and `RoleBinding` in the watched namespace |
-| `rbac.clusterRole: false` and `kubernetes.namespace` empty | The chart fails to render, because watching all namespaces needs a `ClusterRole` |
+| `rbac.clusterRole: false` and `kubernetes.ownNamespace: true` | A `Role` and `RoleBinding` in the instance's namespace |
+| `rbac.clusterRole: false`, `kubernetes.namespace` empty and `ownNamespace` false | The chart fails to render, because watching all namespaces needs a `ClusterRole` |
 
 If you manage RBAC yourself, leave `rbac.create: false` and bind a role with the same permissions to the Newt service account:
 
@@ -526,8 +563,28 @@ subjects:
 
 If you enable [network policies](#configuration-sections) that restrict egress, also enable the `kubeApi` component for the instance so Newt can reach the Kubernetes API server.
 
+Annotations can reference environment variables of the Newt container with `{{env.VARIABLE_NAME}}` (see [Environment Variable Templating](/manage/blueprints#environment-variable-templating)). Load those variables with [`extraEnv` or `extraEnvFrom`](#configuration-sections) under Instance runtime settings, for example to keep a domain or header value in a Secret:
+
+```yaml
+newtInstances:
+  - name: main-tunnel
+    enabled: true
+    extraEnvFrom:
+      - secretRef:
+          name: pangolin-annotation-values
+    kubernetes:
+      enabled: true
+      ownNamespace: true
+```
+
+```yaml
+metadata:
+  annotations:
+    pangolin.public-resources.web.full-domain: "web.{{env.BASE_DOMAIN}}"
+```
+
 <Note>
-Newt chart `1.6.1` and Pangolin CLI chart `0.1.1` and earlier do not have the `kubernetes` values. Check the [version matrix](#version-context) and use a Newt image and chart release that include Service annotation support.
+Newt chart `1.6.1` and Pangolin CLI chart `0.1.1` and earlier do not have the `kubernetes` values. `kubernetes.ownNamespace` needs a Newt chart release after `1.7.0` or a Pangolin CLI chart release after `0.2.0`. Check the [version matrix](#version-context) and use a Newt image and chart release that include Service annotation support.
 </Note>
 
 </Accordion>

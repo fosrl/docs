@@ -15,7 +15,7 @@ export const FEATURE_BANNER = {
   badge: 'New',
   title: 'Internet Security is now available',
   description: 'DNS and content filtering on every device.',
-  href: '/manage/internet-security/understanding-dns-filtering',
+  href: 'https://pangolin.net/internet-security',
 };
 
 export const FEATURE_BANNER_STORAGE_KEY = 'pangolin:docs-feature-banner';

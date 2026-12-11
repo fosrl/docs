@@ -60,11 +60,9 @@ Graviton (`t4g`) instances are the most cost-effective choice. `t4g.small` (2 vC
 <Tab title="AWS CLI">
   AMI IDs differ per region. Look up the newest one in the region you launch in:
 
-  {/* TODO: replace <PANGOLIN_AWS_ACCOUNT_ID> with the publishing account ID. */}
-
   ```bash
   aws ec2 describe-images --region us-east-1 \
-    --owners <PANGOLIN_AWS_ACCOUNT_ID> \
+    --owners 216989133116 \
     --filters "Name=name,Values=pangolin-ubuntu-*-arm64-*" "Name=state,Values=available" \
     --query 'sort_by(Images, &CreationDate)[-1].ImageId' --output text
   ```
