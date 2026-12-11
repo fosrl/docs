@@ -223,6 +223,7 @@
             "manage/internet-security/dns-filtering/how-it-works",
             "manage/internet-security/dns-filtering/enable-on-roles",
             "manage/internet-security/dns-filtering/dns-lists",
+            "manage/internet-security/dns-filtering/community-blocklists",
             "manage/internet-security/dns-filtering/placeholder-page"
           ]
         },
