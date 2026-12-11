@@ -45,6 +45,8 @@ Access follows the resource's **Users** and **Roles**, the same way a public HTT
 
 Admins do not mint identity keys; they already exist. To send them out, see [Email Keys to Users](#email-keys-to-users).
 
+Only the user who owns an identity key can rotate it. Admins cannot rotate another user's identity key. See [Rotate Your Identity Key](#rotate-your-identity-key).
+
 ### Manual Keys
 
 Admins create manual keys at **AI Gateway → Virtual API Keys → Virtual Keys**. Scope a key to selected public AI gateways, or to every public AI gateway in the org.
@@ -70,6 +72,20 @@ Your identity key and any manual keys attributed to you are available in three p
 See [Organization ID](/manage/organizations/org-id) if you need to look up `<org-id>`.
 
 Put that key in the AI client. Visiting the resource in a browser only reveals the key; it does not authenticate the agent's requests.
+
+## Rotate Your Identity Key
+
+If your identity key may have leaked, or you just want a fresh one, rotate it from the **Your API Keys** page:
+
+1. Go to `https://app.pangolin.net/<org-id>/keys`, or the same path on your self-hosted dashboard URL.
+2. Select **Rotate Key** under your personal API key.
+3. Type the key's name to confirm, then select **Rotate Key**.
+
+The new key appears on the page right away. The old key stops working immediately, so update every AI client and agent that uses it. Your access to resources does not change, because it still follows your users and roles.
+
+Pangolin emails you to confirm the rotation. The email does not include the new key; it links back to the **Your API Keys** page, where you can copy it. Self-hosted Pangolin only sends this email when [SMTP](/self-host/advanced/config-file#email-configuration) is configured.
+
+Only you can rotate your identity key. Manual keys attributed to you are managed by your admins and are not affected.
 
 ## Email Keys to Users
 
