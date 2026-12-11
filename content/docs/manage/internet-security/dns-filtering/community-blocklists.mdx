@@ -1,0 +1,113 @@
+---
+title: "Community Block Lists"
+description: "Published block and allow lists that you can add to Pangolin by URL"
+---
+
+<Note>
+These lists are written and maintained by their authors, not by Pangolin. Check each project's page for its license, update schedule and how to report a domain that shouldn't be on it.
+</Note>
+
+Pangolin can fetch any list published in hosts, Adblock or plain domain format. The lists below are ones people already run in Pi-hole and AdGuard Home and that work with Pangolin as they are. To add one, create a list with **Fetch From URL**, paste the URL, and add the list to a role. See [Fetch a List from a URL](/manage/internet-security/dns-filtering/dns-lists#fetch-a-list-from-a-url) for the steps.
+
+Custom lists are available in Pangolin Cloud on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
+
+## Before You Add Lists
+
+- Pick one general ad list to start with. Most of them overlap heavily, so stacking three gives you more false positives without blocking much more. Add others later if you still see ads or trackers in the [query log](/manage/analytics/dns).
+- The built-in [Ads and Malware](/manage/internet-security/ad-and-malware-blocking) category is free and needs no list. Use the lists here when you want something stricter or more specific.
+- A list can hold up to 500,000 domains and 25 MB of text. Larger lists will fail to fetch.
+- Leave **Show placeholder page** off for ad, tracker and telemetry lists. Turn it on for content category lists, where people visit the sites on purpose. See [Placeholder Page](/manage/internet-security/dns-filtering/placeholder-page).
+- If a list breaks a site or app, find the domain in the query log and add it to an [allow list](/manage/internet-security/dns-filtering/dns-lists#allow-lists).
+
+## General Ad and Tracker Blocking
+
+| List | URL | Size |
+|------|-----|------|
+| [AdGuard DNS filter](https://github.com/AdguardTeam/AdGuardSDNSFilter) | `https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt` | ~200k |
+| [Steven Black unified hosts](https://github.com/StevenBlack/hosts) | `https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts` | ~90k |
+| [OISD big](https://oisd.nl) | `https://big.oisd.nl` | ~215k |
+| [OISD small](https://oisd.nl) | `https://small.oisd.nl` | ~65k |
+| [HaGeZi Light](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt` | ~90k |
+| [HaGeZi Normal](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/multi.txt` | ~175k |
+| [HaGeZi Pro](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt` | ~235k |
+| [HaGeZi Pro++](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt` | ~250k |
+| [AdAway](https://adaway.org) | `https://adaway.org/hosts.txt` | ~6.5k |
+| [Peter Lowe's list](https://pgl.yoyo.org/adservers/) | `https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext` | ~3.5k |
+| [Dan Pollock's hosts](https://someonewhocares.org/hosts/) | `https://someonewhocares.org/hosts/zero/hosts` | ~13k |
+| [Block List Project: Ads](https://github.com/blocklistproject/Lists) | `https://blocklistproject.github.io/Lists/ads.txt` | ~235k |
+| [Block List Project: Tracking](https://github.com/blocklistproject/Lists) | `https://blocklistproject.github.io/Lists/tracking.txt` | ~145k |
+
+If you're not sure where to start, OISD small or HaGeZi Light block a lot and rarely break anything. HaGeZi's levels go from Light to Pro++, and each step blocks more at a higher risk of breaking sites.
+
+## Firebog Lists
+
+[Firebog](https://firebog.net) collects lists that are popular with Pi-hole users. Use the individual list URLs below. The `lists.php` index page is a list of URLs, not a list of domains, so Pangolin can't read it.
+
+| List | URL | Size |
+|------|-----|------|
+| AdGuard DNS (mirror) | `https://v.firebog.net/hosts/AdguardDNS.txt` | ~190k |
+| EasyPrivacy | `https://v.firebog.net/hosts/Easyprivacy.txt` | ~43k |
+| Prigent Ads | `https://v.firebog.net/hosts/Prigent-Ads.txt` | ~4k |
+| Admiral (anti-adblock) | `https://v.firebog.net/hosts/Admiral.txt` | ~1.6k |
+| WaLLy3K blacklist | `https://v.firebog.net/hosts/static/w3kbl.txt` | ~350 |
+| [KADhosts](https://github.com/PolishFiltersTeam/KADhosts) | `https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt` | ~60k |
+| [FadeMind spam](https://github.com/FadeMind/hosts.extras) | `https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts` | ~60 |
+
+The Firebog AdGuard DNS list mirrors the AdGuard DNS filter above, so you only need one of them.
+
+## Malware, Phishing and Threat Intelligence
+
+| List | URL | Size |
+|------|-----|------|
+| [URLhaus filter](https://gitlab.com/malware-filter/urlhaus-filter) | `https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-agh.txt` | ~20k |
+| [Phishing Army extended](https://phishing.army) | `https://phishing.army/download/phishing_army_blocklist_extended.txt` | ~150k |
+| [HaGeZi Threat Intelligence (medium)](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.medium.txt` | ~265k |
+| [DandelionSprout Anti-Malware](https://github.com/DandelionSprout/adfilt) | `https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt` | ~12k |
+| [Block List Project: Phishing](https://github.com/blocklistproject/Lists) | `https://blocklistproject.github.io/Lists/phishing.txt` | ~190k |
+| [NoCoin (cryptominers)](https://github.com/hoshsadiq/adblock-nocoin-list) | `https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt` | ~300 |
+
+The URLhaus filter is a community mirror of [abuse.ch URLhaus](https://urlhaus.abuse.ch). abuse.ch's own file exports need an Auth-Key since October 2026, and the old `urlhaus.abuse.ch/downloads/hostfile/` URL no longer works.
+
+The full HaGeZi Threat Intelligence list (`tif.txt`) and the Block List Project malware list are over the 500,000 domain limit. Use the medium HaGeZi list (`tif.medium.txt`) or the smaller `tif.mini.txt` instead.
+
+## Telemetry and Smart Devices
+
+| List | URL | Size |
+|------|-----|------|
+| [WindowsSpyBlocker](https://github.com/crazy-max/WindowsSpyBlocker) | `https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt` | ~350 |
+| [Perflyst Smart TV](https://github.com/Perflyst/PiHoleBlocklist) | `https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV.txt` | ~500 |
+| [Perflyst Android tracking](https://github.com/Perflyst/PiHoleBlocklist) | `https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/android-tracking.txt` | ~80 |
+| [Frogeye first-party trackers](https://hostfiles.frogeye.fr) | `https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt` | ~15k |
+
+Telemetry lists can block Windows Update, app store downloads or smart TV features. Try them on one role first.
+
+## Content Categories
+
+Pangolin has built-in categories for [social media, gambling and adult content](/manage/internet-security/dns-filtering/enable-on-roles). These lists are an alternative, or a way to block a single service such as TikTok without the whole social media category.
+
+| List | URL | Size |
+|------|-----|------|
+| [Steven Black + social](https://github.com/StevenBlack/hosts) | `https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/social/hosts` | ~90k |
+| [Steven Black + gambling](https://github.com/StevenBlack/hosts) | `https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts` | ~95k |
+| [Steven Black + porn](https://github.com/StevenBlack/hosts) | `https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn/hosts` | ~165k |
+| [Sinfonietta social](https://github.com/Sinfonietta/hostfiles) | `https://raw.githubusercontent.com/Sinfonietta/hostfiles/master/social-hosts` | ~4k |
+| [Sinfonietta gambling](https://github.com/Sinfonietta/hostfiles) | `https://raw.githubusercontent.com/Sinfonietta/hostfiles/master/gambling-hosts` | ~2.7k |
+| [Sinfonietta pornography](https://github.com/Sinfonietta/hostfiles) | `https://raw.githubusercontent.com/Sinfonietta/hostfiles/master/pornography-hosts` | ~60k |
+| [HaGeZi Gambling (medium)](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/gambling.medium.txt` | ~110k |
+| [OISD NSFW](https://oisd.nl) | `https://nsfw.oisd.nl` | ~445k |
+| [Block List Project: Gambling](https://github.com/blocklistproject/Lists) | `https://blocklistproject.github.io/Lists/gambling.txt` | ~345k |
+| [Block List Project: TikTok](https://github.com/blocklistproject/Lists) | `https://blocklistproject.github.io/Lists/tiktok.txt` | ~3.7k |
+| [Block List Project: Facebook](https://github.com/blocklistproject/Lists) | `https://blocklistproject.github.io/Lists/facebook.txt` | ~22k |
+
+The Steven Black alternates include the unified ad list as well as the category, so you don't need both on the same role. The full HaGeZi gambling list (`gambling.txt`) and the Block List Project porn list are over the 500,000 domain limit.
+
+## Allow Lists
+
+Create these with the **Allow List** type. They contain domains that aggressive ad lists often block by mistake and that many sites and apps need.
+
+| List | URL | Size |
+|------|-----|------|
+| [anudeepND whitelist](https://github.com/anudeepND/whitelist) | `https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt` | ~190 |
+| [anudeepND optional](https://github.com/anudeepND/whitelist) | `https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/optional-list.txt` | ~145 |
+
+An allow list overrides every block list and category on every role the user holds, so read through the optional list before adding it.
