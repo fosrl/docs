@@ -893,6 +893,16 @@ This section contains the complete reference for all configuration options in `c
       **Default**: `false`
     </ResponseField>
 
+    <ResponseField name="disable_integration_api_docs" type="boolean">
+      Whether to stop serving the Swagger UI documentation website at `/v1/docs` on the integration API.
+
+      **Default**: `false`
+
+      <Note>
+        The integration API keeps working when this is enabled. The OpenAPI spec is still served at `/v1/openapi.json` and `/v1/openapi.yaml`.
+      </Note>
+    </ResponseField>
+
     <ResponseField name="disable_local_sites" type="boolean">
       Whether to disable local site creation and management.
 

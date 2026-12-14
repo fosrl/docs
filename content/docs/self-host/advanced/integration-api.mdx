@@ -67,3 +67,15 @@ https://api.example.com/v1/docs
 <Note>
 The Integration API will be accessible at `https://api.example.com/v1` for external applications.
 </Note>
+
+### Disable the Documentation Website
+
+To stop serving the Swagger UI at `/v1/docs` while keeping the Integration API enabled, set the `disable_integration_api_docs` flag:
+
+```yaml title="config.yml"
+flags:
+  enable_integration_api: true
+  disable_integration_api_docs: true
+```
+
+Requests to `/v1/docs` then return a 404. The API itself keeps working, and the OpenAPI spec is still available at `/v1/openapi.json` and `/v1/openapi.yaml`.
