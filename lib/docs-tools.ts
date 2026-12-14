@@ -4,6 +4,7 @@ import { getPageText, source } from '@/lib/source';
 import { searchServer } from '@/lib/search';
 import { siteUrl } from '@/lib/shared';
 import { getLatestVersionsResult } from '@/lib/versions';
+import { getPricingResult } from '@/lib/pricing';
 import { getReleaseNotes, releaseComponents, type ReleaseComponent } from '@/lib/release-notes';
 import redirects from '@/lib/redirects.json';
 
@@ -165,6 +166,13 @@ export const docsTools = {
       limit: number;
     }) => getReleaseNotes(input),
   },
+  get_pricing: {
+    title: 'Get Pricing',
+    description:
+      'Read the current Pangolin pricing page (pangolin.net/pricing): Cloud plans (Basic, Team, Business, Enterprise) and self-hosted editions (Community, Enterprise Edition self-serve and custom) with prices, limits, the full feature comparison showing which features each plan or edition includes, and the pricing FAQ. Use it for questions about pricing, plans, licensing costs, limits, paid features, or which features need Enterprise Edition or a paid Cloud plan.',
+    inputSchema: z.object({}),
+    execute: async () => getPricingResult(),
+  },
 };
 
 export type DocsToolName = keyof typeof docsTools;
@@ -185,5 +193,6 @@ export function getDocsGuidance(ctx: DocsToolContext) {
 - Pangolin has a hosted Cloud edition and a self-hosted edition (Community and Enterprise). When the answer differs between them, say which one you are describing.
 - When referring to Enterprise Edition, always remind people it is free for personal use and link to [Personal Use](${link('/self-host/enterprise-edition/personal-use')}).
 - For questions about the latest version of any Pangolin component, or when an answer needs current version numbers (e.g. pinning an image tag or checking whether someone is out of date), call get_latest_versions instead of guessing or relying on versions written in docs pages. Its data comes from a cached proxy of GitHub releases and may lag slightly; when you report versions, link the release notes and mention that the newest releases are always on the component's GitHub releases page.
+- For questions about pricing, plans, licensing costs, plan limits, paid features, or which features need Enterprise Edition or a paid Cloud plan, call get_pricing and answer from it; never guess prices or plan contents. Say whether you are describing Cloud or self-hosted, link [Pricing](https://pangolin.net/pricing), and use the docs for how a feature works.
 - For what changed, was fixed, or was added in a release, or what changed between someone's version and the latest (e.g. before upgrading, or whether a bug is fixed), call get_release_notes. Summarize the relevant changes and link the release notes rather than pasting them in full. Release notes describe changes; for how to configure or use a feature, still ground the answer in the docs.`;
 }

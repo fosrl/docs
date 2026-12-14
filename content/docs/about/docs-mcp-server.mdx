@@ -3,7 +3,7 @@ title: "Docs MCP Server"
 description: "Connect your AI agent or coding assistant to the Pangolin documentation with the Model Context Protocol (MCP)."
 ---
 
-The Pangolin docs have a public [MCP](https://modelcontextprotocol.io) server. Connect it to an AI agent or coding assistant, such as Claude Code, Cursor, VS Code, or Codex, and the agent can search and read the docs and check current release versions while it helps you install, configure, and troubleshoot Pangolin.
+The Pangolin docs have a public [MCP](https://modelcontextprotocol.io) server. Connect it to an AI agent or coding assistant, such as Claude Code, Cursor, VS Code, or Codex, and the agent can search and read the docs and check current release versions and pricing while it helps you install, configure, and troubleshoot Pangolin.
 
 The MCP server uses the same tools and guidance as the Ask AI assistant on this site, so your agent works from the current docs instead of guessing from old training data.
 
@@ -97,6 +97,8 @@ Once it is connected, ask your agent a Pangolin question, for example "How do I 
 | `read_page` | Returns the full Markdown of one page. Accepts a path like `/manage/sites/install-site` or a full docs URL. |
 | `list_pages` | Lists every docs page with its URL, title, and description. |
 | `get_latest_versions` | Returns the latest release versions of Pangolin, sites, clients, the CLI, and remote nodes, with links to their release notes. |
+| `get_release_notes` | Returns the release notes for a Pangolin component: one release, every release since a given version, or the latest few. |
+| `get_pricing` | Returns the current plans, prices, limits, and feature comparison for Pangolin Cloud and self-hosted Pangolin from [pangolin.net/pricing](https://pangolin.net/pricing), plus the pricing FAQ. |
 
 The server also sends instructions to your agent on how to use the docs well, such as checking FAQ pages, citing the pages it used, and noting whether an answer applies to Pangolin Cloud or self-hosted Pangolin.
 

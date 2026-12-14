@@ -60,6 +60,7 @@ function statusLabel(tool: string, input: unknown) {
   if (tool === 'get_latest_versions') return 'Checking the latest release versions';
   if (tool === 'get_release_notes')
     return `Reading the ${typeof i.component === 'string' ? `${i.component} ` : ''}release notes`;
+  if (tool === 'get_pricing') return 'Checking the pricing page';
   return 'Looking through the docs';
 }
 

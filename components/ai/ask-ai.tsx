@@ -533,6 +533,8 @@ function ToolActivity({ part }: { part: ToolPart }) {
     label = done ? 'Checked the latest release versions' : 'Checking the latest release versions';
   } else if (name === 'get_release_notes') {
     label = `${done ? 'Read' : 'Reading'} ${part.input?.component ?? ''} release notes${releaseRange(part.input)}`;
+  } else if (name === 'get_pricing') {
+    label = done ? 'Checked the pricing page' : 'Checking the pricing page';
   }
 
   return (
