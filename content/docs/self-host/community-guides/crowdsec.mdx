@@ -230,6 +230,48 @@ To disable bot detection, remove `crowdsecurity/appsec-bot-*` from `appsec_confi
 
 The default detection threshold is used, as recommended by CrowdSec. To tune it, see [choosing a threshold](https://docs.crowdsec.net/docs/next/appsec/bot_detection/enable/#choosing-a-threshold). To confirm it is working, follow CrowdSec's [verification steps](https://docs.crowdsec.net/docs/next/appsec/bot_detection/enable/#verification).
 
+## Cloudflare Proxy
+
+If your domains use the Cloudflare proxy (orange cloud), CrowdSec sees Cloudflare's IP addresses instead of the IP addresses of your visitors. Bans then have no effect on visitors who connect through Cloudflare.
+
+Badger also extracts the real client IP, but the CrowdSec middleware runs on the `websecure` entry point, before Badger. You must configure Traefik and the CrowdSec bouncer separately.
+
+1. In `/config/traefik/traefik_config.yml`, trust the Cloudflare ranges on the `websecure` entry point:
+
+```yaml
+entryPoints:
+  websecure:
+    forwardedHeaders:
+      trustedIPs:
+        - 173.245.48.0/20
+        - 103.21.244.0/22
+        # Add all ranges from https://www.cloudflare.com/ips/
+```
+
+2. In `/config/traefik/dynamic_config.yml`, replace `0.0.0.0/0` with the same ranges:
+
+```yaml
+http:
+  middlewares:
+    crowdsec:
+      plugin:
+        crowdsec:
+          forwardedHeadersTrustedIPs:
+            - 173.245.48.0/20
+            - 103.21.244.0/22
+            # Add all ranges from https://www.cloudflare.com/ips/
+```
+
+3. Restart Traefik:
+
+```bash
+docker compose restart traefik
+```
+
+<Warning>
+Only add the ranges of proxies that you control or trust. A client in a trusted range can set any IP address in the `X-Forwarded-For` header.
+</Warning>
+
 ## Custom Ban Page
 
 To display a custom ban page to attackers, follow these steps:
