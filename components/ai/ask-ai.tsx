@@ -492,6 +492,8 @@ function MessageList({ className }: { className?: string }) {
 
 interface ToolPart {
   type: string;
+  /** set on `dynamic-tool` parts (the website MCP tools); docs tools are `tool-<name>` */
+  toolName?: string;
   toolCallId: string;
   state: string;
   input?: { query?: string; path?: string; component?: string; version?: string; since?: string };
@@ -506,7 +508,7 @@ function releaseRange(input: ToolPart['input']) {
 }
 
 function ToolActivity({ part }: { part: ToolPart }) {
-  const name = part.type.slice('tool-'.length);
+  const name = part.toolName ?? part.type.slice('tool-'.length);
   const failed = part.state === 'output-error' || part.state === 'output-denied';
   const done = part.state === 'output-available';
   const search = name === 'search_docs';
@@ -533,6 +535,27 @@ function ToolActivity({ part }: { part: ToolPart }) {
     label = done ? 'Checked the latest release versions' : 'Checking the latest release versions';
   } else if (name === 'get_release_notes') {
     label = `${done ? 'Read' : 'Reading'} ${part.input?.component ?? ''} release notes${releaseRange(part.input)}`;
+  } else if (name === 'get_pricing') {
+    label = done ? 'Checked the pricing page' : 'Checking the pricing page';
+  } else if (name === 'get_plan_features') {
+    label = done ? 'Checked plan features' : 'Checking plan features';
+  } else if (name === 'estimate_price') {
+    label = done ? 'Estimated the price' : 'Estimating the price';
+  } else if (name === 'list_articles') {
+    label = done ? 'Listed website articles' : 'Listing website articles';
+  } else if (name === 'search_site') {
+    label = (
+      <>
+        {done ? 'Searched' : 'Searching'} the website for <q>{part.input?.query ?? '…'}</q>
+      </>
+    );
+  } else if (name === 'read_site_page') {
+    label = (
+      <>
+        {done ? 'Read' : 'Reading'}{' '}
+        <code className="font-mono">{part.input?.path?.replace(/^https?:\/\/[^/]+/, '') || '…'}</code>
+      </>
+    );
   }
 
   return (
@@ -588,7 +611,7 @@ function Message({ message, complete }: { message: ChatUIMessage; complete: bool
 
   for (const part of message.parts ?? []) {
     if (part.type === 'text') markdown += part.text;
-    else if (part.type.startsWith('tool-')) {
+    else if (part.type.startsWith('tool-') || part.type === 'dynamic-tool') {
       const p = part as unknown as ToolPart;
       if (p.toolCallId) toolCalls.push(p);
     }

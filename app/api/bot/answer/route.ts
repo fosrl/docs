@@ -60,6 +60,12 @@ function statusLabel(tool: string, input: unknown) {
   if (tool === 'get_latest_versions') return 'Checking the latest release versions';
   if (tool === 'get_release_notes')
     return `Reading the ${typeof i.component === 'string' ? `${i.component} ` : ''}release notes`;
+  if (tool === 'get_pricing') return 'Checking the pricing page';
+  if (tool === 'get_plan_features') return 'Checking plan features';
+  if (tool === 'estimate_price') return 'Estimating the price';
+  if (tool === 'list_articles') return 'Listing website articles';
+  if (tool === 'search_site' && typeof i.query === 'string') return `Searching the website for "${i.query.slice(0, 80)}"`;
+  if (tool === 'read_site_page' && typeof i.path === 'string') return `Reading ${i.path.replace(/^https?:\/\/[^/]+/, '')}`;
   return 'Looking through the docs';
 }
 
@@ -140,7 +146,7 @@ export async function POST(req: Request) {
     discordAnalytics.page(body.guildId, body.channelId),
   ).catch(logError);
 
-  const result = streamDocsAgent({ config, surface: 'discord', messages });
+  const result = await streamDocsAgent({ config, surface: 'discord', messages });
   const answerId = generateId();
   const encoder = new TextEncoder();
   // resolves once the answer is stored (or failed), so `after` keeps the function alive for it

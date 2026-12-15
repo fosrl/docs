@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const result = streamDocsAgent({
+  const result = await streamDocsAgent({
     config,
     surface: 'web',
     messages: await convertToModelMessages<ChatUIMessage>(messages, {

@@ -43,6 +43,22 @@ Email addresses make poor identifiers: they can be renamed, and an address that'
 Google and Azure identity providers created before Pangolin 1.28 identify users by their email address. Pangolin shows a banner on these identity providers so you can [migrate them to permanent user IDs](/manage/identity-providers/identifier-migration). Directory sync can't be used until the migration is done.
 </Warning>
 
+### Accounts Are Separate Per Identity Provider
+
+Each identity provider creates its own users in Pangolin. Signing in with an identity provider does **not** log you in to an existing Pangolin account, even if that account has the same email address. It creates a new, separate user for that identity provider, or signs in to the one it created before.
+
+- **Accounts can't be linked.** A user from one identity provider can't be linked to a user from another identity provider, and an identity provider user can't be linked to an internal Pangolin account (one that signs in with an email and password). They are separate users, each with their own organization memberships and roles.
+- **The same email can be used more than once.** The identifier only has to be unique within one identity provider. The same person can have an internal account and an account from each identity provider, all with the same email address.
+
+When several users share an email address, the Pangolin login page lists every sign-in option for that email as soon as it's entered: the password sign-in for the internal account, and each identity provider with a user for that email. The person picks how to sign in, so in practice it feels like one account with several ways to log in. Behind the scenes they are still separate users, and the one they get depends on the option they pick.
+
+Because the users are separate, access isn't shared between them. A new user from an identity provider can't reach a resource just because the person's other account can: it has to be granted access in its own right.
+
+- **Use the same roles.** The easiest approach is to give each of the person's users the same roles, through the identity provider's [mappings](/manage/identity-providers/auto-provisioning#mappings) or manually. Resources granted to those roles are then available whichever way they sign in.
+- **Grant user-specific access again.** If you've given the person's other account access to a resource directly, rather than through a role, grant the new user access to that resource as well.
+
+If you want someone to keep one set of access, have them always sign in the same way, and give that user the roles they need.
+
 ## Identity Provider Types
 
 Identity providers exist at one of two scopes. A server uses one or the other.
