@@ -7,6 +7,8 @@ A budget is a cap on estimated USD spend or token count for a rolling window. Pa
 
 Budgets are estimates used for enforcement, not a copy of the vendor invoice. See [Model Catalog](/manage/ai/model-catalog) for where USD rates come from. The same recorded usage appears in [Usage Analytics](/manage/ai/usage-analytics).
 
+Users can see the limits that apply to them, and how much of each is used, on their **Your API Keys** page and in the Resource Launcher. See [What Users See](#what-users-see).
+
 ## Estimates, Not Invoices
 
 USD cost uses catalog rates (`in`, `out`, `cache`, `reasoning`) times the token buckets Pangolin recorded for the call. Cache-write tokens use the input rate. Missing reasoning rates use the output rate.
@@ -38,10 +40,14 @@ Each budget has exactly one scope. You can add more than one budget on the same 
 | **Model** | Provider **Models** tab, on an allow-list entry | Cap one key or glob, such as `gpt-4o` or `gpt-*` |
 | **Public resource** | Resource **Budget** tab | Cap a specific public gateway |
 | **Private resource** | Resource **Budget** tab | Cap a client-only gateway |
-| **Role** | Role form | Cap everyone in that role. Usage attributed to those users is summed |
+| **Role** | Role form | Cap everyone in that role together. It is one shared pool, not a cap per person |
 | **Virtual API key** | Create or edit the key | Cap a service key or usage attributed to that key |
 
 All matching scopes apply together. A call can hit a provider budget, a resource budget, a role budget, and a key budget at once. Exceeding any of them blocks the request.
+
+### Give One Person Their Own Cap
+
+A role budget is shared: a $100 monthly role budget is $100 for everyone in the role combined. To cap one person, create a [manual key](/manage/ai/virtual-api-keys#manual-keys) associated with that user and set a budget on the key. The key and its budget then appear on that user's **Your API Keys** page.
 
 ## Fields
 
@@ -64,3 +70,40 @@ The gateway returns HTTP **429** with the message `AI usage budget exceeded for 
 | OpenAI | `error.type`: `rate_limit_error`, `error.code`: `rate_limit_exceeded` |
 | Anthropic | `error.type`: `rate_limit_error` |
 | Gemini | `error.status`: `RESOURCE_EXHAUSTED` |
+
+## What Users See
+
+Users can check their own limits before they hit one, so someone with a monthly allowance can see mid-period how much is left.
+
+### Your API Keys Page
+
+Each user's **Your API Keys** page, at `https://app.pangolin.net/<org-id>/keys` or the same path on a self-hosted dashboard, shows:
+
+- **Under their personal key:** a summary such as *You can use about $74.00 more with this key on any gateway*, naming the limit that sets that number. Below it are the personal key's own budgets and the budgets on every role the user holds.
+- **In each attributed key's card:** the budgets set on that key.
+
+Each limit shows how much is used out of the maximum, the period, and a bar that turns yellow at 80% and red once a blocking limit is reached. Role limits are shared, so their usage includes everyone in the role, not just that user.
+
+These numbers cover key and role budgets only, which apply wherever the key is used. Gateway, provider, and model budgets depend on where a request goes, so the page points users to the Resource Launcher for those.
+
+### Resource Launcher
+
+When a user opens an AI gateway in the [Resource Launcher](/manage/resource-launcher), the side panel has a **Spending Limits** section:
+
+- A summary of how much more they can use **on this gateway**. On a public gateway it assumes their personal key.
+- **Show limits** lists every budget behind that number: their personal key (public gateways only), their roles, the gateway itself, and its providers. The list opens by itself when any limit is at 80% or more.
+- Models with their own budget show how much is left, for example *$3.00 left*, next to the model in **Available Models**. Hover over it for the details.
+- **View All API Keys and Limits** opens the **Your API Keys** page.
+
+### How the Summary Is Worked Out
+
+The summary answers "how much more can I use before something blocks me?":
+
+1. It takes the budgets that apply to every request in that context. On the keys page that is the key's budgets and the user's role budgets. In the launcher it adds the gateway's budgets, and the provider's budgets when the gateway has only one provider.
+2. It skips [alert-only budgets](#alert-only-budgets), because they never block.
+3. It shows the smallest amount left among the rest and names the budget that sets it. USD and token budgets get separate lines, and whichever runs out first blocks requests.
+
+Model budgets, and provider budgets on a gateway with several providers, only limit some requests, so they are left out of the summary. The launcher says when such limits exist.
+
+The summary is an estimate. Shared budgets also go down when other people use them, room comes back gradually as older usage leaves the [rolling window](#estimates-not-invoices), and the request that crosses a limit can still complete.
+
