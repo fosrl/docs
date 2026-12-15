@@ -181,8 +181,24 @@ export type DocsToolName = keyof typeof docsTools;
  * How to use the docs well. Shared by the chat system prompt and the MCP server
  * instructions so agents behave like the Ask AI assistant.
  */
-export function getDocsGuidance(ctx: DocsToolContext) {
+export function getDocsGuidance(
+  ctx: DocsToolContext,
+  {
+    websiteTools = false,
+  }: {
+    /**
+     * the assistant has the website MCP server's tools (lib/ai/website-mcp.ts) for pricing,
+     * paid features, estimates, and articles; otherwise it uses get_pricing
+     */
+    websiteTools?: boolean;
+  } = {},
+) {
   const link = (path: string) => ctx.linkBase + path;
+  const pricing = websiteTools
+    ? `- For questions about pricing, plans, plan limits, paid features, which features need Enterprise Edition or a paid Cloud plan, or what Pangolin would cost, use the website tools: get_plan_features for which plans include a feature, and estimate_price for a cost estimate. Answer from them and follow the website guidance below; never guess prices or plan contents. Say whether you are describing Cloud or self-hosted, link [Pricing](https://pangolin.net/pricing), and use the docs for how a feature works.
+- For news, announcements, guides, comparisons with other products, customer stories, or other website content, use the website tools (list_articles, search_site, read_site_page) and link the website pages you use.`
+    : `- For questions about pricing, plans, licensing costs, plan limits, paid features, or which features need Enterprise Edition or a paid Cloud plan, call get_pricing and answer from it; never guess prices or plan contents. Say whether you are describing Cloud or self-hosted, link [Pricing](https://pangolin.net/pricing), and use the docs for how a feature works.
+- For price estimates, news and articles, comparisons, and customer stories, use the Pangolin website (https://pangolin.net), which has its own MCP server at https://pangolin.net/mcp with get_plan_features, estimate_price, list_articles, search_site, and read_site_page.`;
   return `- Ground every answer in the documentation. Before answering anything specific (config keys, commands, versions, UI steps, feature availability), use search_docs and read_page to look it up. Read the full page when the answer depends on details.
 - Always check the FAQ pages before answering, e.g. [Enterprise Edition FAQ](${link('/self-host/enterprise-edition/faq')}), and any FAQ sections within docs pages (search_docs for "FAQ" plus the topic). They hold official answers to common questions; when one applies, use it and keep your answer consistent with it.
 - Cite the pages you used as Markdown links${ctx.linkBase ? ` (page URLs are relative to ${ctx.linkBase})` : ' with site-relative URLs'}, e.g. [Install a Site](${link('/manage/sites/install-site')}). Link to sections with #anchors when you have them.
@@ -193,6 +209,6 @@ export function getDocsGuidance(ctx: DocsToolContext) {
 - Pangolin has a hosted Cloud edition and a self-hosted edition (Community and Enterprise). When the answer differs between them, say which one you are describing.
 - When referring to Enterprise Edition, always remind people it is free for personal use and link to [Personal Use](${link('/self-host/enterprise-edition/personal-use')}).
 - For questions about the latest version of any Pangolin component, or when an answer needs current version numbers (e.g. pinning an image tag or checking whether someone is out of date), call get_latest_versions instead of guessing or relying on versions written in docs pages. Its data comes from a cached proxy of GitHub releases and may lag slightly; when you report versions, link the release notes and mention that the newest releases are always on the component's GitHub releases page.
-- For questions about pricing, plans, licensing costs, plan limits, paid features, or which features need Enterprise Edition or a paid Cloud plan, call get_pricing and answer from it; never guess prices or plan contents. Say whether you are describing Cloud or self-hosted, link [Pricing](https://pangolin.net/pricing), and use the docs for how a feature works.
+${pricing}
 - For what changed, was fixed, or was added in a release, or what changed between someone's version and the latest (e.g. before upgrading, or whether a bug is fixed), call get_release_notes. Summarize the relevant changes and link the release notes rather than pasting them in full. Release notes describe changes; for how to configure or use a feature, still ground the answer in the docs.`;
 }
