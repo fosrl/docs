@@ -42,6 +42,19 @@ Bedrock Model Invoke and Vertex Raw Predict take Anthropic's own request body. W
 
 Body fields and `anthropic-beta` flags the platform doesn't accept are removed. Removed beta flags never cause an error; other removed fields follow [Drop Unsupported Parameters](#unsupported-parameters).
 
+### OpenAI Tools With Reasoning
+
+Newer OpenAI models don't accept function tools together with reasoning on Chat Completions, and reject the request with an error telling you to use the Responses API. The gateway handles this for you: when a Chat Completions request would hit that rule, it goes to the provider's Responses API and the answer comes back as Chat Completions.
+
+This happens when all of these are true:
+
+- The provider supports both OpenAI Chat Completions and OpenAI Responses.
+- The model is GPT-5.4 or later and isn't a `-chat` model.
+- The request has function tools.
+- Reasoning is on: the request sets `reasoning_effort` to anything but `none`. GPT-5.6 and later reason by default, so for those models a request without `reasoning_effort` counts too.
+
+This works even when API translation is off for the resource, because otherwise OpenAI would reject the request. The response carries the `x-pangolin-translated: openai_chat->openai_responses` header, and the session log shows the call as translated. To keep the request on Chat Completions, set `reasoning_effort` to `none`.
+
 ## How the Gateway Picks a Provider
 
 Translation adds providers to the candidates for a request; [Model Routing](/manage/ai/providers/model-routing#provider-selection) still decides. One extra rule applies: when more than one provider can serve the model, a provider that speaks the client's format natively wins over one that would need translation.
