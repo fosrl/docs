@@ -27,6 +27,8 @@ Typed providers start with recommended capabilities. Custom providers need at le
 
 If two attached providers share a capability for the same model, the gateway picks one at request time. See [Model Routing](/manage/ai/providers/model-routing#provider-selection).
 
+A resource with [API translation](/manage/ai/api-translation) on also lets clients use formats the provider doesn't list here: the gateway translates to one it does.
+
 ## Auth Type
 
 How the gateway authenticates to the upstream. Typed providers prefill the header that upstream expects.
@@ -38,10 +40,14 @@ How the gateway authenticates to the upstream. Typed providers prefill the heade
 | `x-goog-api-key` | `x-goog-api-key` header. Used by Google Gemini. |
 | Cloudflare AI Gateway | `cf-aig-authorization: Bearer <key>`. |
 | Splunk HEC | `Authorization: Splunk <key>`. |
+| AWS SigV4 | Signs each request with AWS access keys (Signature Version 4). Used by [Amazon Bedrock](/manage/ai/providers/bedrock#aws-access-keys). |
+| Google Service Account | Gets short-lived OAuth tokens from a service account JSON key. Used by [Vertex AI](/manage/ai/providers/vertex-ai#service-account-key). |
 | Passthrough | Forward the caller's remaining API key headers to the upstream (after Pangolin strips its own virtual key). |
 | No Auth | Send the request without authentication headers. |
 
-Bearer, `x-api-key`, `x-goog-api-key`, Cloudflare AI Gateway, and Splunk HEC all require an API key on the provider.
+Bearer, `x-api-key`, `x-goog-api-key`, Cloudflare AI Gateway, and Splunk HEC all require an API key on the provider. AWS SigV4 and Google Service Account take a JSON credential instead.
+
+Saved credentials are never shown again. On the **Authentication** tab, a stored JSON credential appears as a notice naming it (the end of the AWS access key ID, or the service account email). Use **Replace** to paste a new one; leaving the field empty keeps the stored credential.
 
 ## Routing
 
@@ -59,6 +65,10 @@ See [Ollama](/manage/ai/providers/custom/ollama), [vLLM](/manage/ai/providers/cu
 ## Models
 
 Allow and block lists, inherit vs select, and provider selection are covered in [Model Routing](/manage/ai/providers/model-routing). Known Models, ownership scoring, and token pricing for budgets come from the [Model Catalog](/manage/ai/model-catalog).
+
+## Drop Unsupported Parameters
+
+On the **General** tab. When a request is [translated](/manage/ai/api-translation) to this provider's API, parameters the provider can't accept are removed (on, the default) or the request is rejected with `400` (off). Removed parameters are listed in the `x-pangolin-dropped-params` response header. It has no effect on requests that aren't translated.
 
 ## Budget
 

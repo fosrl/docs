@@ -30,6 +30,7 @@ After a gateway call that belongs to an organization, Pangolin stores:
 - Session id (shared with the usage record for that call)
 - Time, HTTP status, and whether the response was streamed
 - [Capability](/manage/ai/providers/configuration#capabilities), [provider](/manage/ai/providers/overview), and requested model
+- For [translated](/manage/ai/api-translation) calls, the provider's API format as well (shown as **Translated**, for example OpenAI Chat Completions → Anthropic Messages). The raw bodies are the client's request and the provider's response.
 - Public or private [resource](/manage/ai/multiple-gateway-resources)
 - User and [virtual API key](/manage/ai/virtual-api-keys), when they are known
 - Raw request and response bodies

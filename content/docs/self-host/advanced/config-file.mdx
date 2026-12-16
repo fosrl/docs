@@ -1191,7 +1191,7 @@ This section contains the complete reference for all configuration options in `c
 The catalog feeds Known Models pickers, wildcard discovery, provider selection, and usage pricing. See [Model Catalog](/manage/ai/model-catalog) for the JSON format, catalog providers, and how budgets use pricing.
 
 <ResponseField name="ai" type="object">
-  AI Gateway catalog settings. Omit this block to use the defaults.
+  AI Gateway catalog and gateway settings. Omit this block to use the defaults.
 
   <Expandable title="AI">
     <ResponseField name="model_catalog" type="object">
@@ -1234,6 +1234,40 @@ The catalog feeds Known Models pickers, wildcard discovery, provider selection, 
 
         <ResponseField name="refresh_interval_max_hours" type="number" default="12">
           Upper bound, in hours, for the jittered background refresh interval. Pangolin waits a random duration between min and max so many instances do not hit the upstream at the same moment.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="gateway" type="object">
+      Settings for [API translation](/manage/ai/api-translation).
+
+      <Expandable title="Gateway">
+        <ResponseField name="default_max_tokens" type="integer" default="4096">
+          `max_tokens` sent when a translated request has none, the provider's format requires one, and neither the model's **Default max tokens** nor the catalog gives a limit. See [Max Tokens](/manage/ai/api-translation#max-tokens).
+        </ResponseField>
+
+        <ResponseField name="non_streaming_max_tokens_cap" type="integer" default="32000">
+          Upper bound on a catalog output limit used as `max_tokens` for requests that don't stream, which hold the connection open for the whole answer.
+
+          ```yaml
+          ai:
+            gateway:
+              default_max_tokens: 8192
+              non_streaming_max_tokens_cap: 32000
+          ```
+        </ResponseField>
+
+        <ResponseField name="anthropic_betas" type="object">
+          Which `anthropic-beta` flags are passed on to Claude on Amazon Bedrock and Vertex AI, as lists under `bedrock` and `vertex`. A list replaces the built-in table for that platform; flags not on it are removed from requests. Leave unset to use the built-in tables.
+
+          ```yaml
+          ai:
+            gateway:
+              anthropic_betas:
+                bedrock:
+                  - context-1m-2025-08-07
+                  - interleaved-thinking-2025-05-14
+          ```
         </ResponseField>
       </Expandable>
     </ResponseField>

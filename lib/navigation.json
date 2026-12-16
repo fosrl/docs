@@ -120,6 +120,7 @@
           "pages": [
             "manage/ai/overview",
             "manage/ai/multiple-gateway-resources",
+            "manage/ai/api-translation",
             "manage/ai/virtual-api-keys",
             {
               "group": "Providers",
