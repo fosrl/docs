@@ -1,0 +1,26 @@
+---
+title: "Troubleshooting"
+description: "Common Pangolin client errors and how to fix them"
+---
+
+This page covers common errors in the Pangolin apps for Windows, Mac, Linux, iOS/iPadOS, and Android. If your problem is not listed, collect the [client logs](/manage/clients/client-logs) and include them in your support request.
+
+## Server Appears to Be Down
+
+The app shows **The server appears to be down.** when it cannot reach your Pangolin server.
+
+When you open the app, it sends a health check request over HTTPS to your Pangolin server. If the server is down, or your device cannot reach it, the health check fails and the app shows this message. While the message is shown, the app shows the last known information for your account.
+
+The message can also appear for a short time when you:
+
+- Switch DNS servers
+- Turn another VPN on the device on or off
+- Switch networks, for example from Wi-Fi to cellular
+
+The app checks again each time you open the system tray or menu bar app on desktop, or the home screen on mobile, so the message should clear on its own once the server is reachable. To force a new check, close and reopen the app, or fully quit it and start it again.
+
+If the message does not clear, make sure your Pangolin server is reachable from your device. For example, open your Pangolin dashboard in a browser on the same device.
+
+<Note>
+The health check only confirms that the app can reach your Pangolin server over HTTPS. It does not check whether a tunnel can be established. The app checks that when you select **Connect**.
+</Note>

@@ -48,7 +48,7 @@ export default async function AnalyticsPage(props: PageProps<'/'>) {
   const site = resolveSite(params);
   const scoped = { ...range, site };
   // page votes only exist on the docs
-  const showPages = site !== 'landing';
+  const showPages = !site || site === 'docs';
   const q = param(params, 'q');
   const feedbackParam = param(params, 'feedback');
   const feedback = feedbackParam === 'up' || feedbackParam === 'down' ? feedbackParam : undefined;
@@ -89,7 +89,7 @@ export default async function AnalyticsPage(props: PageProps<'/'>) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-semibold">{site ? `${siteLabel[site]} analytics` : 'Analytics'}</h1>
           <p className="text-sm text-fd-muted-foreground">
-            {range.label} · {site ? siteLabel[site] : 'docs + pangolin.net'}
+            {range.label} · {site ? siteLabel[site] : 'docs, pangolin.net and dashboard'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -226,6 +226,7 @@ export default async function AnalyticsPage(props: PageProps<'/'>) {
                   <th className="pb-2 text-start font-normal">First question</th>
                   {!site && <th className="pb-2 text-start font-normal">Site</th>}
                   <th className="pb-2 text-start font-normal">Started on</th>
+                  <th className="pb-2 text-start font-normal">User</th>
                   <th className="pb-2 text-end font-normal">Questions</th>
                   <th className="pb-2 text-end font-normal">Feedback</th>
                   <th className="pb-2 text-end font-normal">When</th>
@@ -253,6 +254,16 @@ export default async function AnalyticsPage(props: PageProps<'/'>) {
                         >
                           {t.page}
                         </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="max-w-[14rem] py-2 pe-4 text-fd-muted-foreground">
+                      {t.userEmail || t.orgId ? (
+                        <div className="truncate" title={[t.userEmail, t.orgId].filter(Boolean).join(' · ')}>
+                          {t.userEmail ?? '—'}
+                          {t.orgId && <div className="truncate text-xs">org {t.orgId}</div>}
+                        </div>
                       ) : (
                         '—'
                       )}

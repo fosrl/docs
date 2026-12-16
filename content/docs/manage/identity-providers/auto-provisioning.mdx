@@ -92,7 +92,7 @@ Assign roles based on the values in one claim, usually groups, without writing a
      <img src="/images/idp/mapping-builder-rules.jpg" alt="Mapping builder rules giving the Member role to Engineering and the Admin role to IT Admins" />
    </Frame>
 
-A user who matches several rules gets the roles from all of them. The builder saves a JMESPath expression; for the rules above, it's:
+A user who matches several rules gets the roles from all of them, if your plan includes [multiple roles per user](#multiple-roles-per-user). The builder saves a JMESPath expression; for the rules above, it's:
 
 ```text
 [contains(groupNames, 'Engineering') && ['Member'] || [], contains(groupNames, 'IT Admins') && ['Admin'] || []][]
@@ -145,9 +145,17 @@ With these claims, the first expression returns `"Admin"`:
 
 Normally, a returned role that doesn't exist in the organization is ignored. With **Create Missing Roles** on, Pangolin creates the role, with the default permissions for new roles, so you can manage roles from your identity provider alone. Review the permissions of created roles afterwards. To create a role for each of a user's groups, see [Mirror Groups as Roles](/manage/identity-providers/jmespath#mirror-groups-as-roles).
 
-<Note>
-  If your plan doesn't include multiple roles per user, a user only gets the first role the mapping returns.
-</Note>
+#### Multiple Roles per User
+
+A role mapping can give a user several roles in an organization on [Pangolin Cloud](https://pangolin.net/pricing) plans that include auto provisioning, and on self-hosted [Enterprise Edition](/self-host/enterprise-edition) (free for [personal use](/self-host/enterprise-edition/personal-use)). Both just-in-time provisioning and [directory sync](/manage/identity-providers/directory-sync) assign every role the mapping returns.
+
+On self-hosted **Community Edition**, a user can only have one role per organization. The role mapping still runs, but **each user only gets the first role it returns**. The rest are ignored, without an error.
+
+- **Order matters.** The first role is the first one in the order your mapping returns them. If a user matches several rules or groups, that order can follow your identity provider's claims, which isn't guaranteed to stay the same. Write the mapping so it returns the role you want first, or only one role, such as `contains(groupNames, 'IT Admins') && 'Admin' || 'Member'`.
+- **Create Missing Roles only creates that first role.**
+- **Fixed Roles** and the **Mapping Builder** are limited to one role and one rule. A [raw expression](#raw-expression) can still return several roles, so the first one counts.
+
+Check which role a user would get in the [Mapping Playground](/manage/identity-providers/testing#mapping-playground) or with a [test link](/manage/identity-providers/testing#test-links) before saving.
 
 ### Organization Mapping
 

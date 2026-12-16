@@ -106,6 +106,7 @@
             "manage/clients/dns",
             "manage/clients/subnet-router",
             "manage/clients/firewalls",
+            "manage/clients/troubleshooting",
             {
               "group": "Kubernetes",
               "pages": [

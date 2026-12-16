@@ -2,48 +2,70 @@
 title: "Middleware Manager"
 ---
 
-<Note>  
-This is a community guide and not officially supported. For issues, contributions, or bug reports, please use the [official GitHub repository](https://github.com/hhftechnology/middleware-manager).  
-</Note>  
+<Note>
+This is a community guide and not officially supported. For issues, contributions, or bug reports, please use the [official GitHub repository](https://github.com/hhftechnology/middleware-manager).
+</Note>
 
 ## What is Middleware Manager?
 
-The **Middleware Manager** is a microservice that extends your existing traefik deployments.  
-It provides a **web UI** to attach Traefik middlewares to resources without editing Pangolin itself.  
+The **Middleware Manager** is a small companion service for Pangolin. It sits between Pangolin and Traefik, takes the configuration Pangolin serves, and adds whatever you attach to each resource in its **web UI**: rate limits, CrowdSec, geoblocking, security headers, forward authentication, client certificates. You never edit Pangolin itself, and you never hand-write Traefik's dynamic config.
+
+With nothing set in Middleware Manager, Traefik gets exactly what Pangolin serves, byte for byte. Remove it and every route goes back to how Pangolin made it.
+
+<Frame caption="The Middleware Manager dashboard">
+<img src="/images/middleware-manager/dashboard.webp" alt="The Middleware Manager dashboard showing resource, middleware, service and plugin counts, the Pangolin data source, Traefik entry points, and the health of HTTP, TCP and UDP routers, services and middlewares" />
+</Frame>
+
+---
+
+### What's new in 5.0.0
+
+* **Post-quantum TLS.** Traefik v3.8.2 negotiates the hybrid `X25519MLKEM768` key exchange with any client that offers it. The hardened TLS and mutual TLS settings Middleware Manager creates keep it switched on, and a single switch makes them post-quantum only.
+* **Mutual TLS that runs in step with Pangolin.** Use Pangolin's own [Client Certificate (mTLS)](/manage/access-control/mtls) on some resources and Middleware Manager's on others. It spots the resources Pangolin's mTLS covers and leaves their TLS exactly as Pangolin set it. Its own client certificates work over the post-quantum handshake.
+* **An 11.7 MB image.** The compressed pull is 11.72 MB on arm64 and 11.95 MB on amd64: a static Go binary on Alpine with the UI bundled in.
+* **A new interface.** Nine screens in light and dark, a dashboard of what Traefik is running, and a live view of routers, services and middlewares.
+* **CrowdSec with AppSec on the resources you pick**, using the maintained bouncer plugin.
+* **34 middleware templates and 20 service templates** ready to use, from Authelia and Authentik to rate limits and IP allow lists.
+
+---
 
 #### Security Warning
 
-Middlewares can strengthen security but also create vulnerabilities if misconfigured.  
-* Test in staging before production.  
-* Misusing forward authentication can leak credentials.  
-* Bad rate limiter configs may be bypassed.  
-* Header misconfigurations can expose apps to XSS/CSRF.  
-* Stacking too many middlewares impacts performance.  
-* Always check provider references (`@http` vs `@file`).  
+Middleware Manager has **no login in 5.0.0**. Anyone who can reach port 3456 can change what Traefik serves. Keep it on the Docker network next to Traefik, don't route it through Traefik to the internet, and if you publish the port, bind it to `127.0.0.1` and reach it over an SSH tunnel or VPN.
+
+Middlewares can strengthen security, and a bad one can open a hole:
+* Test in staging before production.
+* Misusing forward authentication can leak credentials.
+* Bad rate limiter configs may be bypassed.
+* Header misconfigurations can expose apps to XSS/CSRF.
+* Stacking too many middlewares costs performance.
+* Always check provider references (`@http` vs `@file`).
 
 ---
 
 ### Key Use Cases
-* External authentication (Authelia, Authentik, JWT)  
-* Security headers and CSP policies  
-* Geographic IP blocking  
-* Rate limiting / DDoS protection  
-* Redirects & path rewrites  
-* CrowdSec and other security tool integrations  
+* External authentication (Authelia, Authentik, Tiny Auth, JWT)
+* Security headers and CSP policies
+* Post-quantum TLS and client certificates (mTLS)
+* CrowdSec and AppSec on selected resources
+* Rate limiting and in-flight request limits
+* Redirects and path rewrites
+* Custom services: load balancing, weighted, mirroring and failover
 
 ---
 
 ## Prerequisites
-* A running **Pangolin v1.0.0+**  
-* Docker + Docker Compose  
-* Basic Traefik knowledge  
-* Admin access to your Pangolin host  
+* A running **Pangolin** stack (checked with Pangolin 1.28.3)
+* **Traefik v3.2+**. Post-quantum TLS was checked on **v3.8.2**, so bump the image tag if you want it. The installer's `traefik:v3.7` works for everything else.
+* Docker + Docker Compose
+* Basic Traefik knowledge
+* Admin access to your Pangolin host
 
 ---
 
 ## Step 1: Add Middleware Manager Service
 
-Update your `docker-compose.yml`:
+Add this to the `docker-compose.yml` the Pangolin installer wrote, next to Pangolin, Gerbil and Traefik:
 
 ```yaml
 middleware-manager:
@@ -52,120 +74,231 @@ middleware-manager:
   restart: unless-stopped
   volumes:
     - ./data:/data
-    - ./config/traefik/rules:/conf
-    - ./config/middleware-manager/templates.yaml:/app/config/templates.yaml  # Optional custom templates
+    - ./config/middleware-manager:/app/config
+    - ./config/traefik:/etc/traefik          # Traefik's static config folder
   environment:
+    - ACTIVE_DATA_SOURCE=pangolin
     - PANGOLIN_API_URL=http://pangolin:3001/api/v1
-    - TRAEFIK_CONF_DIR=/conf
+    - TRAEFIK_API_URL=http://gerbil:8080      # Traefik's API, for the live view
+    - TRAEFIK_STATIC_CONFIG_PATH=/etc/traefik/traefik_config.yml
     - DB_PATH=/data/middleware.db
     - PORT=3456
   ports:
-    - "3456:3456"
-````
+    - "127.0.0.1:3456:3456"
+```
+
+A few notes on that file:
+
+* In the installer layout Traefik shares Gerbil's network, so its API answers at `gerbil:8080`. If your Traefik runs as its own service, use `http://traefik:8080`. Traefik's API has to be on (`api.insecure: true`, which the installer already sets).
+* Mounting `./config/traefik` at `/etc/traefik` puts it at the same path Traefik uses. Middleware Manager writes plugin installs into `traefik_config.yml` there, and its mTLS certificate authority lands somewhere Traefik can read it.
+* `./data/middleware.db` holds every setting and your certificate authority. Back it up.
 
 ---
 
 ## Step 2: Create Required Directories
 
 ```bash
-mkdir -p ./config/traefik/rules
+mkdir -p ./data
 mkdir -p ./config/middleware-manager
 ```
 
-Move any dynamic configs into `./config/traefik/rules`.
-
 ---
 
-## Step 3: Update Traefik Volumes & Providers
+## Step 3: Point Traefik at Middleware Manager
 
-In your `traefik` service:
-
-```yaml
-volumes:
-  - ./config/traefik:/etc/traefik:ro
-  - ./config/letsencrypt:/letsencrypt
-  - ./config/traefik/logs:/var/log/traefik
-  - ./config/traefik/rules:/rules   # required
-```
-
-In `traefik_config.yml`:
+In `./config/traefik/traefik_config.yml`, swap Pangolin's HTTP provider endpoint for Middleware Manager's. Keep the file provider as it is.
 
 ```yaml
 providers:
+  http:
+    endpoint: "http://middleware-manager:3456/api/v1/traefik-config"
+    pollInterval: "5s"
   file:
-    directory: "/rules"
-    watch: true
+    filename: "/etc/traefik/dynamic_config.yml"
 ```
+
+If the name `middleware-manager` doesn't resolve from Traefik, look up the container's IP and use that in the endpoint instead (for example `http://172.17.1.3:3456/api/v1/traefik-config`):
+
+```bash
+docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' middleware-manager
+```
+
+**If Pangolin's `traefik.config_token` is set**, Pangolin answers 401 without it. Enter the same token as the bearer token of the Pangolin data source under **Settings** in the UI. Then also set `PROVIDER_TOKEN` on Middleware Manager to a long random value and have Traefik send it, so the config that token protects isn't readable by anyone who can reach port 3456:
+
+```yaml
+providers:
+  http:
+    endpoint: "http://middleware-manager:3456/api/v1/traefik-config"
+    pollInterval: "5s"
+    headers:
+      Authorization: "Bearer <your PROVIDER_TOKEN value>"
+```
+
+To take Middleware Manager out again, point the endpoint back at `http://pangolin:3001/api/v1/traefik-config` and restart Traefik.
 
 ---
 
-
 ## Step 4: Start Services
+
+Start Middleware Manager, then restart Traefik so it picks up the new endpoint:
 
 ```bash
 docker compose up -d
+docker compose restart traefik
 ```
 
 ---
 
 ## Step 5: Access the UI
 
-Middleware Manager runs at:
-👉 [http://localhost:3456](http://localhost:3456)
+The port is bound to `127.0.0.1`, so from your own machine open an SSH tunnel to the server:
+
+```bash
+ssh -L 3456:localhost:3456 user@your-server
+```
+
+Then browse to 👉 [http://localhost:3456](http://localhost:3456)
+
+Your Pangolin resources show up under **Resources** within 30 seconds. On **Settings**, press **Test the saved connection** for Pangolin to confirm it's reading the right API. For a scripted check, `curl http://localhost:3456/ready` answers 200 once the database and Pangolin both respond, and 503 naming whichever one failed.
+
+---
+
+## Adding a Middleware to a Resource
+
+Rate limiting one resource, start to finish:
+
+1. Open **Middlewares**, then **Rate Limit**. Set `average` and `burst`, and save.
+2. Open **Resources**, pick the resource, and stay on its **Middlewares** tab.
+3. Choose **Rate Limit**, give it a priority, and press **Add middleware**.
+
+Saving clears the cache, so with `pollInterval: 5s` Traefik has the change within five seconds. A higher priority runs earlier, and everything you add runs before the router's own middlewares, Pangolin's authentication included. Middlewares from other providers, like `crowdsec@file`, can be attached from the lower panel.
+
+<Frame caption="A resource with Rate Limit, Standard Security Headers and crowdsec@file attached">
+<img src="/images/middleware-manager/resource-middlewares.webp" alt="A resource's Middlewares tab listing Rate Limit and Standard Security Headers from Middleware Manager, and crowdsec@file from another provider, each with a priority" />
+</Frame>
+
+The other tabs on a resource let you send it to a custom **Service**, set its **Router** priority and request headers, and turn on hardened TLS, mutual TLS and secure headers under **Security**.
 
 ---
 
 ## Common Middleware Examples
 
+Middleware configuration is edited as JSON in the UI. The shipped templates are a good starting point: open one, change it, save it. Templates you've edited are never overwritten on upgrade.
+
 ### Rate Limiting
 
-```yaml
-middlewares:
-  - id: "rate-limit"
-    type: "rateLimit"
-    config:
-      average: 100
-      burst: 50
+```json
+{
+  "average": 100,
+  "burst": 50
+}
 ```
 
 ### Security Headers
 
-```yaml
-middlewares:
-  - id: "security-headers"
-    type: "headers"
-    config:
-      customResponseHeaders:
-        Server: ""
-        X-Powered-By: ""
-      browserXSSFilter: true
-      contentTypeNosniff: true
-      forceSTSHeader: true
-      stsSeconds: 63072000
+```json
+{
+  "customResponseHeaders": {
+    "Server": "",
+    "X-Powered-By": ""
+  },
+  "browserXssFilter": true,
+  "contentTypeNosniff": true,
+  "forceSTSHeader": true,
+  "stsSeconds": 63072000
+}
 ```
+
+For forward-auth templates (Authelia, Authentik, Tiny Auth), change `address` to point at your own auth server.
+
+---
+
+## Post-Quantum TLS
+
+Someone recording your traffic today could read it later once a large enough quantum computer exists. `X25519MLKEM768` pairs classical X25519 with the post-quantum ML-KEM, and the connection stays private unless both are broken.
+
+Go, and so Traefik, offers `X25519MLKEM768` first whenever a TLS option doesn't list curves. Pangolin doesn't list any, so its routes already negotiate it with a current browser. Older versions of Middleware Manager wrote a classical curve list into their TLS options, which quietly turned that off. In 5.0.0 its hardened TLS (`mm-tls-hardened`) and mutual TLS (`mm-mtls-verify`) options leave the list alone.
+
+To go further, open **Security**, then **TLS**, and turn on **Post-quantum only**. Middleware Manager's options switch to TLS 1.3 with `curvePreferences: [X25519MLKEM768]`, and anything that can't do the hybrid exchange is refused at the handshake. That covers older browsers, curl on an old OpenSSL, and plenty of embedded clients, so check what talks to those resources before you flip it. Only resources using Middleware Manager's hardened TLS or mutual TLS are affected. Pangolin's own TLS options are never changed.
+
+<Frame caption="The post-quantum only switch">
+<img src="/images/middleware-manager/security-tls.webp" alt="The Security page's TLS tab explaining post-quantum key exchange, with the Post-quantum only switch turned off" />
+</Frame>
+
+To check what a connection negotiated, open the site in a current Chrome and look at the key exchange in the DevTools **Security** panel.
+
+---
+
+## Mutual TLS with Pangolin
+
+Pangolin has its own [Client Certificate (mTLS)](/manage/access-control/mtls) authentication, where you bring a CA and upload it on the resource. Middleware Manager has a separate mTLS that creates the CA and the client certificates for you. You can run both on one Pangolin install.
+
+On every poll Middleware Manager checks which routers use a Pangolin TLS option that asks for client certificates. On those resources it keeps Pangolin's TLS settings untouched, and the resource's **Security** tab says so instead of offering a switch that would fight Pangolin. Middlewares still attach to them as normal.
+
+<Frame caption="A resource under Pangolin's own mTLS keeps Pangolin's TLS settings">
+<img src="/images/middleware-manager/resource-security-pangolin-mtls.webp" alt="A resource's Security tab noting that Pangolin's own mutual TLS covers the resource, so its TLS settings stay as Pangolin set them" />
+</Frame>
+
+To protect a resource with Middleware Manager's mTLS:
+
+1. Install the `mtlswhitelist` plugin from **Plugins** and restart Traefik.
+2. In **Security**, then **Mutual TLS**, set the certificate folder. It has to sit inside `MTLS_CERTS_ROOT` (default `/etc/traefik`) and be mounted into Traefik at the same path, which the Step 1 mounts already do. Create the certificate authority, then turn mutual TLS on.
+3. Create a client certificate for each device and download its `.p12` file. **Each file downloads once.** After that Middleware Manager throws away the private key, so keep the file. Tick **Older device format** for iOS.
+4. On the resource's **Security** tab, turn **Mutual TLS** on. A request without a certificate from your CA gets your refusal message instead of the site.
+
+<Frame caption="Certificate authority and client certificates">
+<img src="/images/middleware-manager/security-mtls.webp" alt="The Mutual TLS tab with the certificate authority, two issued client certificates, and the form to create a new one" />
+</Frame>
+
+Traefik has no revocation list, so **revoking a certificate doesn't stop it working**. To lock out a lost device, delete the CA, create a new one and reissue certificates to your other devices. Back up `middleware.db` too, because the CA lives there and losing it means replacing every certificate it issued.
+
+---
+
+## CrowdSec on Individual Resources
+
+The shipped **Crowdsec** template uses the maintained [crowdsec-bouncer-traefik-plugin](https://plugins.traefik.io/plugins/6335346ca4caa9ddeffda116/crowdsec-bouncer-traefik-plugin) with AppSec on, so you can protect only the resources you choose. In short: run CrowdSec with AppSec on port 7422, create a key with `docker exec crowdsec cscli bouncers add traefik-bouncer -o raw`, load the plugin in Traefik as `crowdsec`, paste the key into the template's `crowdsecLapiKey`, and attach **Crowdsec** to a resource.
+
+Don't also put CrowdSec on the `websecure` entryPoint if you want it per resource, because an entryPoint middleware runs for every router. CrowdSec also fails closed: a wrong key or an unreachable AppSec makes the resource answer 403 to everyone outside the trusted ranges. The full walkthrough, including how to test with a temporary ban, is in the project [README](https://github.com/hhftechnology/middleware-manager#crowdsec-on-individual-resources).
+
+---
+
+## Upgrading
+
+**If you followed the older version of this guide** (a `./config/traefik/rules` folder mounted at `/conf`, with Traefik's file provider reading `/rules`), switch to the setup above. Traefik now reads Middleware Manager through its HTTP provider, in place of Pangolin's endpoint, and the `/rules` volume and directory provider aren't needed any more.
+
+**From 4.x to 5.0.0:**
+* Copy `middleware.db` somewhere outside the container before the first start. The migration also takes its own `middleware.db.backup-5.0.0-<timestamp>`, but that won't help if the volume goes.
+* `TRAEFIK_STATIC_CONFIG_PATH` has to point at a `.yml` or `.yaml` file.
+* The TLS options are renamed `mm-tls-hardened` and `mm-mtls-verify`. Anything referring to `tls-hardened` or `mtls-verify` by the old name needs updating.
+* Certificates in the mTLS folder must sit inside `MTLS_CERTS_ROOT`.
+* A data source on `localhost` or `127.0.0.1` needs `ALLOW_LOCAL_DATA_SOURCES=true`.
+* Download any client certificate bundle you still need. After its first download under 5.0.0, the bundle and its key are gone.
+
+The full list is in the [CHANGELOG](https://github.com/hhftechnology/middleware-manager/blob/main/CHANGELOG.md).
 
 ---
 
 ## Troubleshooting
 
-* **Service does not exist** → Check `@http` or `@file` suffix in references
-* **Middleware does not exist** → Verify config and required plugins
-* **No changes applied** → Check Traefik logs, middleware priority, restart services
-* **UI not showing resources** → Confirm `PANGOLIN_API_URL` and network connectivity
-* **Database errors** → Check `./data` permissions, or reset `middleware.db`
-* **CrowdSec errors → Ensure the crowdsec container is running; middlewares fail if the service is down.
-* **Protecting Pangolin itself** → Apply middlewares (e.g. geoblock, headers) directly on the websecure entryPoint to cover all traffic.
-* **Applying to many services** → Attach middleware to entryPoints instead of individual resources to cover all subdomains at once.
-* **TCP / SMTP with STARTTLS** → Not supported. Traefik cannot handle STARTTLS negotiation (only implicit TLS like SMTPS on 465).
+* **A setting doesn't take effect** → `curl http://localhost:3456/api/traefik-config/status` lists every override that wasn't applied, with a reason. `pangolin_mtls` means Pangolin's own mTLS covers that resource, `upstream_tls_options` means Pangolin already picked TLS options for the router, and `file_provider_reference` means a chain names an `@file` middleware that doesn't exist.
+* **Pangolin answers 401** → `traefik.config_token` is set. Enter it as the Pangolin data source's bearer token in **Settings**.
+* **Traefik logs a provider error** → Check Traefik can reach the endpoint in its HTTP provider, and that `/ready` answers 200.
+* **UI not showing resources** → Confirm `PANGOLIN_API_URL`, run the connection test in **Settings**, and check both containers are on the `pangolin` network.
+* **Plugin doesn't load** → `TRAEFIK_STATIC_CONFIG_PATH` must be the file Traefik reads, mounted into both containers. Restart Traefik after installing, since plugins only load at startup. The plugin's name under `experimental.plugins` must match the first key in the middleware's config.
+* **Some clients can't connect after turning on Post-quantum only** → Expected. They don't support `X25519MLKEM768`. Turn the switch off, or update the client.
+* **Service does not exist** → Check the `@http` or `@file` suffix in references.
+* **CrowdSec answers 403 to everything** → Wrong bouncer key or AppSec unreachable. Set `crowdsecAppsecEnabled: false` if you don't run AppSec.
+* **Protecting Pangolin itself** → Apply middlewares (e.g. headers) directly on the `websecure` entryPoint to cover all traffic.
+* **TCP / SMTP with STARTTLS** → Not supported. Traefik can't handle STARTTLS negotiation (only implicit TLS like SMTPS on 465).
+* **More detail** → Set `LOG_LEVEL=debug`. Each failed request's log line carries the request id shown in the error body.
 
 ---
 
 ## Final Notes
 
-The Middleware Manager gives you a UI to work with Traefik’s powerful middleware ecosystem.
+Keep the container running. Traefik polls it every few seconds, so your additions only last while it answers. If Pangolin goes unreachable, Middleware Manager keeps serving the last configuration that worked.
 
-* Start with simple configs → test thoroughly → expand gradually.
-* Use templates where possible.
-* Always validate in staging before production.
-
-
+* Start with one middleware on one resource, test it, then expand.
+* Use the templates where you can.
+* Back up `./data/middleware.db`.
+* The full environment variable reference is in the project [README](https://github.com/hhftechnology/middleware-manager#environment-variables), and questions go to the [community forum](https://forum.hhf.technology) or [Discord](https://discord.gg/HDCt9MjyMJ).

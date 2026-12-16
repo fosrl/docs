@@ -40,10 +40,11 @@ For more details, please refer to the following resources:
 
 ### Middleware Manager
 
-The Middlware manager is a microservice that allows you to add custom middleware to Pangolin / Traefik resources.
+The Middleware Manager sits between Pangolin and Traefik and adds middlewares to individual Pangolin resources from a web UI: rate limits, CrowdSec with AppSec, security headers, forward authentication and more. Version 5.0.0 adds post-quantum TLS (`X25519MLKEM768`, with an optional post-quantum-only switch) and its own mutual TLS, which runs alongside Pangolin's Client Certificate (mTLS) without touching the resources Pangolin covers. The image is an 11.7 MB pull.
 
 For more details, please refer to the following resources:
 
+- [Community Guide](/self-host/community-guides/middlewaremanager)
 - [Github Repository](https://github.com/hhftechnology/middleware-manager)
 
 ## Metrics

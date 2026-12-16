@@ -130,6 +130,8 @@ To give roles based on Google groups, or to sync users before they sign in, cont
 
 The API integration uses a Google Cloud **service account** to read your Workspace directory through the [Admin SDK Directory API](https://developers.google.com/workspace/admin/directory/reference/rest). It is read-only: Pangolin never changes anything in Google Workspace.
 
+This is also what powers [directory sync](/manage/identity-providers/directory-sync), so you don't need SCIM or automatic user provisioning set up in Google Workspace to keep users and groups in sync.
+
 The service account can get its access in one of two ways:
 
 | | Domain-wide delegation (recommended) | Admin role on the service account |
