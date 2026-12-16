@@ -129,7 +129,7 @@ Signing in proves who someone is. Provisioning decides whether they belong to an
 
 - **[Manual provisioning](/manage/identity-providers/manual-provisioning)** is on by default. Turning it off means the identity provider can't be selected when creating a user.
 - **[Auto provisioning (JIT)](/manage/identity-providers/auto-provisioning)** evaluates [org and role mappings](/manage/identity-providers/auto-provisioning#mappings) against the user's claims every time they sign in.
-- **[Directory sync](/manage/identity-providers/directory-sync)** runs the same mappings against every user in your Google or Azure directory, so new hires show up and leavers lose access without anyone signing in. It needs the [API integration](#api-integration).
+- **[Directory sync](/manage/identity-providers/directory-sync)** runs the same mappings against every user in your Google or Azure directory, so new hires show up and leavers lose access without anyone signing in. It is Pangolin's alternative to SCIM provisioning and needs the [API integration](#api-integration), not a SCIM endpoint.
 
 Users added manually are never changed or removed by just-in-time provisioning or directory sync. Pangolin tracks which memberships it manages and only updates those.
 
@@ -138,7 +138,7 @@ Users added manually are never changed or removed by just-in-time provisioning o
 For Google and Azure Entra ID, the **Integration** tab connects Pangolin to the provider's directory API, with read-only access to users and groups. With it on:
 
 - **Group claims at sign-in.** When a user signs in with just-in-time provisioning on, Pangolin looks up their groups (including nested groups) and adds them to the claims as `groups` (group IDs) and `groupNames` (display names) before the mappings run. Google ID tokens never include groups, and Entra tokens often leave some out, so this is what makes group-based roles work.
-- **Directory sync** becomes available.
+- **Directory sync** becomes available, for SCIM-style provisioning and deprovisioning without a SCIM setup.
 - **Permanent user ID migration** becomes available for identity providers created before 1.28.
 
 If the group lookup fails during sign-in (for example, the provider's API is down), sign-in still continues with the ID token claims alone.

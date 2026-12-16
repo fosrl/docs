@@ -123,6 +123,8 @@ To give roles based on Entra groups, or to sync users before they sign in, conti
 
 The API integration reads users and groups through [Microsoft Graph](https://learn.microsoft.com/graph/overview), using the app registration's client ID and secret. It is read-only: Pangolin never changes anything in Entra ID.
 
+This is also what powers [directory sync](/manage/identity-providers/directory-sync), so you don't need to set up SCIM provisioning (an enterprise application with automatic provisioning) in Entra ID to keep users and groups in sync.
+
 <Steps>
 <Step title="Add Microsoft Graph application permissions">
   On the app registration, go to **API permissions** and click **Add a permission** → **Microsoft Graph** → **Application permissions**. Search for and select:
