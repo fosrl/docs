@@ -1,6 +1,6 @@
 ---
 title: "Directory Sync"
-description: "Create, update and remove users in the background from your Google Workspace or Microsoft Entra ID directory"
+description: "Create, update and remove users in the background from your Google Workspace or Microsoft Entra ID directory, without setting up SCIM provisioning"
 ---
 
 <Note>
@@ -16,6 +16,8 @@ Directory sync keeps an organization's users in step with your identity provider
 - **New hires** who match your mappings are added before their first sign-in, so you can share resources with them straight away.
 - **Group changes** update their roles within minutes.
 - **Leavers**, meaning users who are deleted, suspended or disabled, or who no longer match your mappings, are removed from the organization.
+
+Directory sync does the job SCIM provisioning does in other tools, but you don't need to set up a SCIM endpoint or a provisioning app in your identity provider. See [Directory Sync and SCIM](#directory-sync-and-scim).
 
 Directory sync uses the same [org and role mappings](/manage/identity-providers/auto-provisioning#mappings) as just-in-time provisioning. Because a synced user has never signed in, there is no ID token to run them on. Instead, Pangolin builds a [claims object](#the-claims-object) for each user from the directory, in the same shape as the sign-in claims.
 
@@ -104,6 +106,16 @@ If the plan or license no longer includes directory sync, it pauses. Nothing is 
 ### Global Identity Providers
 
 For a [global identity provider](/manage/identity-providers/add-an-idp#global-identity-providers), sync evaluates every organization on the server, with that organization's policy or the default mappings, exactly like [just-in-time provisioning does](/manage/identity-providers/auto-provisioning#how-policies-are-evaluated). Set an organization mapping so users only join the organizations they should.
+
+## Directory Sync and SCIM
+
+Many applications provision users with SCIM (System for Cross-domain Identity Management): the identity provider pushes users and group changes to a SCIM endpoint on the application. Pangolin doesn't offer a SCIM endpoint. Directory sync works the other way round: Pangolin pulls users and groups from the directory through the read-only [API integration](/manage/identity-providers/add-an-idp#api-integration) every 5 minutes.
+
+In practice it covers the same SCIM use cases, such as onboarding new hires before they sign in, updating roles when groups change, and deprovisioning leavers, with these differences:
+
+- There is no SCIM provisioning app to set up in Google Workspace or Microsoft Entra ID. The same app or service account used for sign-in and group lookup is enough.
+- Who gets access and with which roles is decided by Pangolin's [org and role mappings](/manage/identity-providers/auto-provisioning#mappings), not by assignments to a SCIM app.
+- Changes are picked up on the next sync, within about 5 minutes, rather than pushed straight away.
 
 ## The Claims Object
 
