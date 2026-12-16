@@ -67,6 +67,10 @@ Pangolin needs to know the original client IP address for features like rate lim
 **Automatic Configuration**: Pangolin installer versions 1.14.0 and greater automatically add Badger to all Pangolin routes in Traefik. If you're using a newer installer, no manual configuration is needed.
 </Info>
 
+<Note>
+This does not apply to CrowdSec, because the CrowdSec middleware runs before Badger. If you use CrowdSec, see [CrowdSec with Cloudflare Proxy](/self-host/community-guides/crowdsec#cloudflare-proxy).
+</Note>
+
 #### Manual Configuration
 
 If you're using an older installer or need to manually configure Badger, add it to your Traefik configuration. Badger must be applied to all routers that handle Pangolin traffic (API, dashboard, and WebSocket routes):
