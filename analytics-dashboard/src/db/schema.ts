@@ -25,6 +25,9 @@ export const docsChatThreadTable = pgTable(
     site: varchar('site', { length: 16 }).$type<Site>().notNull().default('docs'),
     visitorId: varchar('visitor_id', { length: 64 }),
     page: text('page'),
+    // dashboard chats only: the org the user was in and their email
+    orgId: varchar('org_id', { length: 64 }),
+    userEmail: varchar('user_email', { length: 320 }),
     firstQuestion: text('first_question').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

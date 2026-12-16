@@ -299,20 +299,17 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const fresh = results.query === q && !loading ? data : undefined;
   const logSearch = useSearchLog(q, fresh?.length);
 
-  const wordCount = q ? q.split(/\s+/).filter(Boolean).length : 0;
-  const showAsk = wordCount >= 3;
-
   const groups = useMemo(() => {
     if (!q) return [{ label: 'Popular', items: QUICK_LINKS }];
     const result: { label?: string; items: Item[] }[] = [];
-    if (showAsk) result.push({ items: [{ kind: 'ask', key: 'ask', query: q }] });
+    result.push({ items: [{ kind: 'ask', key: 'ask', query: q }] });
     if (data?.length)
       result.push({
         label: 'Documentation',
         items: data.map((r) => ({ kind: 'docs', key: `d-${r.url}`, ...r })),
       });
     return result;
-  }, [q, data, showAsk]);
+  }, [q, data]);
 
   const items = groups.flatMap((g) => g.items);
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
@@ -445,8 +442,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           ))}
           {q && !loading && data && !data.length && (
             <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-              No pages match <q>{q}</q>
-              {showAsk ? '. Try asking Pangolin AI instead.' : '.'}
+              No pages match <q>{q}</q>. Try asking Pangolin AI instead.
             </p>
           )}
           {q && error && !data && (

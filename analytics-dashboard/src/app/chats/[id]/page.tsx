@@ -38,7 +38,9 @@ export default async function ChatPage(props: PageProps<'/chats/[id]'>) {
               </a>
             </>
           )}
-          {thread.visitorId && <> · visitor {thread.visitorId.slice(0, 8)}</>}
+          {thread.userEmail && <> · {thread.userEmail}</>}
+          {thread.orgId && <> · org {thread.orgId}</>}
+          {!thread.userEmail && thread.visitorId && <> · visitor {thread.visitorId.slice(0, 8)}</>}
         </p>
       </div>
 

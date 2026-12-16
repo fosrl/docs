@@ -39,7 +39,7 @@ export async function getSummary(range: Range) {
   const { site } = range;
   const [[pages], [responses], [threads], [questions], [searches]] = await Promise.all([
     // page votes only exist on the docs
-    site === 'landing'
+    site && site !== 'docs'
       ? [{ up: 0, down: 0 }]
       : db
           .select({ up: upvotes(pageVote.vote), down: downvotes(pageVote.vote) })
@@ -164,6 +164,8 @@ export async function getThreads({ q, feedback, offset = 0, limit = 25, ...range
       site: thread.site,
       firstQuestion: thread.firstQuestion,
       page: thread.page,
+      orgId: thread.orgId,
+      userEmail: thread.userEmail,
       createdAt: thread.createdAt,
       // Drizzle leaves columns unqualified in a single-table select, so these correlated
       // subqueries alias the inner table and name the outer one explicitly
@@ -230,6 +232,8 @@ export async function getThread(id: string) {
     site: row.site,
     page: row.page,
     visitorId: row.visitorId,
+    orgId: row.orgId,
+    userEmail: row.userEmail,
     createdAt: row.createdAt.getTime(),
     messages: messages.map((m) => ({
       ...m,
