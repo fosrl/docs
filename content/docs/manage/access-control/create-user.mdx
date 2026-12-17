@@ -11,7 +11,7 @@ Users can be added to organizations. When a user is added to Pangolin, there is 
 Because the global user exists and a per‑organization user exists, a user invited to an organization may be able to create a new organization. You can disable this functionality via a flag in the config file in self‑hosted Pangolin. [Check out the config file documentation](/self-host/advanced/config-file#feature-flags).
 </Tip>
 
-When removing a user from an organization, their account still exists. To completely delete their account, visit the server admin panel as the server admin and delete the global user in the users table.
+When removing a user from an organization, their account still exists. On a self-hosted server, to completely delete their account, open the [Server Admin](/self-host/advanced/server-admin) panel as a server admin and delete the user from **All Users**.
 
 <Frame>
   <img src="/images/users-table.png" alt="Users table in the Pangolin dashboard"/>
@@ -38,6 +38,10 @@ On each resource, you define which roles are allowed to access it. A user’s ef
 You can create as many custom roles as you need in Pangolin. Each role has a name and a description. The name is the display label and also acts as the unique identifier, so two roles cannot share the exact same name.
 
 To change which roles a user has, open that user’s settings and select the roles they should belong to.
+
+<Note>
+The **Admin** role is an organization role. It is not the same as a self-hosted [server admin](/self-host/advanced/server-admin), which is a management account for the server and doesn't come with access to any organization's resources.
+</Note>
 
 To see how to configure SSH access on a role see [SSH Access](/manage/ssh#configuring-role-permissions).
 

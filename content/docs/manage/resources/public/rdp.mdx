@@ -56,3 +56,12 @@ Pangolin routes through the site that is online and healthiest, using the same i
 RDP public resources are protocol-aware and support the full set of Pangolin [authentication and access rules](/manage/resources/public/authentication), including platform SSO, identity providers, user/role assignments, and context-based allow/deny rules. You can share these settings across resources with a [resource policy](/manage/resources/public/resource-policies).
 
 RDP session credentials (Windows username and password) are entered in the browser-rendered client after Pangolin authentication succeeds.
+
+## Troubleshooting
+
+### "read RDCleanPath request: not enough bytes"
+
+This error usually means the site can't reach the RDP server at the destination and port configured on the resource. The site proxies requests over the local network to the RDP server, so check the following:
+
+- Confirm that the RDP server is running and accepting connections on that address and port.
+- Verify that the machine running the site connector can reach that destination over the local network.
