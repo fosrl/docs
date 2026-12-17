@@ -71,9 +71,22 @@ The settings below match the client connection settings. See [Connection Setting
 | DNS Over Tunnel               | Send DNS queries through the tunnel for remote resolution. The DNS server must be defined as a Pangolin resource.                                               |
 | Primary Upstream DNS Server   | The DNS server for queries that aren't Pangolin aliases. Must be an IPv4 or IPv6 address.                                                                       |
 | Secondary Upstream DNS Server | A fallback upstream DNS server. Must be an IPv4 or IPv6 address.                                                                                                |
-| Match Domains                 | One wildcard pattern per line, such as `*.proxy.internal`. Only matching queries go to the upstream DNS servers; everything else uses the device's DNS servers. |
+| Match Domains                 | Wildcard patterns, such as `*.proxy.internal`. Only matching queries are resolved through Pangolin; everything else uses the device's DNS servers. Each domain can have its own DNS servers and a choice of how to reach them, described below. |
 
 The primary and secondary upstream DNS servers are managed together: if you set either one, the client uses only the servers you set.
+
+Each match domain has these fields:
+
+- **Domain**: the wildcard pattern.
+- **DNS Servers**: optional IP addresses, separated by commas, that this domain's queries go to. When blank, the domain uses the upstream DNS servers.
+- **Send Queries**: **Through the tunnel** or **Over the local network**. **Follow DNS Over Tunnel** uses the DNS Over Tunnel setting. Servers reached through the tunnel must be IPv4 addresses covered by a resource the user can access.
+
+A query that matches several domains uses the first one in the list. See [Send a Domain to Its Own DNS Servers](/manage/clients/dns#send-a-domain-to-its-own-dns-servers).
+
+<Note>
+    Clients that don't support per-domain DNS servers still get the list of
+    patterns, and send every matching query to the upstream DNS servers.
+</Note>
 
 ### Exit Node
 

@@ -83,6 +83,8 @@ By default, when match domains are not set, all DNS queries are sent to the conf
 
 **How it works**: With no match domains configured, every query is forwarded to your Upstream DNS Server. With match domains set, only queries that match the list are forwarded upstream; the rest use the system's default DNS servers.
 
+Each match domain can also name its own DNS servers and whether to reach them through the tunnel, so different domains go to different servers. Entries without servers use your Upstream DNS Server. See [Send a Domain to Its Own DNS Servers](/manage/clients/dns#send-a-domain-to-its-own-dns-servers).
+
 ### Exit Nodes Take Precedence Over Resources
 
 By default this is disabled. When a client is connected using an exit node other Pangolin resources will still be accessible and resolvable even on other sites not designated on the exit node resource. In this way Pangolin is still split tunneling these destinations. By enabling this setting, you are configuring Pangolin to ignore other resources outside of the exit node. All traffic will flow to and through the exit node resource and DNS aliases and subnets on other resources will no longer function.

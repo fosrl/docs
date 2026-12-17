@@ -113,8 +113,8 @@ Most keys in the `Config` object below can be set in either file. If the same ke
       **Can be set per organization.** Optional secondary upstream DNS server used as a fallback when the primary is unavailable.
     </ResponseField>
 
-    <ResponseField name="dnsMatchDomains" type="array of strings">
-      **Can be set per organization.** Optional whitelist of domains sent to the configured upstream DNS server. When unset, all queries go to upstream DNS. When set, only matching queries use your Upstream DNS Server; all other requests use the system's DNS servers. Supports wildcards such as `*.proxy.internal`.
+    <ResponseField name="dnsMatchDomains" type="array of strings or objects">
+      **Can be set per organization.** Optional whitelist of domains resolved through Pangolin. When unset, all queries go to upstream DNS. When set, only matching queries use Pangolin; all other requests use the system's DNS servers. Each entry is either a wildcard pattern such as `*.proxy.internal`, which uses your Upstream DNS Server, or an object that sends the pattern to its own DNS servers, such as `{"domain": "*.corp.internal", "servers": ["10.0.0.53"], "tunnel": true}`. `servers` and `tunnel` are optional; without `tunnel`, the entry follows DNS Over Tunnel. See [Send a Domain to Its Own DNS Servers](/manage/clients/dns#send-a-domain-to-its-own-dns-servers).
     </ResponseField>
 
     <ResponseField name="defaultServerURL" type="string">

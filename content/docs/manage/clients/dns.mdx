@@ -24,7 +24,9 @@ flowchart TD
   M -- Yes --> S[System DNS<br/>outside the tunnel]
   M -- No --> L{Pangolin record for<br/>this name?}
   L -- Yes --> A[Answer with the<br/>resource's overlay address]
-  L -- No --> T{DNS over tunnel?}
+  L -- No --> E{Matching entry has<br/>its own DNS servers?}
+  E -- Yes --> D[The entry's DNS servers,<br/>through the tunnel or not]
+  E -- No --> T{DNS over tunnel?}
   T -- No --> U[Upstream DNS<br/>outside the tunnel]
   T -- Yes --> V[Upstream DNS<br/>through the tunnel to a site]
 ```
@@ -32,7 +34,7 @@ flowchart TD
 1. **DNS filtering.** If the device's roles have [DNS blocking](/manage/internet-security/dns-filtering/how-it-works) on, the resolver checks the name against the block list first. A blocked name gets an `NXDOMAIN` answer, or the address of the [placeholder page](/manage/internet-security/dns-filtering/placeholder-page) for lists that use it. Allow lists and Pangolin aliases are never blocked.
 2. **Match domains filter.** If [match domains](#match-domains) are set and the name does not match any pattern, the query goes straight to your system's original DNS servers. It never reaches Pangolin records or the upstream server.
 3. **Local Pangolin records.** For `A`, `AAAA`, and `PTR` queries, the resolver checks the records Pangolin pushed for the resources you can access. If the name matches, the resolver answers right away.
-4. **Upstream forwarding.** Anything else goes to the [upstream DNS servers](#upstream-dns). With [DNS over tunnel](#dns-over-tunnel) on, those queries go through the tunnel to a site instead of out your local network.
+4. **Upstream forwarding.** Anything else goes to the [upstream DNS servers](#upstream-dns). With [DNS over tunnel](#dns-over-tunnel) on, those queries go through the tunnel to a site instead of out your local network. If the name matched a match domain that [names its own DNS servers](#send-a-domain-to-its-own-dns-servers), it goes to those servers instead.
 
 ### What Pangolin Records Resolve To
 
@@ -206,7 +208,7 @@ When match domains are set:
 
 | Query name | Path |
 |------------|------|
-| Matches a pattern | Pangolin records first, then upstream DNS, through the tunnel if DNS over tunnel is on |
+| Matches a pattern | Pangolin records first, then the entry's own DNS servers if it has any, otherwise upstream DNS. Through the tunnel if the entry says so, or else if DNS over tunnel is on |
 | Does not match | Sent straight to the system's original DNS servers, outside the tunnel, skipping Pangolin records and upstream DNS |
 
 Match domains don't bypass [DNS filtering](/manage/internet-security/dns-filtering/how-it-works). Blocked names are refused before the match domains check, so a name outside your patterns is still blocked if it's on one of your roles' block lists.
@@ -230,6 +232,32 @@ pangolin up --match-domains "*.corp.internal,*.apps.example.com"
 - The device has another VPN or a corporate DNS setup that must keep resolving its own names.
 - You want to keep public lookups away from Pangolin entirely, for example for latency or for logging on the upstream server.
 
+#### Send a Domain to Its Own DNS Servers
+
+Each match domain can also say where its queries go, so you can send different domains to different DNS servers. For example, send `*.corp.internal` to an Active Directory server through the tunnel and `*.lan` to the router on the local network. An entry has:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `domain` | Yes | The wildcard pattern, with the rules above. |
+| `servers` | No | IP addresses of the DNS servers for this domain, tried in order. Without servers, the entry uses your [upstream DNS servers](#upstream-dns). |
+| `tunnel` | No | `true` sends the queries through the tunnel, `false` over the local network. Without it, the entry follows [DNS Over Tunnel](#dns-over-tunnel). |
+
+In a config file, an entry is either a pattern string or an object with these fields, and you can mix both in one list:
+
+```json
+"dnsMatchDomains": [
+  "*.proxy.internal",
+  { "domain": "*.corp.internal", "servers": ["10.0.0.53", "10.0.0.54"], "tunnel": true },
+  { "domain": "*.lan", "servers": ["192.168.1.1"], "tunnel": false }
+]
+```
+
+With this list, Pangolin aliases under any of the three patterns still resolve. Other names under `*.proxy.internal` go to your upstream DNS servers, `*.corp.internal` names go to `10.0.0.53` (then `10.0.0.54`) through the tunnel, and `*.lan` names go to the router. Names that match none of the patterns go to the system's DNS servers as before.
+
+If a name matches several entries, the first one in the list wins, so put more specific patterns first.
+
+A server reached through the tunnel needs the same setup as [DNS Over Tunnel](#dns-over-tunnel): a Pangolin resource covering its IPv4 address, with UDP 53 allowed. Servers queried over the local network bypass an active [exit node](/manage/resources/private/exit-node), like the upstream DNS servers do.
+
 ### DNS Over Tunnel
 
 By default, upstream queries leave from your device's normal network connection. With **DNS over tunnel** on, the client sends upstream queries through the WireGuard tunnel, from the client's tunnel IP, to the upstream address. A site attached to a resource covering that address delivers them on the remote network.
@@ -244,7 +272,7 @@ Requirements:
 - **Allow UDP 53.** Tunneled queries use UDP. If the resource has [port restrictions](/manage/resources/private/port-restrictions), allow UDP port 53, or the port you set.
 - **Don't leave upstream blank.** Blank uses your local System DNS, which usually isn't reachable from the remote site.
 
-Queries that do not match your [match domains](#match-domains) always go to system DNS outside the tunnel, even with DNS over tunnel on. Use this to send only internal names to the remote server.
+Queries that do not match your [match domains](#match-domains) always go to system DNS outside the tunnel, even with DNS over tunnel on. Use this to send only internal names to the remote server. A match domain can also turn the tunnel on or off for its own queries, whatever this setting is. See [Send a Domain to Its Own DNS Servers](#send-a-domain-to-its-own-dns-servers).
 
 ### Exit Nodes Take Precedence Over Resources
 
