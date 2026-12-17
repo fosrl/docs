@@ -1,0 +1,68 @@
+---
+title: "Error Pages"
+description: "The pages Pangolin shows visitors when a resource's application is unreachable, a request is blocked, or no resource matches the address"
+---
+When something goes wrong between a visitor and your application, Pangolin shows its own error page instead of a blank browser error. The page explains what happened, shows where the request stopped, and tells the visitor what to do. Pangolin serves these pages itself, so they need no extra container or setup.
+
+<Frame>
+  <img src="/images/error-pages/502-bad-gateway.jpg" alt="Pangolin's 502 Bad Gateway error page, showing the browser and tunnel working and the application not responding, with help text, a Try again button, and the request time, host, path, IP and country" />
+</Frame>
+
+## When Error Pages Are Shown
+
+| Situation | Status | Page |
+| --- | --- | --- |
+| Pangolin could not connect to the application, or got an invalid response from it | `502` | Bad Gateway |
+| The resource has no healthy target to send the request to | `503` | Service Unavailable |
+| The application took too long to respond | `504` | Gateway Timeout |
+| The request timed out | `408` | Request Timeout |
+| A [rule](/manage/access-control/rules) with the **Block Access** action matched the request | `403` | Forbidden |
+| No resource exists for the address | `404` | Not Found |
+
+Pangolin replaces every `408`, `502`, `503` and `504` response with its error page, including one your application returns itself (for example, an application behind its own proxy). All other responses from your application reach the visitor unchanged, including its own 404 pages, 401 and 403 responses, and 500 errors.
+
+Error pages apply to [HTTP resources](/manage/resources/public/http-https). Raw TCP and UDP resources, the AI gateway, and the browser-based SSH, RDP and VNC pages don't use them.
+
+### Requests for Unknown Addresses
+
+A request for a domain that points at Pangolin but has no resource gets the 404 page over HTTPS. Plain HTTP requests for unknown addresses are redirected to HTTPS first. These requests are rate limited to an average of 25 requests per second per client IP, with bursts of up to 50, since anyone can send them.
+
+These pages only answer addresses that nothing else handles, so every resource, and any route you've added to the proxy yourself, takes precedence. A visitor to an unknown address sees a browser certificate warning first, because Pangolin can't have a certificate for a domain it doesn't know.
+
+### Blocked Requests
+
+<Frame>
+  <img src="/images/error-pages/403-forbidden.jpg" alt="Pangolin's 403 Forbidden error page, with the request path showing the browser's request was blocked, a Try again button, and the request time, host, path and IP" />
+</Frame>
+
+The 403 and 404 pages for blocked requests are only shown when a browser loads a page. API calls, scripts, requests other than `GET`, and requests that don't accept HTML still get a plain `401 Unauthorized` response, so tools that check status codes keep working.
+
+Self-hosted installs need Badger v1.6.0 or later for these pages; older versions return the plain `401` to everyone. See [How to Update](/self-host/how-to-update) to update Badger.
+
+## What the Page Shows
+
+- **What happened**, in plain language for the visitor, with a hint for whoever manages the resource.
+- **The request path**, from the visitor's browser through the tunnel to the application, marking where the request stopped.
+- **What can I do?**, with a **Try again** button.
+- **Request details** the visitor can copy into a support request: the time, the host and path they requested, their IP address, and their country. The query string is never shown, since it can contain tokens. The country is only shown if [geolocation](/self-host/advanced/enable-geolocation) is set up.
+- A light and dark theme, following the visitor's system setting, with a toggle.
+
+For `408`, `502`, `503` and `504`, the page checks every 30 seconds whether the application is back, and reloads itself once it is. It only checks while the tab is visible.
+
+In Pangolin Cloud, the page footer reads "Service provided by pangolin.net". Self-hosted installs show "Powered by Pangolin". In self-hosted Enterprise Edition, you can [brand the error pages](/manage/branding/error-pages) with your own name, logo, colors and support contact.
+
+## Turning Error Pages Off
+
+To go back to the plain default responses, set `disable_error_pages` in [`config.yml`](/self-host/advanced/config-file):
+
+```yaml title="config.yml"
+flags:
+  disable_error_pages: true
+```
+
+Restart Pangolin. Gateway errors then reach visitors as plain error responses, unknown addresses get a plain 404, and blocked requests get Badger's plain `401 Unauthorized`, exactly as before error pages existed.
+
+## Limitations
+
+- Resources served through a [remote node](/manage/remote-node/understanding-nodes) don't show error pages yet. Requests through remote nodes get the default responses.
+- When the site holding a resource's tunnel goes offline, the request can take up to 30 seconds to fail before the error page appears.

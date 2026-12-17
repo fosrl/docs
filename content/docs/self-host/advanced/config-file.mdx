@@ -985,6 +985,12 @@ This section contains the complete reference for all configuration options in `c
         When enabled, virtual API key management is hidden from the dashboard.
       </Note>
     </ResponseField>
+
+    <ResponseField name="disable_error_pages" type="boolean">
+      Turns off Pangolin's [error pages](/manage/resources/public/error-pages). `408` and `502`-`504` errors then reach visitors as plain error responses, unknown addresses get a plain 404, and blocked requests get Badger's plain `401 Unauthorized`.
+
+      **Default**: `false`
+    </ResponseField>
   </Expandable>
 </ResponseField>
 

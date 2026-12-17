@@ -1,0 +1,56 @@
+---
+title: "Colors"
+description: "Change Pangolin's color scheme for the whole server or an organization's accent color"
+---
+<Note>
+Colors can be set server-wide in `privateConfig.yml` (self-hosted [Enterprise Edition](/self-host/enterprise-edition)) and per organization in the dashboard (Pangolin Cloud and self-hosted Enterprise Edition). See [Understanding Branding](/manage/branding/understanding-branding) for how the two differ.
+</Note>
+
+## Server-Wide Colors
+
+The server-wide color scheme applies to the dashboard, every authentication page and [error pages](/manage/branding/error-pages). Set light and dark mode separately. Each key overrides one of the theme's color variables; leave out the ones you want to keep.
+
+```yaml title="privateConfig.yml"
+branding:
+  colors:
+    light:
+      primary: "hsl(221, 83%, 53%)"
+      primary-foreground: "hsl(0, 0%, 100%)"
+      ring: "hsl(221, 83%, 53%)"
+    dark:
+      primary: "hsl(217, 91%, 60%)"
+      primary-foreground: "hsl(222, 47%, 11%)"
+      ring: "hsl(217, 91%, 60%)"
+```
+
+Use any CSS color format, such as HSL, OKLCH or hex.
+
+### Reference
+
+<ResponseField name="colors" type="object">
+  <Expandable title="properties">
+    <ResponseField name="light" type="object">
+      Colors used in light mode.
+    </ResponseField>
+
+    <ResponseField name="dark" type="object">
+      Colors used in dark mode.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+Both `light` and `dark` accept these keys: `background`, `foreground`, `card`, `card-foreground`, `popover`, `popover-foreground`, `primary`, `primary-foreground`, `secondary`, `secondary-foreground`, `muted`, `muted-foreground`, `accent`, `accent-foreground`, `destructive`, `destructive-foreground`, `border`, `input`, `ring`, `radius`, and `chart-1` through `chart-5`. They follow the [shadcn/ui theming](https://ui.shadcn.com/docs/theming) variables.
+
+Error pages use a subset of these keys. See [Error Pages](/manage/branding/error-pages#colors).
+
+## Organization Primary Color
+
+An organization can set its own accent color for buttons, links and focus rings on its login page, its resources' authentication pages, and the browser-based SSH, RDP and VNC pages for its resources. Set it in the organization's settings under **Authentication Pages** → **Custom Branding**.
+
+<ResponseField name="Primary Color" type="hex color">
+  Enter a hex color such as `#1d4ed8` or `#f60`.
+
+  **Default**: `#f36117`
+</ResponseField>
+
+The organization's primary color overrides the server-wide `primary` color on those pages. It isn't used on error pages.

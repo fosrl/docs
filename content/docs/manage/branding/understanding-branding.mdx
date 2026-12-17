@@ -1,0 +1,102 @@
+---
+title: "Understanding Branding"
+description: "How server-wide and organization branding work in Pangolin, and which parts of Pangolin you can brand"
+---
+<Note>
+Branding is available in Pangolin Cloud and self-hosted [Enterprise Edition](/self-host/enterprise-edition). Enterprise Edition is free for [personal use](/self-host/enterprise-edition/personal-use). Server-wide branding in `privateConfig.yml` is only for self-hosted installs.
+</Note>
+
+Pangolin can show your own name, logo, colors and text instead of Pangolin's. You set branding in two places, and each one covers different pages.
+
+## Server-Wide Branding vs. Organization Branding
+
+| | Server-wide branding | Organization branding |
+| --- | --- | --- |
+| **Where you set it** | The `branding` section of `privateConfig.yml` | The organization's settings, under **Authentication Pages** |
+| **Available in** | Self-hosted Enterprise Edition | Pangolin Cloud and self-hosted Enterprise Edition |
+| **Applies to** | The whole server: the dashboard, every authentication page, error pages and emails | Only that organization's login page and its resources' authentication pages, plus its browser-based SSH, RDP and VNC pages |
+| **Who sets it** | The server administrator | Organization admins |
+| **When changes apply** | After restarting Pangolin | Immediately |
+
+When both are set, **organization branding wins** on the pages it covers. For example, an organization's logo replaces the server-wide logo on that organization's login page, while the dashboard keeps the server-wide logo. Custom CSS is the exception: both stylesheets are loaded, so organization CSS is added on top of the server-wide CSS.
+
+## What You Can Brand
+
+| What | Server-wide (`privateConfig.yml`) | Organization (dashboard) |
+| --- | --- | --- |
+| [Application name](/manage/branding/app-name) | `app_name` | |
+| [Logos](/manage/branding/logos) | `logo` | **Logo URL**, **Width**, **Height** |
+| [Colors](/manage/branding/colors) | `colors` | **Primary Color** |
+| [Login and authentication page text](/manage/branding/page-text) | `login_page`, `signup_page`, `resource_auth_page` | **Title** and **Subtitle** for the organization login page and resource login page |
+| [Custom CSS](/manage/branding/custom-css) | `auth_page_custom_css` | **Custom CSS** (self-hosted only) |
+| [Background image](/manage/branding/background-image) | `background_image_path` | |
+| [Footers and "Powered by"](/manage/branding/footer-and-powered-by) | `footer`, `hide_auth_layout_footer`, `hide_powered_by` | |
+| [Favicon](/manage/branding/favicon) | A mounted `favicon.ico` file | |
+| [Error pages](/manage/branding/error-pages) | `error_pages`, plus the name, logos and colors above | |
+
+## Setting Up Server-Wide Branding
+
+Create a `privateConfig.yml` file next to your existing `config.yml` file and add a `branding` section. Every option is optional, so only add the ones you want to change.
+
+```yaml title="privateConfig.yml"
+branding:
+  app_name: "Acme Access"
+
+  logo:
+    light_path: "/branding/logo-light.svg"
+    dark_path: "/branding/logo-dark.svg"
+
+  colors:
+    light:
+      primary: "hsl(221, 83%, 53%)"
+      primary-foreground: "hsl(0, 0%, 100%)"
+    dark:
+      primary: "hsl(217, 91%, 60%)"
+      primary-foreground: "hsl(222, 47%, 11%)"
+
+  error_pages:
+    support:
+      text: "Contact the Acme IT help desk"
+      href: "mailto:it@acme.example"
+```
+
+See the [private configuration file](/self-host/advanced/private-config-file) for the rest of the file.
+
+<Warning>
+Pangolin reads `privateConfig.yml` when it starts. Restart the Pangolin container after creating or changing it.
+</Warning>
+
+Server-wide branding only applies while the server has a valid Enterprise Edition license. Without one, Pangolin shows its default branding.
+
+### Mounting Branding Assets
+
+Logos, background images and the favicon are files Pangolin serves itself, so mount them into the container's `/app/public` folder:
+
+```yaml title="docker-compose.yml"
+volumes:
+  - ./config:/app/config
+  - ./branding:/app/public/branding
+```
+
+Paths in `privateConfig.yml` are relative to `/app/public`, so a file at `./branding/logo-light.svg` on the host is `/branding/logo-light.svg` in the config:
+
+```
+.
+├── config/
+│   ├── config.yml
+│   └── privateConfig.yml
+└── branding/
+    ├── logo-light.svg
+    ├── logo-dark.svg
+    └── background.png
+```
+
+## Setting Up Organization Branding
+
+1. Open the organization's settings and go to **Authentication Pages**.
+2. Fill in the **Custom Branding** section. Each field is explained on the page for the thing it brands, linked in the table above.
+3. Save. The organization's pages update right away.
+
+Click **Remove Branding** to delete all of the organization's branding settings. Its pages go back to the server-wide branding, or Pangolin's defaults if none is set.
+
+You can also serve the organization login page at a [custom domain](/manage/access-control/login-page). That setup is most useful with [organization-scoped identity providers](/manage/identity-providers/add-an-idp#custom-login-page); without them, the page only offers a Pangolin credentials button that redirects to the main login page.

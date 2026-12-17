@@ -58,7 +58,8 @@
                 "manage/resources/public/targets",
                 "manage/resources/public/wildcard-resources",
                 "manage/resources/public/healthchecks-failover",
-                "manage/resources/public/maintenance"
+                "manage/resources/public/maintenance",
+                "manage/resources/public/error-pages"
               ]
             },
             {
@@ -284,7 +285,22 @@
         },
         "manage/endpoints-and-pops",
         "manage/integration-api",
-        "manage/branding"
+        {
+          "group": "Branding",
+          "icon": "brush",
+          "pages": [
+            "manage/branding/understanding-branding",
+            "manage/branding/app-name",
+            "manage/branding/logos",
+            "manage/branding/colors",
+            "manage/branding/page-text",
+            "manage/branding/custom-css",
+            "manage/branding/background-image",
+            "manage/branding/footer-and-powered-by",
+            "manage/branding/favicon",
+            "manage/branding/error-pages"
+          ]
+        }
       ]
     },
     {

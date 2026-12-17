@@ -1,0 +1,65 @@
+---
+title: "Footers and \"Powered by\""
+description: "Add your own links to the dashboard, and hide Pangolin's footer and \"Powered by\" lines"
+---
+<Note>
+These settings are server-wide branding, set in `privateConfig.yml`. They're only available in self-hosted [Enterprise Edition](/self-host/enterprise-edition). See [Understanding Branding](/manage/branding/understanding-branding) for how server-wide and organization branding differ.
+</Note>
+
+Pangolin shows three kinds of footer text, each with its own setting:
+
+| Text | Where | Setting |
+| --- | --- | --- |
+| Your own links, such as a privacy policy | The bottom of the dashboard's sidebar | `footer` |
+| The authentication page footer: the copyright, application name, edition, and Pangolin's terms and privacy links | The bottom of every authentication page | `hide_auth_layout_footer` |
+| "Powered by Pangolin" | Resource authentication pages, organization login pages, the browser-based SSH, RDP and VNC pages, and [error pages](/manage/branding/error-pages) | `hide_powered_by` |
+
+```yaml title="privateConfig.yml"
+branding:
+  footer:
+    - text: "Privacy Policy"
+      href: "https://acme.example/privacy"
+    - text: "IT Help Desk"
+      href: "https://help.acme.example"
+
+  hide_auth_layout_footer: true
+  hide_powered_by: true
+```
+
+If you set an [application name](/manage/branding/app-name), "Powered by" shows that name instead of Pangolin, for example "Powered by Acme Access".
+
+## Reference
+
+<ResponseField name="footer" type="array of objects">
+  Links shown at the bottom of the dashboard's sidebar.
+
+  <Expandable title="properties">
+    <ResponseField name="text" type="string">
+      The link text.
+    </ResponseField>
+
+    <ResponseField name="href" type="string">
+      The URL or path the link opens.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="hide_auth_layout_footer" type="boolean">
+  Hides the footer at the bottom of every authentication page.
+
+  **Default**: `false`
+
+  <Note>
+    This setting needs a paid Enterprise Edition license. It has no effect with a personal use license.
+  </Note>
+</ResponseField>
+
+<ResponseField name="hide_powered_by" type="boolean">
+  Hides the "Powered by" line everywhere it appears, including error pages.
+
+  **Default**: `false`
+</ResponseField>
+
+`resource_auth_page.hide_powered_by` (see [Login and Authentication Page Text](/manage/branding/page-text#reference)) currently has the same effect as `hide_powered_by` on authentication pages. On error pages, use `hide_powered_by` or [`error_pages.hide_powered_by`](/manage/branding/error-pages#reference).
+
+There are no organization-level footer settings.

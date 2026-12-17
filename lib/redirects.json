@@ -148,5 +148,10 @@
     "source": "/manage/internet-security/understanding-security",
     "destination": "/manage/internet-security/understanding-dns-filtering",
     "permanent": true
+  },
+  {
+    "source": "/manage/branding",
+    "destination": "/manage/branding/understanding-branding",
+    "permanent": false
   }
 ]
