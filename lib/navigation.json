@@ -173,8 +173,9 @@
           "group": "Organizations",
           "icon": "building",
           "pages": [
-            "manage/organizations/manage-organizations",
+            "manage/organizations/understanding-organizations",
             "manage/organizations/org-id",
+            "manage/organizations/manage-organizations",
             "manage/labels"
           ]
         },
@@ -340,6 +341,7 @@
         {
           "group": "Advanced Configuration",
           "pages": [
+            "self-host/advanced/server-admin",
             "self-host/advanced/config-file",
             "self-host/advanced/increasing-subnet-capacity",
             "self-host/advanced/private-config-file",
