@@ -1,0 +1,85 @@
+---
+title: "Understanding Organizations"
+description: "What an organization is in Pangolin, what it contains, and how users, billing, and settings relate to it"
+---
+
+An organization is the top-level container in Pangolin. Sites, resources, clients, roles, policies, settings, and logs each belong to exactly one organization. The dashboard always shows one organization at a time, and the organization ID is the first part of every dashboard URL, for example `https://app.pangolin.net/home-lab/settings/sites`.
+
+Pangolin is multi-tenant: one Pangolin server, whether it's Pangolin Cloud or your own self-hosted instance, can host many organizations, and they are isolated from each other. Only users, domains, and identity providers can be shared between organizations. Everything else is strictly per organization.
+
+## What Belongs to an Organization
+
+These are strictly per organization and can't be shared or moved between organizations:
+
+- **Sites and resources.** Sites connect to one organization, and public and private resources are created inside it. A resource can only use sites from its own organization.
+- **Clients.** User devices and [machine clients](/manage/clients/machine-clients) connect to one organization at a time.
+- **Roles and access.** [Roles](/manage/access-control/create-user#roles), role assignments, and resource access are set per organization.
+- **Policies and rules.** Resource policies, access rules, labels, and other configuration.
+- **Logs and settings.** Request, access, action, and connection logs, their retention periods, and organization settings.
+- **Network addressing.** Each organization has its own subnet that Pangolin uses to give addresses to sites and clients for private resources.
+
+## What Can Be Shared Between Organizations
+
+- **Users.** One account can be a member of several organizations, with separate roles in each. See [Users and Organizations](#users-and-organizations).
+- **Domains.** A domain added and verified in one organization can be imported into another. See [Sharing a Domain Across Organizations](/manage/domains#sharing-a-domain-across-organizations).
+- **Identity providers.** An organization identity provider can be imported into another organization. Provisioning is still set up separately in each organization, because each has its own roles. This needs organization identity providers, which are available in Pangolin Cloud and in self-hosted [Enterprise Edition](/self-host/enterprise-edition) with [`app.identity_provider_mode: "org"`](/self-host/advanced/private-config-file#param-identity-provider-mode) set. See [Sharing an identity provider across organizations](/manage/identity-providers/add-an-idp#sharing-an-identity-provider-across-organizations).
+
+To import a domain or identity provider, you must be an admin in both organizations.
+
+## Users and Organizations
+
+A Pangolin account is separate from organization membership. When you invite someone, Pangolin links their account to your organization and gives them roles there. The same account can belong to several organizations and use the organization selector in the dashboard to switch between them. Their roles and access in one organization have no effect in another.
+
+Removing a user from an organization only removes the membership. Their account and their memberships in other organizations stay. See [Users and Roles](/manage/access-control/create-user) for details.
+
+### Owner and Admins
+
+The user who creates an organization becomes its **owner** and gets the built-in **Admin** role, which has every permission. Other users can be given the Admin role too, but only the owner can delete the organization.
+
+If a self-hosted organization is created with a [root API key](/manage/integration-api) instead of a user, the server admin becomes its owner.
+
+## Creating Organizations
+
+You create your first organization when you sign up for Pangolin Cloud or finish the initial setup of a self-hosted server. You give it:
+
+- **A name**, which is the display name. You can change it later in the organization's general settings.
+- **An ID**, which must be unique on the server. The ID can't be changed later, because everything in the organization is tied to it, including dashboard URLs, API routes, and site and client connections. Choose it carefully. See [Organization ID](/manage/organizations/org-id).
+
+Any user can create more organizations from the organization selector.
+
+- **Pangolin Cloud:** the number of organizations you can own depends on your plan. See [Pricing](https://pangolin.net/pricing).
+- **Self-hosted:** there's no limit. To stop users other than the server admin from creating organizations, set [`disable_user_create_org`](/self-host/advanced/config-file#feature-flags) in the config file.
+
+## Billing on Pangolin Cloud
+
+On Pangolin Cloud, the first organization you create is your **primary organization**, which holds your subscription. Organizations you create after it are billed through the primary organization and count against its plan limits. Usage is added up across all of them.
+
+You can't delete a primary organization from the dashboard. You can delete your other organizations.
+
+Self-hosted servers have no per-organization billing. An [Enterprise Edition](/self-host/enterprise-edition) license covers the whole server. Enterprise Edition is free for [personal use](/self-host/enterprise-edition/personal-use).
+
+## Organization Settings
+
+Organization admins can change these settings under **Settings** in the dashboard:
+
+- **General:** display name, and deleting the organization (owner only).
+- **Security:** [required two-factor authentication](/manage/access-control/mfa), [maximum session length](/manage/access-control/session-length), and [password expiry](/manage/access-control/password-rotation).
+- **Logs:** how long each log type is kept.
+- **Authentication Pages:** the [custom login page](/manage/access-control/login-page) for the organization.
+- **Placeholder Page:** the page users see when [DNS filtering](/manage/internet-security/understanding-dns-filtering) blocks a site. See [Placeholder Page](/manage/internet-security/dns-filtering/placeholder-page).
+
+Deleting an organization permanently removes everything in it, including sites, resources, clients, and memberships. Connected sites and clients are disconnected.
+
+## When to Use More Than One Organization
+
+Use one organization for each group of infrastructure and people that should be fully separate. For example:
+
+- An MSP or consultant keeps each customer in their own organization.
+- A company separates production from a lab or test environment, with a different admin team for each.
+- A self-hosted server is shared by several households or teams that shouldn't see each other's resources.
+
+If you only want to limit who can reach which resources, use [roles](/manage/access-control/create-user#roles), [labels](/manage/labels), and [access rules](/manage/access-control/rules) inside one organization.
+
+## Server Admins (Self-Hosted)
+
+A self-hosted server has a **server admin** account that sits above organizations. It manages the server itself, including every user account and the [list of every organization](/manage/organizations/manage-organizations) on the server. Being a server admin doesn't make you a member of any organization. Pangolin Cloud has no server admin role for customers.

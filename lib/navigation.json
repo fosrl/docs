@@ -172,8 +172,9 @@
           "group": "Organizations",
           "icon": "building",
           "pages": [
-            "manage/organizations/manage-organizations",
+            "manage/organizations/understanding-organizations",
             "manage/organizations/org-id",
+            "manage/organizations/manage-organizations",
             "manage/labels"
           ]
         },
