@@ -1,0 +1,62 @@
+---
+title: "Server Admin"
+description: "The management account and panel for running a self-hosted Pangolin server, and how it differs from organization admins"
+---
+
+<Note>
+The server admin account and the Server Admin panel exist only in self-hosted Pangolin. Pangolin Cloud has neither: in Cloud, everything you manage is inside your [organization](/manage/organizations/understanding-organizations).
+</Note>
+
+A **server admin** is a management account for the self-hosted Pangolin server itself. It is not a role inside an organization, and it doesn't give access to any sites or resources. It exists so that someone can run the server: manage user accounts, see every organization, create root API keys, and set up server-wide settings.
+
+## Server Admin vs. Organization Admin
+
+These two are easy to mix up because both are called "admin", but they are unrelated.
+
+| | Server admin | Organization admin |
+| --- | --- | --- |
+| **What it is** | A flag on a user account that makes it a management account for the server | The built-in **Admin** [role](/manage/access-control/create-user#roles) inside one organization |
+| **Scope** | The whole self-hosted server | One organization |
+| **Where it's managed** | The **Server Admin** panel at `/admin` | The organization's **Settings** |
+| **Access to sites and resources** | None by itself | Full control of the organization's sites, resources, users, and settings |
+| **Available in** | Self-hosted only | Pangolin Cloud and self-hosted |
+| **Who can have it** | Internal (Pangolin) users only | Any user, including users from an identity provider |
+
+Being a server admin doesn't make you a member of any organization. To work inside an organization (see its sites, create resources, or reach resources through the Resource Launcher or a client), the server admin account has to be a member of that organization, with roles, like any other user. The server admin usually creates the first organization during setup, so it is the owner of that one, but that comes from the organization's membership, not from being a server admin.
+
+In the other direction, giving someone the Admin role in an organization doesn't let them open the Server Admin panel or see other organizations.
+
+## Finding the Server Admin Panel
+
+Sign in with the server admin account, then do either of these:
+
+- Go to `https://<your-dashboard-domain>/admin`.
+- In any organization, click **Server Admin** at the top of the sidebar.
+
+The link only shows for server admin accounts. Other users who open `/admin` are sent back to the dashboard.
+
+## What's in the Server Admin Panel
+
+- **All Users:** every user account on the server, across all organizations. Delete accounts and promote or demote other server admins here. See [Users and Roles](/manage/access-control/create-user).
+- **Organizations:** every organization on the server, with owner and counts for users, sites, and resources. See [Manage Organizations](/manage/organizations/manage-organizations).
+- **API Keys:** root API keys, which can act across organizations. See [Integration API](/manage/integration-api).
+- **Identity Providers:** global identity providers, which can place users in any organization. This is hidden when [`app.identity_provider_mode`](/self-host/advanced/private-config-file#param-identity-provider-mode) is `"org"`, because identity providers are then managed inside each organization. See [Identity Provider Types](/manage/identity-providers/add-an-idp#identity-provider-types).
+- **License:** enter and manage your [Enterprise Edition](/self-host/enterprise-edition) license key. Shown on Enterprise Edition only. Enterprise Edition is free for [personal use](/self-host/enterprise-edition/personal-use).
+
+## Who Can Be a Server Admin
+
+The server admin account is the first account created on the server. During the [initial setup](/self-host/quick-install) at `/auth/initial-setup`, you enter the setup token from the installer and create an account with an email and password. That account automatically becomes the server admin. You don't need to do anything else to make it one.
+
+- Only **internal users**, who sign in with a Pangolin email and password, can be server admins. Users who sign in through an identity provider can't be made server admins.
+- There can be more than one server admin. An existing server admin can promote or demote other internal users from **Server Admin → All Users**, or you can use [`pangctl set-server-admin`](/self-host/advanced/container-cli-tool#set-server-admin) in the container.
+- At least one server admin must always exist. You can't remove your own server admin status, and server admin accounts can't be deleted from the users table or delete themselves.
+
+If you lose access to the server admin account, reset its email and password with [`pangctl set-admin-credentials`](/self-host/advanced/container-cli-tool#set-admin-credentials).
+
+## Recommended Setup
+
+Treat the server admin as a management account, not your everyday account:
+
+- Keep the server admin account for running the server, and protect it with a strong password and [two-factor authentication](/manage/access-control/mfa).
+- Use organization roles, not server admin, to give people control of an organization. Make them members with the Admin role.
+- Grant access to sites and resources through organization [roles](/manage/access-control/create-user#roles) and [authentication rules](/manage/resources/public/authentication), never through server admin.
