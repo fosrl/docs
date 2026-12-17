@@ -148,5 +148,10 @@
     "source": "/manage/internet-security/understanding-security",
     "destination": "/manage/internet-security/understanding-dns-filtering",
     "permanent": true
+  },
+  {
+    "source": "/manage/sites/fixed-exit-nodes",
+    "destination": "/manage/endpoints-and-pops",
+    "permanent": true
   }
 ]
