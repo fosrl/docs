@@ -35,16 +35,17 @@ If the mappings don't place the user in any organization, and they have no other
 
 ### Groups from the API Integration
 
-The mappings run on the **claims** of the ID token. For Google and Azure identity providers with the [API integration](/manage/identity-providers/add-an-idp#api-integration) on, Pangolin first looks up the user's groups in the directory and adds them to the claims:
+The mappings run on the **claims** of the ID token. For Google, Azure and Okta identity providers with the [API integration](/manage/identity-providers/add-an-idp#api-integration) on, Pangolin first looks up the user's groups in the directory and adds them to the claims:
 
 | Claim | Contains |
 |---|---|
-| `groups` | The IDs of the user's groups, including nested groups (Google group IDs, Azure object IDs) |
+| `groups` | The IDs of the user's groups, including nested groups where the provider has them (Google group IDs, Azure object IDs, Okta group IDs) |
 | `groupNames` | The display names of those groups, such as `Engineering` |
 
 These replace any `groups` claim from the token itself. That matters because:
 - **Google** never puts groups in its ID tokens.
 - **Azure** leaves them out when a user is in too many groups (group overage), or when the app isn't set up to send them, and only sends IDs, never names.
+- **Okta** only sends them when you add a groups claim to the app, and the claim is capped at 100 groups.
 
 The lookup uses the user's permanent ID from the token. If it fails, for example because the provider's API is unreachable, sign-in carries on with the token's own claims. A [test link](/manage/identity-providers/testing#test-links) shows whether groups were fetched, and why not if they weren't.
 
@@ -78,7 +79,7 @@ Every provisioned user gets the same roles. Use this when everyone who can sign 
 Assign roles based on the values in one claim, usually groups, without writing an expression.
 
 1. Pick the **Claim Path**:
-   - **Group names (`groupNames`):** match group names, such as `Engineering`. Works for sign-in and directory sync with Google and Azure.
+   - **Group names (`groupNames`):** match group names, such as `Engineering`. Works for sign-in and directory sync with Google, Azure and Okta.
    - **Group IDs (`groups`):** match the provider's group IDs. These don't change when a group is renamed.
    - **Custom path:** any other claim, such as `roles`, or `groups` from a generic OIDC provider.
 

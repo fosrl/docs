@@ -33,12 +33,12 @@ Manual provisioning is on by default for every identity provider, and works with
   What you enter depends on the provider type.
 
   <Tabs>
-  <Tab title="Google and Azure Entra ID">
-    Google and Azure users are identified by their permanent user ID, not their email, so the account keeps working if their email changes. You can look the ID up by email, or enter it yourself.
+  <Tab title="Google, Azure Entra ID and Okta">
+    Google, Azure and Okta users are identified by their permanent user ID, not their email, so the account keeps working if their email changes. You can look the ID up by email, or enter it yourself.
 
     **Look the user up by email** (needs the [API integration](/manage/identity-providers/add-an-idp#api-integration)):
 
-    1. Enter the user's email address and click **Look up**. Any of their addresses works: the primary email or an alias in Google, and `mail`, the user principal name, other emails or a proxy address in Entra ID.
+    1. Enter the user's email address and click **Look up**. Any of their addresses works: the primary email or an alias in Google, `mail`, the user principal name, other emails or a proxy address in Entra ID, and the primary email or username in Okta.
     2. Pangolin finds the user in your directory and shows their **name**, **email** and **User ID**, so you can check it's the right person. The **User ID** field is filled in, and so is **Name** if it was empty.
 
     The result also warns you when:
@@ -57,6 +57,7 @@ Manual provisioning is on by default for every identity provider, and works with
       The user's permanent ID:
       - **Google**: the user ID from the Google Admin console or the Directory API, which is the `sub` claim of their sign-in.
       - **Azure**: the **Object ID** in Entra ID (**Users** → the user → **Overview**), which is the `oid` claim of their sign-in.
+      - **Okta**: the ID at the end of the URL of the user's profile page in the Okta Admin Console (**Directory** → **People** → the user), which is the `sub` claim of their sign-in.
 
       Without the API integration, this is the only way to add a user. A [test link](/manage/identity-providers/testing#test-links) also shows it.
     </ResponseField>
@@ -100,7 +101,7 @@ Manual provisioning is on by default for every identity provider, and works with
 
 ### Finding a User's Identifier
 
-For Google and Azure with the API integration on, use **Look up** instead. Otherwise you need the exact value of the identifier claim. To find it, ask the person to sign in through a [test link](/manage/identity-providers/testing#test-links): the result shows the **Identifier** Pangolin read, without signing them in or changing anything. You can also find it in your provider's admin console, usually as the user's ID, object ID or subject.
+For Google, Azure and Okta with the API integration on, use **Look up** instead. Otherwise you need the exact value of the identifier claim. To find it, ask the person to sign in through a [test link](/manage/identity-providers/testing#test-links): the result shows the **Identifier** Pangolin read, without signing them in or changing anything. You can also find it in your provider's admin console, usually as the user's ID, object ID or subject.
 
 If you enter the wrong identifier, the user's sign-in fails with "No policies matched", and the error shows the identifier Pangolin actually received.
 
@@ -111,7 +112,7 @@ If you enter the wrong identifier, the user's sign-in fails with "No policies ma
 | No user with the email was found in the directory | Check the address, or enter the user ID instead. The user must be in the directory the API integration reads |
 | Looking up users by email needs the API integration | Turn on and save the [API integration](/manage/identity-providers/add-an-idp#api-integration), or enter the user ID |
 | The plan doesn't include the API integration | Enter the user ID instead |
-| Several users in the directory have the email (Azure) | The address belongs to more than one user. Enter the right user's Object ID |
+| Several users in the directory have the email (Azure, Okta) | The address belongs to more than one user. Enter the right user's ID |
 | Could not look up the user in the directory | The provider returned an error, shown in the message. Click **Test API Integration** on the identity provider's **Integration** tab to check its credentials and permissions |
 
 ## How Manual Users Are Managed

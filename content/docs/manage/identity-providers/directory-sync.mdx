@@ -1,10 +1,10 @@
 ---
 title: "Directory Sync"
-description: "Create, update and remove users in the background from your Google Workspace or Microsoft Entra ID directory, without setting up SCIM provisioning"
+description: "Create, update and remove users in the background from your Google Workspace, Microsoft Entra ID or Okta directory, without setting up SCIM provisioning"
 ---
 
 <Note>
-Directory sync is available for Google and Azure Entra ID identity providers in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition). Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
+Directory sync is available for Google, Azure Entra ID and Okta identity providers in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition). Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
 </Note>
 
 <Info>
@@ -23,9 +23,9 @@ Directory sync uses the same [org and role mappings](/manage/identity-providers/
 
 ## Requirements
 
-- A Google or Azure Entra ID identity provider with a working API integration: see [Google](/manage/identity-providers/google#set-up-the-api-integration) or [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration).
+- A Google, Azure Entra ID or Okta identity provider with a working API integration: see [Google](/manage/identity-providers/google#set-up-the-api-integration), [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration) or [Okta](/manage/identity-providers/okta#set-up-the-api-integration).
 - A role mapping on the **Provisioning** tab.
-- An identity provider that identifies users by permanent ID. Identity providers created before Pangolin 1.28 must [migrate to permanent user IDs](/manage/identity-providers/identifier-migration) first.
+- An identity provider that identifies users by permanent ID. Google and Azure identity providers created before Pangolin 1.28 must [migrate to permanent user IDs](/manage/identity-providers/identifier-migration) first.
 
 ## Turn On Directory Sync
 
@@ -65,7 +65,7 @@ Every 5 minutes, for each identity provider with directory sync on, Pangolin:
 
 1. Reads all users and groups from the directory through the API integration.
 2. Builds a [claims object](#the-claims-object) for each user.
-3. Reads each user's identifier from the claims (`sub` for Google, `oid` for Azure) and matches it to existing users of the identity provider.
+3. Reads each user's identifier from the claims (`sub` for Google and Okta, `oid` for Azure) and matches it to existing users of the identity provider.
 4. For each organization, runs the org and role mappings on each user's claims, and works out what to add, update and remove.
 5. Applies all the changes for an organization at once. If anything fails, nothing in that organization changes.
 
@@ -87,7 +87,7 @@ Sync and just-in-time provisioning share the memberships they create. A user add
 
 With **Sync User Deletions** on (the default), a user is removed from the organization when they:
 - are deleted from the directory,
-- are disabled in the directory (in Google, suspended or archived; in Entra ID, with sign-in blocked), or
+- are disabled in the directory (in Google, suspended or archived; in Entra ID, with sign-in blocked; in Okta, suspended or deactivated), or
 - no longer get any role from the mappings.
 
 With it off, sync only adds users and updates roles. Users who should no longer have access keep it until an admin removes them.
@@ -113,7 +113,7 @@ Many applications provision users with SCIM (System for Cross-domain Identity Ma
 
 In practice it covers the same SCIM use cases, such as onboarding new hires before they sign in, updating roles when groups change, and deprovisioning leavers, with these differences:
 
-- There is no SCIM provisioning app to set up in Google Workspace or Microsoft Entra ID. The same app or service account used for sign-in and group lookup is enough.
+- There is no SCIM provisioning app to set up in Google Workspace, Microsoft Entra ID or Okta. The app or service account used for group lookup is enough.
 - Who gets access and with which roles is decided by Pangolin's [org and role mappings](/manage/identity-providers/auto-provisioning#mappings), not by assignments to a SCIM app.
 - Changes are picked up on the next sync, within about 5 minutes, rather than pushed straight away.
 
@@ -174,6 +174,32 @@ The object only contains the claims below. A mapping that uses any other claim, 
 | `groupNames` | Display names of those groups |
 
 </Tab>
+<Tab title="Okta">
+
+```json
+{
+  "iss": "https://acme.okta.com",
+  "sub": "00u9k2m4p6QrS8tU0697",
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "email_verified": true,
+  "groups": ["00g2b4d6f8HjK0mN0697", "00g3c5e7g9JkL1nP0697"],
+  "groupNames": ["Everyone", "Engineering"]
+}
+```
+
+| Claim | Source |
+|---|---|
+| `iss` | Your Okta domain |
+| `sub` | The user's permanent Okta user ID |
+| `name` | The user's first and last name, or their username if both are empty |
+| `email` | The user's primary email |
+| `groups` | IDs of the user's Okta groups, including the built-in Everyone group |
+| `groupNames` | Names of those groups |
+
+Okta's sign-in token also has `preferred_username`, but the sync claims don't. Don't use it in mappings you share between sign-in and sync.
+
+</Tab>
 </Tabs>
 
 <Frame>
@@ -186,7 +212,7 @@ To see exactly what a user's sign-in claims look like compared to their sync cla
 
 <AccordionGroup>
 <Accordion title="Couldn't read your directory">
-  The API integration isn't working. Open the **Integration** tab, click **Test API Integration**, and fix the failing check. See the troubleshooting for [Google](/manage/identity-providers/google#troubleshooting) or [Azure Entra ID](/manage/identity-providers/azure#troubleshooting).
+  The API integration isn't working. Open the **Integration** tab, click **Test API Integration**, and fix the failing check. See the troubleshooting for [Google](/manage/identity-providers/google#troubleshooting), [Azure Entra ID](/manage/identity-providers/azure#troubleshooting) or [Okta](/manage/identity-providers/okta#troubleshooting).
 </Accordion>
 <Accordion title="Migrate to permanent user IDs to use directory sync">
   The identity provider was created before Pangolin 1.28 and still identifies users by email. [Migrate it](/manage/identity-providers/identifier-migration) first.

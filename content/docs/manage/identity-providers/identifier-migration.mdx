@@ -82,6 +82,6 @@ An identity provider [shared with other organizations](/manage/identity-provider
 
 ## Generic OIDC Providers
 
-The migration is only for Google and Azure Entra ID identity providers. For a generic OAuth2/OIDC identity provider, set the [identifier path](/manage/identity-providers/openid-connect#token-configuration) to a permanent claim, usually `sub`, when you create it.
+The migration is only for Google and Azure Entra ID identity providers. Okta identity providers use the permanent Okta user ID from the start. For a generic OAuth2/OIDC identity provider, set the [identifier path](/manage/identity-providers/openid-connect#token-configuration) to a permanent claim, usually `sub`, when you create it.
 
 Changing the identifier path of an existing generic identity provider doesn't migrate its users: users who already signed in are no longer recognized and get new accounts on their next sign-in.
