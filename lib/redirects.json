@@ -153,5 +153,10 @@
     "source": "/manage/branding",
     "destination": "/manage/branding/understanding-branding",
     "permanent": false
+  },
+  {
+    "source": "/manage/sites/fixed-exit-nodes",
+    "destination": "/manage/endpoints-and-pops",
+    "permanent": true
   }
 ]

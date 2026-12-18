@@ -7,6 +7,7 @@ import { getLatestVersionsResult } from '@/lib/versions';
 import { getPricingResult } from '@/lib/pricing';
 import { getReleaseNotes, releaseComponents, type ReleaseComponent } from '@/lib/release-notes';
 import redirects from '@/lib/redirects.json';
+import { getApiEndpoint, OPENAPI_URL, searchApi, SWAGGER_URL } from '@/lib/openapi';
 
 /**
  * Docs tools shared by the Ask AI chat (`lib/ai/tools.ts`) and the public MCP server
@@ -173,6 +174,27 @@ export const docsTools = {
     inputSchema: z.object({}),
     execute: async () => getPricingResult(),
   },
+  search_api: {
+    title: 'Search API',
+    description:
+      'Search the Pangolin Integration API (REST) OpenAPI spec for endpoints. Returns matching operations (method, path, tags, description). Use short keyword queries like "create site", "list users", or "resource targets", and/or a tag to list one API area. Call with no query and no tag to list the API areas (tags).',
+    inputSchema: z.object({
+      query: z.string().optional().describe('keywords, e.g. "create private resource" or "add role to user"'),
+      tag: z.string().optional().describe('an API area from the tag list, e.g. "Site" or "Public Resource"'),
+      limit: z.number().int().min(1).max(50).default(15),
+    }),
+    execute: async (input: { query?: string; tag?: string; limit: number }) => searchApi(input),
+  },
+  get_api_endpoint: {
+    title: 'Get API Endpoint',
+    description:
+      'Get the full OpenAPI definition of one Pangolin Integration API operation: path and query parameters, request body schema, and response schema. Pass the method and path from search_api, e.g. method "PUT" and path "/org/{orgId}/site". Concrete paths like "/org/acme/sites" also work.',
+    inputSchema: z.object({
+      method: z.string().describe('HTTP method, e.g. "GET", "PUT", "POST", "DELETE"'),
+      path: z.string().describe('the endpoint path, e.g. "/org/{orgId}/sites"'),
+    }),
+    execute: async (input: { method: string; path: string }) => getApiEndpoint(input),
+  },
 };
 
 export type DocsToolName = keyof typeof docsTools;
@@ -210,5 +232,6 @@ export function getDocsGuidance(
 - When referring to Enterprise Edition, always remind people it is free for personal use and link to [Personal Use](${link('/self-host/enterprise-edition/personal-use')}).
 - For questions about the latest version of any Pangolin component, or when an answer needs current version numbers (e.g. pinning an image tag or checking whether someone is out of date), call get_latest_versions instead of guessing or relying on versions written in docs pages. Its data comes from a cached proxy of GitHub releases and may lag slightly; when you report versions, link the release notes and mention that the newest releases are always on the component's GitHub releases page.
 ${pricing}
-- For what changed, was fixed, or was added in a release, or what changed between someone's version and the latest (e.g. before upgrading, or whether a bug is fixed), call get_release_notes. Summarize the relevant changes and link the release notes rather than pasting them in full. Release notes describe changes; for how to configure or use a feature, still ground the answer in the docs.`;
+- For what changed, was fixed, or was added in a release, or what changed between someone's version and the latest (e.g. before upgrading, or whether a bug is fixed), call get_release_notes. Summarize the relevant changes and link the release notes rather than pasting them in full. Release notes describe changes; for how to configure or use a feature, still ground the answer in the docs.
+- For questions about the Integration API (REST endpoints, request bodies, parameters, responses, or writing a script or curl command that calls Pangolin), use search_api to find the endpoint and get_api_endpoint for its exact parameters and schemas. Never invent endpoints, fields, or parameters; build requests only from the spec. Read the docs pages on the Integration API for setup, API keys, and permissions, e.g. [Integration API](${link('/manage/integration-api')}) and [Common API Routes](${link('/manage/common-api-routes')}). Link the Swagger docs (${SWAGGER_URL}) or the spec (${OPENAPI_URL}) when the user wants the full reference.`;
 }
