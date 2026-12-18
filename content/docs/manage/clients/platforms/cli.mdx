@@ -293,8 +293,8 @@ The Pangolin CLI stores persistent settings in `~/.config/pangolin/config.json` 
       Default for `--upstream-dns`. Upstream DNS servers used when override/tunnel DNS is enabled. With `pangolin config set`, pass a comma-separated list such as `10.0.0.53,10.0.0.54`.
     </ResponseField>
 
-    <ResponseField name="up.match_domains_dns" type="array of strings">
-      Default for `--match-domains`. Optional whitelist of domains sent to the configured upstream DNS server. When unset, all queries go to upstream DNS. When set, only matching queries use your Upstream DNS Server; all other requests use the system's DNS servers. Supports wildcards such as `*.proxy.internal`. With `pangolin config set`, pass a comma-separated list.
+    <ResponseField name="up.match_domains_dns" type="array of strings or objects">
+      Default for `--match-domains`. The [Match and Route Names](/manage/clients/dns#match-and-route-names) setting. When unset, all queries go to upstream DNS. When set, only matching names are looked up by Pangolin; all other requests use the system's DNS servers. Entries are checked in order and the first match is used. Supports wildcards such as `*.proxy.internal`. An entry can also be an object with `domain`, `servers` and `tunnel` that sends the name to its own DNS servers; see [Send a Name to Its Own DNS Servers](/manage/clients/dns#send-a-name-to-its-own-dns-servers). With `pangolin config set` or `--match-domains`, pass a comma-separated list of patterns, or a JSON array such as `'[{"domain":"*.corp.internal","servers":["10.0.0.53"],"tunnel":true},"*.proxy.internal"]'`.
     </ResponseField>
 
     <ResponseField name="up.prefer_local_routes" type="boolean">

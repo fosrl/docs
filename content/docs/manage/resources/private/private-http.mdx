@@ -47,7 +47,7 @@ This is expected and is how the resource stays private: the app itself is never 
 
 - **A stale cache.** You opened the URL before connecting, so the browser or operating system cached the public IP. It can also keep reusing an open connection to that IP.
 - **Browser secure DNS (DNS over HTTPS).** A browser set to a specific DoH provider sends lookups straight to that provider and never asks the Pangolin resolver. See [Browser Secure DNS](/manage/clients/dns#browser-secure-dns-doh).
-- **Match domains.** The client has [match domains](/manage/clients/dns#match-domains) set that don't include the hostname, so the lookup goes to system DNS.
+- **Match and Route Names.** The client has names listed in [Match and Route Names](/manage/clients/dns#match-and-route-names) and none of them includes the hostname, so the lookup goes to system DNS.
 - **Override DNS is off.** The operating system never asks the Pangolin resolver. See [Override DNS](/manage/clients/dns#override-dns-enable-aliases).
 - **No access.** You aren't allowed to use the resource, so the client has no private record for it and the lookup falls through to public DNS. Check the resource's [access rules](/manage/resources/private/authentication).
 

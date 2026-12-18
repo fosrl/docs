@@ -20,19 +20,21 @@ flowchart TD
   Q[App looks up a name] --> R[Pangolin resolver<br/>100.96.128.1]
   R --> F{Blocked by<br/>DNS filtering?}
   F -- Yes --> X[NXDOMAIN or<br/>placeholder page]
-  F -- No --> M{Match domains set<br/>and name doesn't match?}
+  F -- No --> M{Names listed<br/>and this one doesn't match?}
   M -- Yes --> S[System DNS<br/>outside the tunnel]
   M -- No --> L{Pangolin record for<br/>this name?}
   L -- Yes --> A[Answer with the<br/>resource's overlay address]
-  L -- No --> T{DNS over tunnel?}
+  L -- No --> E{Matching entry has<br/>its own DNS servers?}
+  E -- Yes --> D[The entry's DNS servers,<br/>through the tunnel or not]
+  E -- No --> T{DNS over tunnel?}
   T -- No --> U[Upstream DNS<br/>outside the tunnel]
   T -- Yes --> V[Upstream DNS<br/>through the tunnel to a site]
 ```
 
 1. **DNS filtering.** If the device's roles have [DNS blocking](/manage/internet-security/dns-filtering/how-it-works) on, the resolver checks the name against the block list first. A blocked name gets an `NXDOMAIN` answer, or the address of the [placeholder page](/manage/internet-security/dns-filtering/placeholder-page) for lists that use it. Allow lists and Pangolin aliases are never blocked.
-2. **Match domains filter.** If [match domains](#match-domains) are set and the name does not match any pattern, the query goes straight to your system's original DNS servers. It never reaches Pangolin records or the upstream server.
+2. **Match and route names.** If [Match and Route Names](#match-and-route-names) has entries and the name does not match any of them, the query goes straight to your system's original DNS servers. It never reaches Pangolin records or the upstream server.
 3. **Local Pangolin records.** For `A`, `AAAA`, and `PTR` queries, the resolver checks the records Pangolin pushed for the resources you can access. If the name matches, the resolver answers right away.
-4. **Upstream forwarding.** Anything else goes to the [upstream DNS servers](#upstream-dns). With [DNS over tunnel](#dns-over-tunnel) on, those queries go through the tunnel to a site instead of out your local network.
+4. **Forwarding.** Anything else goes to the [upstream DNS servers](#upstream-dns). With [DNS over tunnel](#dns-over-tunnel) on, those queries go through the tunnel to a site instead of out your local network. If the name matched an entry that [has its own DNS servers](#send-a-name-to-its-own-dns-servers), it goes to those servers instead, through the tunnel if the entry has **Send Over Tunnel** checked.
 
 ### What Pangolin Records Resolve To
 
@@ -55,7 +57,7 @@ An [alias](/manage/resources/private/alias) is a hostname you give a private res
 For aliases to resolve:
 
 - **Override DNS must be on.** If it is off, the OS never asks the Pangolin resolver, so alias names fail with "host not found". IP-based access to the resource still works.
-- **The alias must not be filtered out by match domains.** If match domains are set, the alias must match one of the patterns. Otherwise the query goes to system DNS, which knows nothing about it.
+- **The alias must not be filtered out by Match and Route Names.** If the list has entries, the alias must match one of them. Otherwise the query goes to system DNS, which knows nothing about it.
 - **Exit node precedence must be off**, if you're using an exit node. When [Exit Nodes Take Precedence Over Resources](#exit-nodes-take-precedence-over-resources) is on and an exit node is active, the client does not install alias records for other resources.
 
 Aliases support `*` (any run of characters) and `?` (exactly one character) wildcards. `*.proxy.internal` matches `app.proxy.internal` and `a.b.proxy.internal`, but not `proxy.internal` itself. Avoid single-label names like `nas`, and avoid `.local`, which conflicts with mDNS. See [Domain Structure](/manage/resources/private/alias#domain-structure).
@@ -77,7 +79,7 @@ The most common private HTTP problem is seeing the placeholder page while you ar
 - You opened the URL before connecting, or while the client was off. The browser or OS cached the public IP.
 - A browser kept a connection open to the public IP and reused it after the client connected.
 - The browser uses its own encrypted DNS (DNS over HTTPS) and never asks the system resolver. See [Browser Secure DNS](#browser-secure-dns-doh).
-- Match domains are set and do not include the hostname, so the query went to system DNS and got the public answer.
+- Match and Route Names has entries and none of them includes the hostname, so the query went to system DNS and got the public answer.
 
 The opposite also happens. After you disconnect, a cache may hold the overlay address for up to 5 minutes, so the hostname times out instead of showing the placeholder.
 
@@ -126,7 +128,7 @@ The DNS settings are the same on every platform. GUI clients (Mac, Windows, Linu
 | [Override DNS (Enable Aliases)](#override-dns-enable-aliases) | On | `--override-dns` | `up.override_dns` |
 | [DNS Over Tunnel](#dns-over-tunnel) | Off | `--tunnel-dns` | `up.tunnel_dns` |
 | [Primary / Secondary Upstream DNS](#upstream-dns) | System DNS | `--upstream-dns` | `up.upstream_dns` |
-| [Match Domains](#match-domains) | Empty (match everything) | `--match-domains` | `up.match_domains_dns` |
+| [Match and Route Names](#match-and-route-names) | Empty (look up every name) | `--match-domains` | `up.match_domains_dns` |
 | [Exit Nodes Take Precedence](#exit-nodes-take-precedence-over-resources) | Off | `--exit-node-takes-precedence` | `up.exit_node_takes_precedence` |
 
 For the Linux GUI JSON keys, see [Linux](/manage/clients/platforms/linux). For Olm flags and environment variables, see [Olm](/manage/clients/platforms/olm).
@@ -135,7 +137,7 @@ For the Linux GUI JSON keys, see [Linux](/manage/clients/platforms/linux). For O
 
 Override DNS points the operating system's resolver at the Pangolin resolver (`100.96.128.1`) for as long as the tunnel is up. This is the setting that makes aliases and private HTTP hostnames resolve, and the one that lets [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) apply to the device.
 
-**How it is applied.** Before overriding, the client saves your current system DNS servers. It uses them for [match domain](#match-domains) misses, for the default [upstream](#upstream-dns), and to resolve the Pangolin server and site endpoints so the tunnel can reconnect. Then it changes the system resolver:
+**How it is applied.** Before overriding, the client saves your current system DNS servers. It uses them for names that don't match [Match and Route Names](#match-and-route-names), for the default [upstream](#upstream-dns), and to resolve the Pangolin server and site endpoints so the tunnel can reconnect. Then it changes the system resolver:
 
 | Platform | Mechanism |
 |----------|-----------|
@@ -198,37 +200,88 @@ Blocked domains never reach the upstream server. [DNS filtering](/manage/interne
 
 Upstream DNS only applies when Override DNS is on. With it off, the OS uses its own resolvers and never sends anything to the Pangolin resolver.
 
-### Match Domains
+### Match and Route Names
 
-By default, the Pangolin resolver handles every query. Match domains limit the resolver to the names you list. Use them for split DNS: Pangolin handles your internal names, and the system's normal DNS handles everything else.
+By default, the Pangolin resolver handles every query. **Match and Route Names** limits the resolver to the names you list, and can send each name to DNS servers of its own. Use it for split DNS: Pangolin handles your internal names, and the system's normal DNS handles everything else.
 
-When match domains are set:
+The CLI, Olm, the API, and the client config files call this setting match domains (`--match-domains`, `up.match_domains_dns`, `dnsMatchDomains`).
+
+In the GUI clients, open **Settings** > **Connection** and click **Set...** next to **Match and Route Names** (on iOS/iPadOS and Android, tap the row). Administrators can also set it for a role in [managed client settings](/manage/clients/server-side-settings#match-and-route-names), and users then can't change it. Each entry has:
+
+- **Name**: a pattern such as `*.corp.internal`. One pattern per entry.
+- **DNS Servers**: optional. One or more IP addresses, separated by commas, each with an optional port, such as `10.0.0.53, 10.0.0.54:5353`. Leave it empty to use the primary and secondary [upstream DNS servers](#upstream-dns).
+- **Send Over Tunnel**: sends lookups to the entry's DNS servers through the tunnel. It can only be checked when the entry has DNS servers.
+
+The editor shows these notes on how lookups are routed:
+
+<Warning>
+- If no names are entered, all names are captured by Pangolin and routed to the upstream servers (default configuration). If names are entered, a name that doesn't match any name in the list skips Pangolin and goes to your device's own DNS servers.
+- Names are checked top to bottom, and the first match is used.
+- To give a name more than one DNS server, separate them with commas, like `10.0.0.53, 10.0.0.54`. A name with no DNS servers uses the Primary and Secondary Upstream DNS Servers.
+- Send Over Tunnel sends lookups to that name's DNS servers through the tunnel, so it needs at least one server. Left unchecked, the name follows the [DNS Over Tunnel](#dns-over-tunnel) setting. Servers reached through the tunnel must be IPv4 addresses that a Pangolin resource covers.
+- `*` matches any characters, so `*.corp.internal` matches `vpn.corp.internal` but not `corp.internal` itself.
+- `?` matches exactly one character, so `host-0?.corp.internal` matches `host-01.corp.internal` but not `host-10.corp.internal`.
+</Warning>
+
+When the list has entries:
 
 | Query name | Path |
 |------------|------|
-| Matches a pattern | Pangolin records first, then upstream DNS, through the tunnel if DNS over tunnel is on |
-| Does not match | Sent straight to the system's original DNS servers, outside the tunnel, skipping Pangolin records and upstream DNS |
+| Matches an entry | Pangolin records first, then the entry's own DNS servers if it has any, otherwise upstream DNS. Through the tunnel if the entry has Send Over Tunnel checked, or else if DNS over tunnel is on |
+| Matches no entry | Sent straight to the system's original DNS servers, outside the tunnel, skipping Pangolin records and upstream DNS |
 
-Match domains don't bypass [DNS filtering](/manage/internet-security/dns-filtering/how-it-works). Blocked names are refused before the match domains check, so a name outside your patterns is still blocked if it's on one of your roles' block lists.
+The list doesn't bypass [DNS filtering](/manage/internet-security/dns-filtering/how-it-works). Blocked names are refused before the list is checked, so a name outside your list is still blocked if it's on one of your roles' block lists.
 
 <Warning>
-Match domains filter **before** Pangolin records are checked. Every alias and private HTTP hostname must match one of your patterns, or it will not resolve. If your aliases are under `*.corp.internal` and your private HTTP resources are under `*.apps.example.com`, list both patterns.
+The list is checked **before** Pangolin records. Every alias and private HTTP hostname must match one of your entries, or it will not resolve. If your aliases are under `*.corp.internal` and your private HTTP resources are under `*.apps.example.com`, list both. An entry with its own DNS servers still answers Pangolin records first, so aliases under it keep working.
 </Warning>
 
-Patterns use the same wildcard rules as aliases and are not case-sensitive:
-
-- `*.corp.example.com` matches `git.corp.example.com` and `a.b.corp.example.com`, but **not** `corp.example.com`. Add the bare domain as its own entry if you need it.
-- `host-0?.corp.internal` matches `host-01.corp.internal` but not `host-10.corp.internal`.
+Patterns use the same wildcard rules as aliases and are not case-sensitive. `*.corp.example.com` matches `git.corp.example.com` and `a.b.corp.example.com`, but not `corp.example.com`, so add the bare domain as its own entry if you need it. Because the first match wins, put narrower names above broader ones: with `*.lab.corp.internal` above `*.corp.internal`, names under `lab.corp.internal` use the first entry and the rest of `corp.internal` the second.
 
 ```bash
 pangolin up --match-domains "*.corp.internal,*.apps.example.com"
 ```
 
-**When to use match domains:**
+**When to use it:**
 
-- You use DNS over tunnel to an internal DNS server for corporate names, but want public lookups to stay local and fast.
+- You want corporate names resolved by an internal DNS server through the tunnel, and public lookups to stay local and fast.
+- Different internal zones are served by different DNS servers, for example one for `*.corp.internal` and another for `*.lab.internal`.
 - The device has another VPN or a corporate DNS setup that must keep resolving its own names.
 - You want to keep public lookups away from Pangolin entirely, for example for latency or for logging on the upstream server.
+
+#### Send a Name to Its Own DNS Servers
+
+Each entry can also say where its lookups go, so you can send different names to different DNS servers. For example, send `*.corp.internal` to an Active Directory server through the tunnel and `*.lan` to the router on the local network. In the CLI, the API, and config files, an entry has:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `domain` | Yes | The pattern, with the rules above. |
+| `servers` | No | IP addresses of the DNS servers for this name, each with an optional port, tried in order. Without servers, the entry uses your [upstream DNS servers](#upstream-dns). |
+| `tunnel` | No | `true` sends the lookups through the tunnel, `false` over the local network. Without it, the entry follows [DNS Over Tunnel](#dns-over-tunnel). |
+
+An entry is either a pattern string or an object with these fields, and you can mix both in one list. This works for `dnsMatchDomains` in the [Mac](/manage/clients/platforms/mac), [Windows](/manage/clients/platforms/windows), and [Linux](/manage/clients/platforms/linux) config files:
+
+```json
+"dnsMatchDomains": [
+  "*.proxy.internal",
+  { "domain": "*.corp.internal", "servers": ["10.0.0.53", "10.0.0.54"], "tunnel": true },
+  { "domain": "*.lan", "servers": ["192.168.1.1"], "tunnel": false }
+]
+```
+
+With this list, Pangolin aliases under any of the three patterns still resolve. Other names under `*.proxy.internal` go to your upstream DNS servers, `*.corp.internal` names go to `10.0.0.53` (then `10.0.0.54`) through the tunnel, and `*.lan` names go to the router. Names that match none of the patterns go to the system's DNS servers as before.
+
+With the CLI, pass the same list as a JSON array to `--match-domains` or `pangolin config set up.match_domains_dns`:
+
+```bash
+pangolin up --match-domains '[{"domain":"*.corp.internal","servers":["10.0.0.53","10.0.0.54"],"tunnel":true},"*.apps.example.com"]'
+```
+
+A server reached through the tunnel needs the same setup as [DNS Over Tunnel](#dns-over-tunnel): a Pangolin resource covering its IPv4 address, access for the user or machine, and UDP 53 allowed. Servers queried over the local network bypass an active [exit node](/manage/resources/private/exit-node), like the upstream DNS servers do.
+
+Servers must be IP addresses, not hostnames. If none of an entry's servers is valid, the client ignores the whole entry rather than sending those names to the upstream servers.
+
+The GUI clients can't set `"tunnel": false` yet. They keep it when you edit an entry that has it, and show **Send Over Tunnel** unchecked.
 
 ### DNS Over Tunnel
 
@@ -244,7 +297,7 @@ Requirements:
 - **Allow UDP 53.** Tunneled queries use UDP. If the resource has [port restrictions](/manage/resources/private/port-restrictions), allow UDP port 53, or the port you set.
 - **Don't leave upstream blank.** Blank uses your local System DNS, which usually isn't reachable from the remote site.
 
-Queries that do not match your [match domains](#match-domains) always go to system DNS outside the tunnel, even with DNS over tunnel on. Use this to send only internal names to the remote server.
+Queries that don't match any entry in [Match and Route Names](#match-and-route-names) always go to system DNS outside the tunnel, even with DNS over tunnel on. Use this to send only internal names to the remote server. To send only some names through the tunnel, leave DNS over tunnel off and check **Send Over Tunnel** on those entries instead. See [Send a Name to Its Own DNS Servers](#send-a-name-to-its-own-dns-servers).
 
 ### Exit Nodes Take Precedence Over Resources
 
@@ -283,7 +336,7 @@ If you only want ad blocking, you may not need Pi-hole at all. Pangolin's built-
   - **DNS Over Tunnel:** on
   - **Primary Upstream DNS:** `192.168.1.53`
   - **Secondary Upstream DNS:** optional. If you set a public resolver such as `1.1.1.1`, lookups keep working when the Pi-hole is down, but those queries are not filtered. With DNS over tunnel on, the secondary is also reached through the tunnel, so the site must be able to reach it.
-  - **Match Domains:** leave empty to send everything to Pi-hole.
+  - **Match and Route Names:** leave empty to send everything to Pi-hole.
 
   With the CLI:
 
@@ -302,7 +355,7 @@ If you only want ad blocking, you may not need Pi-hole at all. Pangolin's built-
 </Step>
 </Steps>
 
-**Variation: Pi-hole for local names only.** To send only your home names to Pi-hole and keep public lookups on the local network, set **Match Domains** to your local zone, such as `*.home.arpa` or `*.lan`, plus the patterns for any Pangolin aliases you use. Pangolin aliases still resolve, home names go to Pi-hole through the tunnel, and everything else uses the network you are on.
+**Variation: Pi-hole for local names only.** To send only your home names to Pi-hole and keep public lookups on the local network, leave DNS over tunnel off and the upstream servers blank. In **Match and Route Names**, add your local zone, such as `*.home.arpa` or `*.lan`, with `192.168.1.53` as its DNS server and **Send Over Tunnel** checked. Add the patterns for any Pangolin aliases you use as entries without servers. Pangolin aliases still resolve, home names go to Pi-hole through the tunnel, and everything else uses the network you are on.
 
 ## Troubleshooting
 
@@ -316,12 +369,12 @@ Browsers set to a specific DNS-over-HTTPS provider, such as Chrome **Use secure 
 <Accordion title="Aliases don't resolve (host not found)">
   - Confirm the client is connected and you have access to the resource.
   - Confirm Override DNS is on, and that your system DNS shows `100.96.128.1`. See [Override DNS](#override-dns-enable-aliases).
-  - If match domains are set, confirm the alias matches one of them.
+  - If Match and Route Names has entries, confirm the alias matches one of them.
   - Query the resolver directly with `nslookup <alias> 100.96.128.1`. If that works but normal lookups fail, something else on the device owns DNS. See below.
   - If an exit node is active, check that Exit Nodes Take Precedence is off.
 </Accordion>
 <Accordion title="Private HTTP shows the placeholder page">
-  A cache is still using the public DNS answer. Clear the browser and OS caches as described in [DNS Caching](#dns-caching-and-private-httphttps-resources), check match domains, and check [browser secure DNS](#browser-secure-dns-doh).
+  A cache is still using the public DNS answer. Clear the browser and OS caches as described in [DNS Caching](#dns-caching-and-private-httphttps-resources), check [Match and Route Names](#match-and-route-names), and check [browser secure DNS](#browser-secure-dns-doh).
 </Accordion>
 <Accordion title="A site doesn't load, but other sites do">
   The domain may be blocked by [DNS filtering](/manage/internet-security/dns-filtering/how-it-works) on one of your roles. Run `nslookup <domain> 100.96.128.1`. An `NXDOMAIN` answer for a site that exists usually means it's blocked. An administrator can find the domain in the [DNS query log](/manage/analytics/dns) with **Action** = **Blocked**, see which list matched, and add it to an [allow list](/manage/internet-security/dns-filtering/dns-lists#allow-lists) if it shouldn't be blocked.
@@ -329,10 +382,16 @@ Browsers set to a specific DNS-over-HTTPS provider, such as Chrome **Use secure 
 <Accordion title="All DNS stops working when DNS over tunnel is on">
   The upstream server is not reachable through the tunnel. Confirm a resource covers the upstream IP, that you have access to it, that UDP 53 is allowed, and that the site can reach the server. Test with `nslookup example.com <upstream-ip>` while connected.
 </Accordion>
+<Accordion title="Names in Match and Route Names don't resolve">
+  - Entries are checked top to bottom. If a broader entry above it matches first, the name goes to that entry's servers. Move the narrower entry up.
+  - If the entry has **Send Over Tunnel** checked, or DNS over tunnel is on, confirm a resource covers each of its DNS servers' IPv4 addresses, that you have access, and that UDP 53 is allowed.
+  - Test the entry's server directly while connected, for example `nslookup git.corp.internal 10.0.0.53`.
+  - Check the client logs for "Ignoring match domain" or "Ignoring DNS server for match domain", which mean a server isn't a valid IP address.
+</Accordion>
 <Accordion title="DNS is broken after the client crashed or the device lost power">
   Reconnect and disconnect the client, which cleans up leftover overrides on start. If DNS is still broken, run `sudo pangolin reset-dns` on Linux or macOS.
 </Accordion>
 <Accordion title="Another VPN or DNS agent is installed">
-  Only one program can own the system resolver. If another VPN, a content filter, or an endpoint security agent also overrides DNS, the last one to apply its settings wins. Use match domains on whichever product supports split DNS, or turn off DNS override in the other product while using Pangolin.
+  Only one program can own the system resolver. If another VPN, a content filter, or an endpoint security agent also overrides DNS, the last one to apply its settings wins. Use Match and Route Names, or the other product's split DNS setting, or turn off DNS override in the other product while using Pangolin.
 </Accordion>
 </AccordionGroup>
