@@ -4,7 +4,8 @@ import { chatContext, docsTools, type DocsToolContext } from '@/lib/docs-tools';
 
 // Tool definitions live in lib/docs-tools.ts and are shared with the MCP server.
 // The chat gets the page index in its system prompt, so it does not need list_pages.
-const { search_docs, read_page, get_latest_versions, get_release_notes, get_pricing } = docsTools;
+const { search_docs, read_page, get_latest_versions, get_release_notes, get_pricing, search_api, get_api_endpoint } =
+  docsTools;
 
 /**
  * chat tools; `ctx` decides whether result links are site-relative (web) or absolute
@@ -32,6 +33,16 @@ export function createTools(ctx: DocsToolContext, { pricing = true }: { pricing?
       description: get_release_notes.description,
       inputSchema: get_release_notes.inputSchema,
       execute: (input) => get_release_notes.execute(input),
+    }),
+    search_api: tool({
+      description: search_api.description,
+      inputSchema: search_api.inputSchema,
+      execute: (input) => search_api.execute(input),
+    }),
+    get_api_endpoint: tool({
+      description: get_api_endpoint.description,
+      inputSchema: get_api_endpoint.inputSchema,
+      execute: (input) => get_api_endpoint.execute(input),
     }),
     ...(pricing
       ? {

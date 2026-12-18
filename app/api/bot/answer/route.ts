@@ -51,7 +51,7 @@ type Event =
   | { type: 'error'; message: string };
 
 function statusLabel(tool: string, input: unknown) {
-  const i = (input ?? {}) as { query?: unknown; path?: unknown; component?: unknown };
+  const i = (input ?? {}) as { query?: unknown; path?: unknown; component?: unknown; method?: unknown; tag?: unknown };
   if (tool === 'search_docs' && typeof i.query === 'string') return `Searching the docs for "${i.query.slice(0, 80)}"`;
   if (tool === 'read_page' && typeof i.path === 'string') {
     const page = findPage(i.path);
@@ -61,6 +61,12 @@ function statusLabel(tool: string, input: unknown) {
   if (tool === 'get_release_notes')
     return `Reading the ${typeof i.component === 'string' ? `${i.component} ` : ''}release notes`;
   if (tool === 'get_pricing') return 'Checking the pricing page';
+  if (tool === 'search_api')
+    return typeof i.query === 'string' && i.query
+      ? `Searching the API spec for "${i.query.slice(0, 80)}"`
+      : 'Browsing the API spec';
+  if (tool === 'get_api_endpoint' && typeof i.path === 'string')
+    return `Reading the API spec for ${typeof i.method === 'string' ? `${i.method.toUpperCase()} ` : ''}${i.path.slice(0, 120)}`;
   if (tool === 'get_plan_features') return 'Checking plan features';
   if (tool === 'estimate_price') return 'Estimating the price';
   if (tool === 'list_articles') return 'Listing website articles';

@@ -496,7 +496,7 @@ interface ToolPart {
   toolName?: string;
   toolCallId: string;
   state: string;
-  input?: { query?: string; path?: string; component?: string; version?: string; since?: string };
+  input?: { query?: string; path?: string; component?: string; version?: string; since?: string; method?: string };
   output?: unknown;
   errorText?: string;
 }
@@ -537,6 +537,26 @@ function ToolActivity({ part }: { part: ToolPart }) {
     label = `${done ? 'Read' : 'Reading'} ${part.input?.component ?? ''} release notes${releaseRange(part.input)}`;
   } else if (name === 'get_pricing') {
     label = done ? 'Checked the pricing page' : 'Checking the pricing page';
+  } else if (name === 'search_api') {
+    label = part.input?.query ? (
+      <>
+        {done ? 'Searched' : 'Searching'} the API spec for <q>{part.input.query}</q>
+      </>
+    ) : done ? (
+      'Browsed the API spec'
+    ) : (
+      'Browsing the API spec'
+    );
+  } else if (name === 'get_api_endpoint') {
+    label = (
+      <>
+        {done ? 'Read' : 'Reading'} the API spec for{' '}
+        <code className="font-mono">
+          {part.input?.method ? `${String(part.input.method).toUpperCase()} ` : ''}
+          {part.input?.path ?? '…'}
+        </code>
+      </>
+    );
   } else if (name === 'get_plan_features') {
     label = done ? 'Checked plan features' : 'Checking plan features';
   } else if (name === 'estimate_price') {
