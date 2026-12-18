@@ -53,7 +53,7 @@ If you turn revalidation off, Pangolin deletes the stored refresh tokens for tha
 
 Revalidation needs the IdP to issue a refresh token at sign-in. When you enable it, Pangolin requests one for you:
 
-- **OAuth2/OIDC, Azure Entra ID and Okta:** Pangolin adds the `offline_access` scope to the identity provider's scopes. Your IdP client must allow the refresh token grant. Some IdPs also require you to enable this in the IdP itself before a refresh token is issued. For example, in Authentik you must add the `offline_access` scope to the provider, and in Okta you must turn on the **Refresh Token** grant type on the app integration. Check your IdP's documentation for how to allow offline access or refresh tokens for the client.
+- **OAuth2/OIDC, Azure Entra ID, Okta and JumpCloud:** Pangolin adds the `offline_access` scope to the identity provider's scopes. Your IdP client must allow the refresh token grant. Some IdPs also require you to enable this in the IdP itself before a refresh token is issued. For example, in Authentik you must add the `offline_access` scope to the provider, in Okta you must turn on the **Refresh Token** grant type on the app integration, and in JumpCloud you must turn on the **Refresh Token** grant type on the SSO application. Check your IdP's documentation for how to allow offline access or refresh tokens for the client.
 - **Google:** Google doesn't use the `offline_access` scope. Instead, Pangolin adds `access_type=offline` and `prompt=consent` to the sign-in request. Users see Google's consent screen each time they sign in, which is required for Google to issue a refresh token every time.
 
 If the IdP doesn't return a refresh token, the login works as normal but isn't revalidated.

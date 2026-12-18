@@ -1,0 +1,310 @@
+---
+title: "JumpCloud"
+description: "Set up JumpCloud sign-in, group lookup and directory sync with the JumpCloud identity provider"
+---
+
+<Note>
+The JumpCloud identity provider is available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition), as a global or an [organization](/manage/identity-providers/add-an-idp#organization-identity-providers) identity provider. Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+This guide sets up JumpCloud sign-in from scratch, in two parts:
+
+1. **[Sign-in with JumpCloud](#set-up-sign-in-with-jumpcloud):** an OIDC SSO application in JumpCloud that lets users sign in to Pangolin with their JumpCloud account. That's enough for [manual provisioning](/manage/identity-providers/manual-provisioning) and for [just-in-time provisioning](/manage/identity-providers/auto-provisioning) with fixed roles.
+2. **[The API integration](#set-up-the-api-integration) (optional):** a JumpCloud service account that lets Pangolin read your users and groups. Pangolin uses it to look up each user's groups and group names at sign-in, to run [directory sync](/manage/identity-providers/directory-sync), and to look up users by email when you [add them manually](/manage/identity-providers/manual-provisioning).
+
+**What you need:**
+- A JumpCloud administrator who can create SSO applications and service accounts
+- Admin access to the Pangolin organization (or the server admin, for a global identity provider)
+
+## Set Up Sign-In with JumpCloud
+
+<Steps>
+<Step title="Create the identity provider in Pangolin">
+  Create the identity provider first, so you have the redirect URL for the JumpCloud application.
+
+  In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button (for example `JumpCloud`), select **JumpCloud** as the provider type, and click **Create Identity Provider**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/01-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with JumpCloud selected" />
+  </Frame>
+
+  Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/02-pangolin-oauth-tab-empty.jpg" alt="The new JumpCloud identity provider in Pangolin, showing the redirect URL, the Region selector and empty Client ID and Client Secret fields" />
+  </Frame>
+</Step>
+
+<Step title="Create a custom SSO application">
+  In the JumpCloud Admin Portal, go to **Access** → **SSO Applications** and click **Add**. Scroll down, select **Custom Application**, and click **Next**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/03-jumpcloud-custom-application.jpg" alt="Create New Application Integration in JumpCloud with Custom Application selected" />
+  </Frame>
+
+  Check **Manage Single Sign-On (SSO)**, select **Configure SSO with OIDC**, and click **Next**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/04-jumpcloud-sso-oidc.jpg" alt="Select Options step with Manage Single Sign-On checked and Configure SSO with OIDC selected" />
+  </Frame>
+
+  Enter a **Display Label**, for example `Pangolin`. Users see it in the JumpCloud User Portal. Click **Next**, then **Configure Application**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/05-jumpcloud-general-info.jpg" alt="Enter General Info step with Pangolin as the display label" />
+  </Frame>
+</Step>
+
+<Step title="Configure the OIDC settings">
+  JumpCloud opens the application's **SSO** tab. Fill in the **Configuration Settings**:
+
+  - **Grant Type:** leave **Authorization Code** on. Turn on **Refresh Token** if you plan to use [session revalidation](/manage/identity-providers/session-revalidation).
+  - **Redirect URIs:** the redirect URL from Pangolin. Click **Add URI** for the second redirect URL if you use a custom login page domain.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/06-jumpcloud-sso-redirect.jpg" alt="SSO configuration with the Refresh Token grant on and the Pangolin redirect URL as the redirect URI" />
+  </Frame>
+
+  - **Client Authentication Type:** **Client Secret Basic**. Pangolin sends the client ID and secret in the authorization header.
+  - **Login URL:** your Pangolin dashboard URL followed by `/auth/login`, for example `https://pangolin.example.com/auth/login`. JumpCloud opens it when a user clicks the app in the User Portal.
+  - **Subject Claim:** leave **JumpCloud User ID (Recommended Default)**. Pangolin identifies users by this permanent ID.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/07-jumpcloud-sso-login-subject.jpg" alt="Client Secret Basic selected, the Pangolin login page as the login URL and JumpCloud User ID as the subject claim" />
+  </Frame>
+
+  Under **Attribute Mapping**, check the **Email** and **Profile** standard scopes. Without them, JumpCloud leaves the user's email and name out of the ID token.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/08-jumpcloud-sso-scopes.jpg" alt="Attribute Mapping with the Email and Profile standard scopes checked, mapping email, preferred_username and name" />
+  </Frame>
+
+  Click **Activate**.
+</Step>
+
+<Step title="Copy the client ID and secret">
+  JumpCloud shows the **Client ID** and **Client Secret**. Copy both.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/09-jumpcloud-client-credentials.jpg" alt="Application Activated dialog showing the client ID and client secret" />
+  </Frame>
+
+  <Warning>
+    JumpCloud only shows the client secret in this dialog. If you lose it, open the application, go to **Actions** → **Regenerate Secret**, and paste the new secret into Pangolin.
+  </Warning>
+
+  Click **Got It**.
+</Step>
+
+<Step title="Choose who can sign in">
+  Open the application again and go to its **User Groups** tab. Check the groups whose members can sign in to Pangolin, and click **Save**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/10-jumpcloud-app-user-groups.jpg" alt="The application's User Groups tab with the Engineering group bound" />
+  </Frame>
+
+  JumpCloud only lets users sign in to applications bound to one of their groups. Bind **All Users** to let everyone sign in.
+</Step>
+
+<Step title="Add the application to Pangolin">
+  In Pangolin, on the identity provider's **OAuth** tab, fill in:
+
+  <ResponseField name="Region" type="string" required>
+    The JumpCloud data center that hosts your organization: **United States (US)**, **Europe (EU)** or **India (IN)**. Use the one whose Admin Portal you sign in to, for example `console.eu.jumpcloud.com` for the EU.
+  </ResponseField>
+
+  <ResponseField name="Client ID" type="string" required>
+    The **Client ID** of the SSO application.
+  </ResponseField>
+
+  <ResponseField name="Client Secret" type="string" required>
+    The **Client Secret** of the SSO application.
+  </ResponseField>
+
+  Click **Save Settings**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/11-pangolin-oauth-filled.jpg" alt="Region, client ID and client secret filled in on the OAuth tab in Pangolin" />
+  </Frame>
+
+  Pangolin uses the JumpCloud endpoints of the region, requests the `openid profile email` scopes, and identifies users by their permanent JumpCloud user ID (`sub`), so there is nothing else to configure. If you turn on [sign out of the identity provider](/manage/identity-providers/sign-out), Pangolin fills in the JumpCloud logout endpoint for you.
+</Step>
+</Steps>
+
+Users in the bound groups can now sign in with JumpCloud, but only into organizations where they're allowed in. Before anyone signs in, either:
+- turn on [just-in-time provisioning](/manage/identity-providers/auto-provisioning) on the **Provisioning** tab, or
+- [add the users manually](/manage/identity-providers/manual-provisioning) by their permanent JumpCloud user ID, or by email with the API integration below, which looks the ID up for you.
+
+To give roles based on JumpCloud groups, or to sync users before they sign in, continue with the API integration.
+
+## Set Up the API Integration
+
+The API integration reads users and groups through the [JumpCloud API](https://docs.jumpcloud.com/api/). It uses a JumpCloud **service account**, not the SSO application's client secret. It is read-only: Pangolin never changes anything in JumpCloud.
+
+This is also what powers [directory sync](/manage/identity-providers/directory-sync), so you don't need to set up SCIM provisioning to keep users and groups in sync.
+
+<Steps>
+<Step title="Create a service account">
+  In the JumpCloud Admin Portal, go to **Settings** → **Service Accounts** and click **Add**. Fill in:
+
+  - **Name:** for example `pangolin-directory-api`. Only letters, numbers, underscores and hyphens are allowed.
+  - **Role:** **Read Only**. Pangolin only reads users and groups.
+  - **Key Type:** **Client Secret**.
+  - **Expires In:** how long the client secret is valid, up to 365 days.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/12-jumpcloud-add-service-account.jpg" alt="Add Service Account dialog with the name pangolin-directory-api, the Read Only role, Client Secret as the key type and 365 days as the expiry" />
+  </Frame>
+
+  Click **Activate**.
+</Step>
+
+<Step title="Copy the client ID and secret">
+  JumpCloud shows the service account's **Client ID** (it starts with `sa_`) and **Client Secret**. Copy both with the copy buttons.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/13-jumpcloud-service-account-secret.jpg" alt="Client Secret dialog of the new service account with its client ID and client secret masked" />
+  </Frame>
+
+  <Warning>
+    JumpCloud only shows the full client secret now. If you lose it, add a new client secret to the service account and paste it into Pangolin.
+  </Warning>
+
+  <Tip>
+    The secret expires after the time you chose. Before it does, add a second client secret to the service account (each can have two), replace the secret in Pangolin, then delete the old one.
+  </Tip>
+</Step>
+
+<Step title="Add the service account to Pangolin">
+  In Pangolin, on the identity provider's **Integration** tab, turn on **Enable API Integration** and fill in:
+
+  <ResponseField name="Service Account Client ID" type="string" required>
+    The **Client ID** of the service account, not of the SSO application.
+  </ResponseField>
+
+  <ResponseField name="Service Account Client Secret" type="string" required>
+    The **Client Secret** of the service account.
+  </ResponseField>
+
+  <ResponseField name="Organization ID" type="string">
+    Leave blank unless the service account belongs to a [multi-tenant portal](https://jumpcloud.com/support/get-started-multi-tenant-portal) with access to several organizations. Then enter the ID of the organization to read, from **Settings** → **Organization Profile**.
+  </ResponseField>
+
+  Click **Save Settings**. Pangolin stores the secret encrypted and doesn't show it again: to change it, click **Replace**.
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/14-pangolin-api-integration.jpg" alt="Integration tab in Pangolin with the API integration enabled and the service account client ID and secret filled in" />
+  </Frame>
+</Step>
+
+<Step title="Test the integration">
+  Click **Test API Integration**. Pangolin runs four checks against your JumpCloud organization:
+
+  - **Get an access token:** the service account's client ID and secret are valid and the secret hasn't expired
+  - **Read users**
+  - **Read groups**
+  - **Read a user's groups (used at sign-in)**
+
+  <Frame>
+    <img src="/images/idp/jumpcloud/15-pangolin-api-test.jpg" alt="Test API Integration with all four checks passed" />
+  </Frame>
+
+  If a check fails, see [Troubleshooting](#troubleshooting).
+</Step>
+</Steps>
+
+With the integration working:
+
+- **Groups at sign-in:** when [just-in-time provisioning](/manage/identity-providers/auto-provisioning) is on, Pangolin adds the user's groups to their claims before the mappings run, with their IDs and names.
+- **Directory sync:** you can turn on [directory sync](/manage/identity-providers/directory-sync) on the **Provisioning** tab.
+- **Manual provisioning:** you can [add users by email](/manage/identity-providers/manual-provisioning), and Pangolin looks up their JumpCloud user ID.
+
+To check sign-in end to end, create a [test link](/manage/identity-providers/testing#test-links) on the **Test & Debug** tab and open it. The result shows the user's identifier, email and name. The **Mapping Playground** below it is filled with the claims Pangolin received, including the groups from the API integration, so you can try mappings on them.
+
+<Frame>
+  <img src="/images/idp/jumpcloud/16-pangolin-test-result.jpg" alt="Test result for a JumpCloud test link, showing the user's JumpCloud ID, email and name" />
+</Frame>
+
+### Groups Without the API Integration
+
+You don't need **Include Group Attribute** on the SSO application when the API integration is on. Pangolin's lookup replaces it and gives you group IDs as well as names.
+
+## Moving from an OAuth2/OIDC Identity Provider
+
+If you already connected JumpCloud with the generic [OAuth2/OIDC](/manage/identity-providers/openid-connect) type, it keeps working. To get group lookup and directory sync, create a new identity provider with the **JumpCloud** type, following this guide:
+
+1. You can reuse the existing SSO application for sign-in: add the new identity provider's redirect URL to its **Redirect URIs**, and use its client ID and secret. Check that its **Client Authentication Type** is **Client Secret Basic** and its **Subject Claim** is **JumpCloud User ID**.
+2. Set up provisioning on the new identity provider, so users get into the organization: [directory sync](/manage/identity-providers/directory-sync), [just-in-time provisioning](/manage/identity-providers/auto-provisioning), or [manual provisioning](/manage/identity-providers/manual-provisioning).
+3. Once users sign in with the new identity provider, delete the old one.
+
+Users of the old identity provider aren't moved: Pangolin treats a user of each identity provider as a separate account, so their roles and access come from the new identity provider's provisioning.
+
+## JumpCloud Claims
+
+These are the claims you can use in [mappings](/manage/identity-providers/auto-provisioning#mappings).
+
+**At sign-in**, the claims come from the JumpCloud ID token, such as:
+- `sub`: the user's permanent JumpCloud user ID
+- `name`: the user's full name
+- `email`: the user's company email
+- `preferred_username`: the user's JumpCloud username
+
+With the API integration, Pangolin adds two more:
+- `groups`: the IDs of the user's JumpCloud user groups
+- `groupNames`: the names of those groups
+
+**In directory sync**, Pangolin builds the same shape from the directory, so the same mappings work for both:
+
+```json
+{
+  "iss": "https://oauth.id.jumpcloud.com/",
+  "sub": "6a1f3c8e92b4d70e15a7c3b2",
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "email_verified": true,
+  "preferred_username": "alex",
+  "groups": ["6a1f3c8e0b2d4f0001a1b2c3", "6a1f3c8e0b2d4f0001d4e5f6", "6a1f3c8e0b2d4f0001a7b8c9"],
+  "groupNames": ["All Users", "Engineering", "IT Admins"]
+}
+```
+
+Match on `groupNames` to use readable names like `Engineering`. Match on `groups` if your group names might change. For example, to give the `Admin` role to members of the IT Admins group and `Member` to everyone else:
+
+```text
+contains(groupNames, 'IT Admins') && 'Admin' || 'Member'
+```
+
+<Note>
+  Every JumpCloud user is in the built-in **All Users** group, so it's always in `groupNames`. If you [mirror groups as roles](/manage/identity-providers/jmespath#mirror-groups-as-roles), filter it out, for example `groupNames[?@ != 'All Users']`.
+</Note>
+
+In directory sync, the name is the user's display name, or their first and last name, or their username if those are empty. Users that aren't **Active** in JumpCloud, such as **Staged** or **Suspended** users, are treated as disabled. See [Directory sync](/manage/identity-providers/directory-sync#the-claims-object) for how sync-built claims differ from sign-in claims.
+
+## Troubleshooting
+
+<AccordionGroup>
+<Accordion title="JumpCloud shows an error about the redirect URI">
+  The redirect URL Pangolin sent isn't registered on the application. Copy the redirect URL from the identity provider's page in Pangolin and add it, exactly, under **Redirect URIs** on the application's **SSO** tab. Check that there's no trailing slash. If you use a custom login page domain, add its redirect URL too.
+</Accordion>
+<Accordion title="The user can't sign in to the application">
+  The user isn't in a group bound to the SSO application. Bind one of their groups on the application's **User Groups** tab, or add them to a bound group. Also check that the user is **Active** in JumpCloud.
+</Accordion>
+<Accordion title="Sign-in fails with invalid_client">
+  Check that the **Client ID** and **Client Secret** on the OAuth tab are the SSO application's, not the service account's, and that the application's **Client Authentication Type** is **Client Secret Basic**. If you no longer have the secret, generate a new one with **Actions** → **Regenerate Secret**.
+</Accordion>
+<Accordion title="Sign-in fails for a JumpCloud organization in Europe or India">
+  Set **Region** on the OAuth tab to the data center that hosts your organization. Each region has its own sign-in endpoints, and the API integration uses the same region.
+</Accordion>
+<Accordion title="The user's email or name is missing">
+  Check the **Email** and **Profile** standard scopes under **Attribute Mapping** on the application's **SSO** tab, and save the application.
+</Accordion>
+<Accordion title="Get an access token fails">
+  Use the **Client ID** and **Client Secret** of the service account, not of the SSO application. Check that the service account's secret hasn't expired on **Settings** → **Service Accounts**. If it has, add a new client secret and replace it in Pangolin.
+</Accordion>
+<Accordion title="Read users or Read groups fails">
+  Check that the service account is active and has a role that can read users and groups, such as **Read Only**. If the service account belongs to a multi-tenant portal, enter the **Organization ID** of the organization to read.
+</Accordion>
+<Accordion title="Users don't get group-based roles">
+  Run a [test link](/manage/identity-providers/testing#test-links). The result shows whether groups were fetched, and if not, why: the API integration is off, just-in-time provisioning is off, or the plan doesn't include it. Also check that you're matching group names in `groupNames`, and group IDs in `groups`.
+</Accordion>
+</AccordionGroup>

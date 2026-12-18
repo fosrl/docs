@@ -25,9 +25,9 @@ An internal user is an identity managed by Pangolin only. When adding the user, 
 
 An external user is an identity managed by an external identity provider. When creating an external user, you will need to select an existing identity provider added to Pangolin. [Check out the documentation on adding an IDP](/manage/identity-providers/add-an-idp).
 
-For Google, Azure Entra ID and Okta identity providers, you enter the user's permanent user ID, or look it up by their email address when the API integration is on. For generic OIDC identity providers, you enter their username: the identifier from the IdP's [identifier path](/manage/identity-providers/openid-connect#token-configuration), which must match exactly. See [Manual Provisioning](/manage/identity-providers/manual-provisioning) for details.
+For Google, Azure Entra ID, Okta and JumpCloud identity providers, you enter the user's permanent user ID, or look it up by their email address when the API integration is on. For generic OIDC identity providers, you enter their username: the identifier from the IdP's [identifier path](/manage/identity-providers/openid-connect#token-configuration), which must match exactly. See [Manual Provisioning](/manage/identity-providers/manual-provisioning) for details.
 
-You don't always need to create external users yourself. With [auto provisioning](/manage/identity-providers/auto-provisioning), users are created the first time they sign in, and with [directory sync](/manage/identity-providers/directory-sync), they're created from your Google, Azure or Okta directory. You can still create users manually alongside either.
+You don't always need to create external users yourself. With [auto provisioning](/manage/identity-providers/auto-provisioning), users are created the first time they sign in, and with [directory sync](/manage/identity-providers/directory-sync), they're created from your Google, Azure, Okta or JumpCloud directory. You can still create users manually alongside either.
 
 ## Roles
 
