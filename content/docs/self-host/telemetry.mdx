@@ -3,23 +3,36 @@ title: "Telemetry"
 description: "Understanding Pangolin's anonymous usage data collection"
 ---
 
-Pangolin collects anonymous usage telemetry to help us understand how the software is used and guide future improvements and feature development.
+Self-hosted Pangolin servers send anonymous usage telemetry to help us understand how the software is used and guide future improvements and feature development.
+
+## How It Works
+
+Each server sends one **usage report** a day, plus one when it starts. A server that restarts often sends at most one startup report an hour.
+
+Each server is identified by a random ID generated when it is first installed. The ID is not derived from your hostname, IP address, domain, or anything else about your deployment.
+
+<Note>
+  Before 1.29, Pangolin sent several kinds of events on different schedules. From 1.29, it sends only the daily usage report described below.
+</Note>
 
 ## What We Collect
 
-The telemetry system collects **anonymous, aggregated data** about your Pangolin deployment. For example:
+The usage report contains only **counts, true/false values, and a few fixed labels**:
 
-- **System metrics**: Number of sites, users, resources, and clients
-- **Usage patterns**: Resource types, protocols, and SSO configurations
-- **Performance data**: Site traffic volumes and online status
-- **Deployment info**: App version and installation timestamp
+- **Deployment info**: Pangolin version, edition (Community or Enterprise), how many days ago the server was installed, and whether the report was sent at startup or on the daily schedule
+- **License status**: For Enterprise, whether the host is licensed, whether the license is valid, and its tier. For Community, whether a supporter key is valid and its tier
+- **What is set up**: Number of organizations, sites (with how many are online and their connection types), users (internal and identity provider), identity providers, API keys, custom roles, alert rules, public resources (with SSO, non-HTTP and AI gateway counts), private resources (by mode, and with aliases), client devices, machine clients, and AI providers
+- **Activity in the last 7 days**: Number of users who logged in, users with an active session, client devices, machine clients and sites that connected, blueprint runs (and how many failed), and AI gateway requests
 
-## Privacy & Anonymity
+## What We Never Collect
 
-**No personal information is ever collected or transmitted.** All data is:
+The report never includes:
 
-- **Anonymized**: Identifying info is hashed using SHA-256
-- **Non-identifying**: Cannot be used to identify specific users or organizations
+- Names, emails, or usernames
+- Hostnames, domains, IP addresses, or URLs
+- Names or targets of sites, resources, or organizations
+- Request contents, logs, or traffic data
+- License or supporter keys
 
 ## Configuration
 
@@ -31,12 +44,14 @@ app:
     anonymous_usage: true  # Set to false to disable
 ```
 
+When `anonymous_usage` is `false`, the server sends nothing. Restart Pangolin after changing it.
+
 ## What This Helps
 
 Anonymous usage data helps us:
+- Understand how many servers are running and which versions they use
 - Identify popular features and usage patterns
 - Prioritize development efforts
-- Improve performance and reliability
 - Make Pangolin better for everyone
 
 If you have concerns about telemetry collection, you can disable it entirely by setting `anonymous_usage: false` in your configuration.
