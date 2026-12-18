@@ -1,0 +1,54 @@
+## 1.29.0
+
+<p className="changelog-date">December 21, 2026</p>
+
+### What's Changed [!toc]
+- Add Okta as an identity provider, with user provisioning, directory and group sync, and logout (EE)
+- Add JumpCloud as an identity provider, with user provisioning, directory and group sync, and logout (EE)
+- Add AI app governance to block AI apps on clients
+- Add alerts when a AI usage budget is exceeded (EE)
+- Add ability for users to see AI budget use and remaining budget in the dashboard
+- Add translation between AI provider API formats in the AI gateway
+- Add DNS match routing so clients can direct names to different upstream servers
+- Add custom error pages for resources, with branding options
+- Add the ability to block a user's device for the whole account from the user profile
+- Add just-in-time connections to private resources
+- Add the ability to export all resources on a site as a blueprint
+- Add a test event button for event streaming destinations (EE)
+- Add rotation of personal virtual API keys for AI gateway
+- Add an option to disable the swagger API docs
+- Add per-resource control over request logging
+- Add support for external PEM certificates loaded from a file provider
+- Add the ability to start Pangolin with no domains in `config.yml` and add domains from the dashboard
+- Improve Postgres connection handling so sessions are no longer pinned when using a proxy
+- Improve blueprints by matching targets by name
+- Improve the warnings shown for local sites and basic WireGuard sites
+- Improve the devices view on user profiles with more device details
+- Improve the secret files created by the installer not being owner-only
+- Fix machine clients being refused by the private AI gateway even when they are granted access
+- Fix Docker label containers padding the target list
+- Fix containers being lost when chunked container lists are handled at the same time
+- Fix wildcard resources not resolving on every exit node
+- Fix offline sites being included in services
+- Fix the `set-admin-credentials` command not running as a single transaction, and demoting identity provider admins
+- Fix the root API key from `PANGOLIN_ROOT_API_KEY` not having every action
+- Fix the identity provider button not being clickable when the last used badge is shown
+- Fix clients not handling reconnect messages correctly
+- Fix request audit log queries timing out for large organizations
+- Fix Community Edition not honoring `disable_private_http_placeholder`
+- Dependency security updates
+- General UI improvements
+- Various other bug fixes
+
+### How to Update
+
+> [!IMPORTANT]
+> DNS match routing, user device blocking, just-in-time private resources, and AI app governance require updated Pangolin clients released after Dec 21st 2026. Update your clients to the latest release before you use these features. Clients that are not updated will not support them.
+
+> [!IMPORTANT]
+> Always back up your config app-data before updating. This will allow you to easily roll back if the update breaks your configuration. You will not be able to easily downgrade otherwise.
+
+> [!TIP]
+> It can enhance your security posture to restrict permissions on Pangolin's config files. [Follow the guide here](https://docs.pangolin.net/self-host/advanced/secret-file-permissions).
+
+[View documentation](https://docs.pangolin.net/self-host/how-to-update)
