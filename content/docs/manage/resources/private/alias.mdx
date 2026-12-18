@@ -6,6 +6,12 @@ Aliases provide a secondary, user-friendly address for any of your resources, al
 
 For instance, a router with the address `10.0.0.1` could be assigned the alias `router.internal`, and users could connect using either. Aliases are accessible to anyone who has access to the resource, and they are exclusively accessible when connected with a Pangolin client, meaning they function without requiring any external DNS record setup. Furthermore, aliases are protocol agnostic, which means they will work with any network protocol, essentially acting as a pseudo-A record for an address that is only functional within the Pangolin environment.
 
+<Note>
+An alias is not a reverse proxy and does not let you omit the port. It works like a DNS A record: the alias name resolves to the resource's IP address, and nothing else. You still need to include the port for the service you are connecting to, for example `http://router.internal:8080`. Typing just `router.internal` into a browser connects to the default port (80 for HTTP, 443 for HTTPS), and it only works if the service actually listens there.
+
+If you want users to type a name into their browser and land on your website without a port, use a [public HTTP/HTTPS resource](/manage/resources/public/http-https) instead.
+</Note>
+
 ## Overlapping Networks and Loopback on the Site Host
 
 Several situations described on the [Destinations](/manage/resources/private/destinations) page are where an alias is especially important—either optional but strongly recommended, or effectively required.

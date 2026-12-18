@@ -4,7 +4,7 @@ import { docsTools, getDocsGuidance, mcpContext, type DocsToolName } from '@/lib
 
 // Same tools and guidance as the Ask AI chat (lib/docs-tools.ts), so agents using this
 // server behave like the docs assistant. Links in results are absolute.
-const instructions = `Search and read the official Pangolin documentation and look up current release versions. Pangolin is an open-source networking and security platform (identity-aware access to apps, infrastructure, and AI workloads).
+const instructions = `Search and read the official Pangolin documentation, look up current release versions, and look up Integration API endpoints from its OpenAPI spec. Pangolin is an open-source networking and security platform (identity-aware access to apps, infrastructure, and AI workloads).
 
 How to use these tools:
 ${getDocsGuidance(mcpContext)}`;
