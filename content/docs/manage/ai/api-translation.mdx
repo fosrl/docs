@@ -1,0 +1,111 @@
+---
+title: "API Translation"
+description: "Let clients call any attached provider in the API format they already speak"
+---
+
+API translation lets a client use any supported API format with any attached provider. Codex can call a Claude model on Amazon Bedrock with the OpenAI Responses API. Claude Code can call a Gemini model with the Anthropic Messages API. The gateway converts the request into the provider's format and converts the answer back, including streams.
+
+Without translation, a resource only accepts the API formats its attached providers speak natively. See [Capabilities](/manage/ai/providers/configuration#capabilities).
+
+Translation is available in every edition.
+
+## Turn It On
+
+API translation is set per AI Gateway resource, on [public](/manage/resources/public/ai-gateway) and [private](/manage/resources/private/ai-gateway) resources alike.
+
+1. Open the resource's **AI Gateway** settings tab.
+2. Below the providers, turn on **Allow API Translation**.
+3. Save.
+
+New AI Gateway resources created in the dashboard have it on. Resources that existed before have it off, and so do resources created through the API or a [blueprint](/manage/blueprints) unless they set it (`ai-translation: true`).
+
+## Supported Formats
+
+| Client sends | Path |
+|---|---|
+| OpenAI Chat Completions | `POST /v1/chat/completions` |
+| OpenAI Responses | `POST /v1/responses` |
+| Anthropic Messages | `POST /v1/messages` |
+| Gemini Generate Content | `generateContent` / `streamGenerateContent` |
+| Vertex Generate Content | Vertex Gemini-format paths |
+| Bedrock Converse | `/model/{id}/converse` / `converse-stream` |
+
+Any of these can be translated into any other, and also into **Bedrock Model Invoke** and **Vertex Raw Predict**. Those two only carry Anthropic models, so they are used only for Claude model ids.
+
+When a provider speaks several formats, the gateway picks the one closest to the client's. For example, an Anthropic Messages request to a Bedrock provider goes to Bedrock Model Invoke (the same Anthropic body) before Bedrock Converse.
+
+### Claude Code on Bedrock and Vertex
+
+Bedrock Model Invoke and Vertex Raw Predict take Anthropic's own request body. When an Anthropic Messages client such as [Claude Code](/manage/ai/configure-ai-clients/claude) calls a Claude model on a [Bedrock](/manage/ai/providers/bedrock) or [Vertex AI](/manage/ai/providers/vertex-ai) provider, the gateway doesn't convert the body. It only changes what each platform needs around it: the version field, the model in the path, and where beta flags go. Features that the platform accepts work as they do on the Anthropic API.
+
+Body fields and `anthropic-beta` flags the platform doesn't accept are removed. Removed beta flags never cause an error; other removed fields follow [Drop Unsupported Parameters](#unsupported-parameters).
+
+### OpenAI Tools With Reasoning
+
+Newer OpenAI models don't accept function tools together with reasoning on Chat Completions, and reject the request with an error telling you to use the Responses API. The gateway handles this for you: when a Chat Completions request would hit that rule, it goes to the provider's Responses API and the answer comes back as Chat Completions.
+
+This happens when all of these are true:
+
+- The provider supports both OpenAI Chat Completions and OpenAI Responses.
+- The model is GPT-5.4 or later and isn't a `-chat` model.
+- The request has function tools.
+- Reasoning is on: the request sets `reasoning_effort` to anything but `none`. GPT-5.6 and later reason by default, so for those models a request without `reasoning_effort` counts too.
+
+This works even when API translation is off for the resource, because otherwise OpenAI would reject the request. The response carries the `x-pangolin-translated: openai_chat->openai_responses` header, and the session log shows the call as translated. To keep the request on Chat Completions, set `reasoning_effort` to `none`.
+
+## How the Gateway Picks a Provider
+
+Translation adds providers to the candidates for a request; [Model Routing](/manage/ai/providers/model-routing#provider-selection) still decides. One extra rule applies: when more than one provider can serve the model, a provider that speaks the client's format natively wins over one that would need translation.
+
+`GET /v1/models` lists the models of every attached provider when translation is on. A request with an `anthropic-version` header gets the Anthropic list format; others get the OpenAI format.
+
+## What Is Translated
+
+- **Text, system prompts and multi-turn history**, including images and documents where the provider supports them.
+- **Tools and tool results**, including forced tool choice. Streamed tool calls stream live.
+- **Streaming.** The client receives the stream format it asked for (OpenAI or Anthropic server-sent events, Gemini streaming, or the Bedrock event stream).
+- **Structured output** (JSON schema). Claude 4.5 and later use native structured output on every platform. Older Claude models, and Bedrock Converse, get the same result through a tool the model is required to call.
+- **Reasoning.** Reasoning effort and thinking budgets are converted between formats. Claude 4.6 and later use adaptive thinking with an effort level; older Claude models get a thinking budget. Models that can't reason have the setting removed.
+- **Prompt caching.** Anthropic `cache_control` markers carry through to Anthropic, Bedrock and Vertex, and become cache points on Bedrock Converse (Claude and Amazon Nova). OpenAI and Gemini cache automatically, so markers are removed there.
+- **Errors.** Provider errors come back in the client's error format.
+
+The `model` in a translated response is the model the client asked for.
+
+## Unsupported Parameters
+
+Some parameters have no equivalent in the provider's format (for example `logprobs` sent to Claude). What happens is set per provider by **Drop Unsupported Parameters** on the provider's **General** tab:
+
+| Setting | Result |
+|---|---|
+| On (default) | The parameter is removed and the request goes through. |
+| Off | The request is rejected with `400` naming the parameters. |
+
+Either way, removed parameters are listed in the `x-pangolin-dropped-params` response header.
+
+## Max Tokens
+
+Anthropic formats require `max_tokens`; OpenAI and Gemini don't. When a translated request needs one and the client didn't send one, the gateway uses, in order:
+
+1. The model's **Default max tokens**, set when you edit an allowed model on the provider's **Models** tab.
+2. The model's output limit from the [Model Catalog](/manage/ai/model-catalog). For requests that don't stream, this is capped at 32,000 tokens.
+3. 4,096 tokens.
+
+Self-hosted installs can change the last two with [`ai.gateway`](/self-host/advanced/config-file) in the config file.
+
+## Response Headers
+
+| Header | Meaning |
+|---|---|
+| `x-pangolin-translated` | Present on translated responses, for example `openai_responses->bedrock_model_invoke` |
+| `x-pangolin-dropped-params` | Parameters removed because the provider doesn't support them |
+
+## Logs and Cost
+
+[Session Logs](/manage/ai/session-logs) mark translated calls and show both formats, for example **OpenAI Chat Completions → Anthropic Messages**. Usage, cost and [budgets](/manage/ai/budgets) are read from the provider's own response, so they are the same as for a native call. Cost is priced by the model the provider reports, then the model sent upstream, then the model requested.
+
+## Limitations
+
+- Only the formats above are translated. Embeddings, images, audio and other endpoints are not.
+- OpenAI Responses `previous_response_id` and other stored-conversation features are rejected when the request is translated, because the gateway doesn't store conversations. Send the full history instead.
+- Bedrock Converse has no structured-output setting of its own.
+- Provider-hosted tools (such as Anthropic web search or OpenAI file search) can't be converted. They count as [unsupported parameters](#unsupported-parameters). On Claude through Bedrock or Vertex they pass through when the platform accepts them.

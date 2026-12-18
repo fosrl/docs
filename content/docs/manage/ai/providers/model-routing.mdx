@@ -58,20 +58,23 @@ When a resource has more than one attached provider, the gateway picks one per r
 
 Steps, in order. Later steps run only while more than one candidate remains:
 
-1. **Capability.** The path must match a [capability](/manage/ai/providers/configuration#capabilities) the provider advertises.
+1. **Capability.** The path must match a [capability](/manage/ai/providers/configuration#capabilities) the provider advertises. With [API translation](/manage/ai/api-translation) on, a provider that speaks a format the request can be translated into also stays.
 2. **Allow and block.** The effective lists (inherit or select) must pass.
 3. **Specificity.** The most specific matching allow wins: exact keys beat patterns, fewer wildcards win, longer literals win. `gpt-4o` beats `gpt-*` beats `*`.
 4. **Catalog ownership.** A typed provider whose catalog contains the id beats an aggregator that also allows it.
-5. **Class.** Native typed providers beat aggregators (OpenRouter, Vercel AI Gateway), which beat Custom.
-6. **Ambiguous.** If more than one distinct provider remains, the gateway returns `403` with `Model "<id>" is ambiguous across multiple AI providers on this resource`.
+5. **Native format.** A provider that speaks the client's API format beats one that would need translation.
+6. **Class.** Native typed providers beat aggregators (OpenRouter, Vercel AI Gateway), which beat Custom.
+7. **Ambiguous.** If more than one distinct provider remains, the gateway returns `403` with `Model "<id>" is ambiguous across multiple AI providers on this resource`.
 
 Typical ambiguous cases: two OpenAI providers both allowing `*`, or two aggregators both allowing `*` with no native owner on the resource.
 
-`GET /v1/models` skips steps 3-6. There is no requested model to disambiguate, so the gateway returns the union of what every attached provider advertising Anthropic Models would accept.
+`GET /v1/models` skips steps 3-7. There is no requested model to disambiguate, so the gateway returns the union of what every attached provider advertising Anthropic Models would accept.
 
 ### Examples
 
-**OpenAI + Anthropic, both `*`.** `POST /v1/chat/completions` with `gpt-4o` goes to OpenAI. Anthropic never reaches scoring; capability alone decides. `POST /v1/messages` with a Claude model goes to Anthropic.
+**OpenAI + Anthropic, both `*`.** `POST /v1/chat/completions` with `gpt-4o` goes to OpenAI. Anthropic never reaches scoring; capability alone decides. `POST /v1/messages` with a Claude model goes to Anthropic. With [API translation](/manage/ai/api-translation) on, both stay after the capability step, and catalog ownership still sends `gpt-4o` to OpenAI and Claude models to Anthropic.
+
+**Anthropic + Bedrock, translation on, both `*`.** `POST /v1/chat/completions` needs translation for either provider, so the native-format step can't separate them. Catalog ownership usually does, because each platform names Claude differently: `claude-sonnet-4-5` is in the Anthropic catalog and goes to Anthropic, while `us.anthropic.claude-sonnet-4-5-20250929-v1:0` is in the Bedrock catalog and goes to Bedrock. An id both catalogs share, or neither has, gets the ambiguous error.
 
 **OpenAI + OpenRouter, both `*`.** `gpt-4o` on Chat Completions matches both. Specificity is a tie (`*` vs `*`). Catalog ownership sends it to OpenAI.
 

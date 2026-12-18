@@ -22,12 +22,31 @@ Bedrock Model Invoke (`InvokeModel` / `invoke-with-response-stream`) is availabl
 1. Sidebar → **AI Gateway** → **Providers** → **Create**.
 2. Set **Provider Type** to **Amazon Bedrock**. Capabilities and auth type fill in from the defaults above.
 3. Set **Upstream URL** to your regional Bedrock Runtime host, for example `https://bedrock-runtime.us-east-1.amazonaws.com`.
-4. Paste a Bearer credential the upstream accepts. Pangolin sends `Authorization: Bearer <key>` on every request.
+4. Add a credential: a Bedrock API key with the default **Bearer** auth type (Pangolin sends `Authorization: Bearer <key>`), or AWS access keys with **AWS SigV4**. See [AWS Access Keys](#aws-access-keys).
 5. Set **Allow** and **Block** lists. Use Bedrock model ids (for example `anthropic.claude-sonnet-4-20250514-v1:0` or an inference profile id).
 6. Save, then attach the provider to an [AI Gateway resource](/manage/ai/overview).
 
 Add **Bedrock Model Invoke** on the **General** tab if the client calls `/model/{id}/invoke` rather than Converse. Add other capabilities only if this endpoint actually speaks those API formats.
 
+## AWS Access Keys
+
+Set **Auth Type** to **AWS SigV4** to sign requests with an IAM user's or role's access keys instead of a Bedrock API key. Paste the credential as JSON:
+
+```json
+{
+  "accessKeyId": "AKIA...",
+  "secretAccessKey": "...",
+  "sessionToken": "...",
+  "region": "us-east-1"
+}
+```
+
+`sessionToken` is only for temporary credentials. `region` is optional when the upstream URL names the region (`bedrock-runtime.<region>.amazonaws.com`). The keys need permission to invoke the models you allow (`bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`, which also cover Converse).
+
+After you save, the **Authentication** tab shows the last four characters of the access key ID instead of the credential. Use **Replace** to change it.
+
 ## Clients
 
-Clients that call Bedrock Converse work with the default capability. Claude Code talks Anthropic Messages (`POST /v1/messages`), so it needs a provider that advertises Anthropic Messages, such as [Anthropic](/manage/ai/providers/anthropic), [Microsoft Foundry](/manage/ai/providers/microsoft-foundry), or a [custom](/manage/ai/providers/custom) Anthropic-compatible endpoint.
+Clients that call Bedrock Converse work with the default capability.
+
+Other clients need [API translation](/manage/ai/api-translation) on the resource. With it on, [Claude Code](/manage/ai/configure-ai-clients/claude) (Anthropic Messages) and OpenAI clients such as [Codex](/manage/ai/configure-ai-clients/codex) can call Bedrock models. For Claude models, add **Bedrock Model Invoke** on the **General** tab: Anthropic Messages requests then go to InvokeModel with Anthropic's own body, which keeps features such as prompt caching and extended thinking intact. Without it they are translated to Converse.

@@ -3,16 +3,16 @@ title: "Identity Providers"
 description: "How external identity providers work in Pangolin: scopes, provider types, user identifiers, and the ways users get into an organization"
 ---
 
-Identity providers (IdPs) let your users sign in to Pangolin, and to the resources Pangolin protects, with the accounts they already have in Google Workspace, Microsoft Entra ID, Okta, Authentik, Keycloak, or any other OpenID Connect provider. Users don't need a separate Pangolin password, and you keep managing people in the directory you already use.
+Identity providers (IdPs) let your users sign in to Pangolin, and to the resources Pangolin protects, with the accounts they already have in Google Workspace, Microsoft Entra ID, Okta, JumpCloud, Authentik, Keycloak, or any other OpenID Connect provider. Users don't need a separate Pangolin password, and you keep managing people in the directory you already use.
 
 **This feature is for you if:**
-- Your organization already uses an identity provider like Google Workspace, Microsoft Entra ID, Okta, or similar systems
+- Your organization already uses an identity provider like Google Workspace, Microsoft Entra ID, Okta, JumpCloud, or similar systems
 - You want to centralize user management and avoid maintaining separate Pangolin accounts
 - You want users added to, and removed from, Pangolin automatically based on your directory and its groups
 - You want users to access Pangolin using their existing credentials without creating new passwords
 
 <Frame>
-  <img src="/images/idp/idp-list.jpg" alt="Identity Providers page in Pangolin listing Azure, Google and OAuth2/OIDC identity providers" />
+  <img src="/images/idp/idp-list.jpg" alt="Identity Providers page in Pangolin listing Okta, Azure, Google and OAuth2/OIDC identity providers" />
 </Frame>
 
 ## How Sign-In Works
@@ -35,6 +35,8 @@ The identifier is the value that ties a person in your identity provider to a us
 |---|---|---|
 | Google | `sub` | Google's permanent user ID. It doesn't change when the user's email changes. |
 | Azure Entra ID | `oid` | Entra's object ID. In Entra, `sub` is different for every app, so `oid` is used instead. |
+| Okta | `sub` | Okta's permanent user ID. It doesn't change when the user's email or username changes. |
+| JumpCloud | `sub` | JumpCloud's permanent user ID. It doesn't change when the user's email or username changes. |
 | OAuth2/OIDC | Configurable ([identifier path](/manage/identity-providers/openid-connect#token-configuration)), `sub` by default | Use an immutable claim whenever your provider has one. |
 
 Email addresses make poor identifiers: they can be renamed, and an address that's freed up can later be given to someone else. If that happens with an email identifier, the new person signs in to the old person's account.
@@ -91,26 +93,32 @@ Global identity providers appear on the server's main login page.
 
 ## Supported Providers
 
-<CardGroup cols={3}>
+<CardGroup cols={2}>
 <Card title="Google" href="/manage/identity-providers/google">
   Google Workspace sign-in, with group lookup and directory sync through the Admin SDK.
 </Card>
 <Card title="Azure Entra ID" href="/manage/identity-providers/azure">
   Microsoft Entra ID sign-in, with group lookup and directory sync through Microsoft Graph.
 </Card>
+<Card title="Okta" href="/manage/identity-providers/okta">
+  Okta sign-in, with group lookup and directory sync through the Okta management API.
+</Card>
+<Card title="JumpCloud" href="/manage/identity-providers/jumpcloud">
+  JumpCloud sign-in, with group lookup and directory sync through the JumpCloud API.
+</Card>
 <Card title="OAuth2/OIDC" icon="key" href="/manage/identity-providers/openid-connect">
-  Any OpenID Connect provider: Okta, Authentik, Keycloak, Zitadel, Pocket ID and others.
+  Any OpenID Connect provider: Authentik, Keycloak, Zitadel, Pocket ID and others.
 </Card>
 </CardGroup>
 
-The Google and Azure Entra ID types are built on OIDC, with three differences from the generic type:
+The Google, Azure Entra ID, Okta and JumpCloud types are built on OIDC, with three differences from the generic type:
 
 - Their endpoints and identifier are preset, so you only enter the client credentials.
 - They support the [API integration](#api-integration), which reads users and groups from the provider's directory.
-- Pangolin builds `groups` and `groupNames` claims for them, which neither provider puts in the ID token by itself.
+- Pangolin builds `groups` and `groupNames` claims for them, which none of these providers put in the ID token by default.
 
 <Note>
-The Google and Azure Entra ID types are only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+The Google, Azure Entra ID, Okta and JumpCloud types are only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
 ## How Users Get Into an Organization
@@ -129,21 +137,22 @@ Signing in proves who someone is. Provisioning decides whether they belong to an
 
 - **[Manual provisioning](/manage/identity-providers/manual-provisioning)** is on by default. Turning it off means the identity provider can't be selected when creating a user.
 - **[Auto provisioning (JIT)](/manage/identity-providers/auto-provisioning)** evaluates [org and role mappings](/manage/identity-providers/auto-provisioning#mappings) against the user's claims every time they sign in.
-- **[Directory sync](/manage/identity-providers/directory-sync)** runs the same mappings against every user in your Google or Azure directory, so new hires show up and leavers lose access without anyone signing in. It is Pangolin's alternative to SCIM provisioning and needs the [API integration](#api-integration), not a SCIM endpoint.
+- **[Directory sync](/manage/identity-providers/directory-sync)** runs the same mappings against every user in your Google, Azure, Okta or JumpCloud directory, so new hires show up and leavers lose access without anyone signing in. It is Pangolin's alternative to SCIM provisioning and needs the [API integration](#api-integration), not a SCIM endpoint.
 
 Users added manually are never changed or removed by just-in-time provisioning or directory sync. Pangolin tracks which memberships it manages and only updates those.
 
 ## API Integration
 
-For Google and Azure Entra ID, the **Integration** tab connects Pangolin to the provider's directory API, with read-only access to users and groups. With it on:
+For Google, Azure Entra ID, Okta and JumpCloud, the **Integration** tab connects Pangolin to the provider's directory API, with read-only access to users and groups. With it on:
 
-- **Group claims at sign-in.** When a user signs in with just-in-time provisioning on, Pangolin looks up their groups (including nested groups) and adds them to the claims as `groups` (group IDs) and `groupNames` (display names) before the mappings run. Google ID tokens never include groups, and Entra tokens often leave some out, so this is what makes group-based roles work.
+- **Group claims at sign-in.** When a user signs in with just-in-time provisioning on, Pangolin looks up their groups (including nested groups, where the provider has them) and adds them to the claims as `groups` (group IDs) and `groupNames` (display names) before the mappings run. Google ID tokens never include groups, Entra tokens often leave some out, Okta only sends them if you add a groups claim, and JumpCloud only if you turn on its group attribute, so this is what makes group-based roles work.
 - **Directory sync** becomes available, for SCIM-style provisioning and deprovisioning without a SCIM setup.
-- **Permanent user ID migration** becomes available for identity providers created before 1.28.
+- **Lookup by email** when [adding users manually](/manage/identity-providers/manual-provisioning), instead of entering their permanent user ID.
+- **Permanent user ID migration** becomes available for Google and Azure identity providers created before 1.28.
 
 If the group lookup fails during sign-in (for example, the provider's API is down), sign-in still continues with the ID token claims alone.
 
-See the provider guides for the exact permissions: [Google](/manage/identity-providers/google#set-up-the-api-integration) and [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration).
+See the provider guides for the exact permissions: [Google](/manage/identity-providers/google#set-up-the-api-integration), [Azure Entra ID](/manage/identity-providers/azure#set-up-the-api-integration), [Okta](/manage/identity-providers/okta#set-up-the-api-integration) and [JumpCloud](/manage/identity-providers/jumpcloud#set-up-the-api-integration).
 
 <Note>
 The API integration and directory sync are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition). If a plan no longer includes it, group lookup and directory sync pause without changing or removing any users.
@@ -168,7 +177,7 @@ For global identity providers, go to **Server Admin** → **Identity Providers**
   On the **OAuth** tab, enter the client credentials from your provider (and, for generic OIDC, the endpoints and token paths).
 </Step>
 
-<Step title="Connect the API integration (Google and Azure, optional)">
+<Step title="Connect the API integration (Google, Azure, Okta and JumpCloud, optional)">
   On the **Integration** tab, enable the API integration and click **Test API Integration**.
 </Step>
 
@@ -191,6 +200,10 @@ Custom login pages are most useful with organization identity providers: the pag
 
 In [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition), enable [continuous session revalidation](/manage/identity-providers/session-revalidation) on an identity provider to have Pangolin periodically check sessions with the provider and end them when the provider revokes the user's access.
 
+## Sign Out
+
+Turn on [Sign Out of the Identity Provider](/manage/identity-providers/sign-out) to also end the user's session at the identity provider when they log out of Pangolin.
+
 ## Troubleshooting
 
 The fastest way to debug sign-in problems is a [test link](/manage/identity-providers/testing#test-links): it shows the claims Pangolin received, the identifier it read, and how every organization's mappings evaluated.
@@ -201,7 +214,7 @@ The fastest way to debug sign-in problems is a [test link](/manage/identity-prov
 
   **The user is not created in the organization as an external user.**
 
-  If only manual provisioning is on, [add the user to the organization](/manage/identity-providers/manual-provisioning). For Google and Azure, look them up by email, or enter their permanent user ID. For generic OIDC, set the username to the identifier shown in the error message: the claim at the [identifier path](/manage/identity-providers/openid-connect#token-configuration).
+  If only manual provisioning is on, [add the user to the organization](/manage/identity-providers/manual-provisioning). For Google, Azure, Okta and JumpCloud, look them up by email, or enter their permanent user ID. For generic OIDC, set the username to the identifier shown in the error message: the claim at the [identifier path](/manage/identity-providers/openid-connect#token-configuration).
 
   **Provisioning did not match the user to an organization or role.**
 

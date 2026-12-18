@@ -1,0 +1,33 @@
+---
+title: "Application Name"
+description: "Replace the name Pangolin with your own across the dashboard, authentication pages, emails and error pages"
+---
+<Note>
+The application name is server-wide branding, set in `privateConfig.yml`. It's only available in self-hosted [Enterprise Edition](/self-host/enterprise-edition). See [Understanding Branding](/manage/branding/understanding-branding) for how server-wide and organization branding differ.
+</Note>
+
+The application name replaces "Pangolin" where Pangolin names itself to your users.
+
+```yaml title="privateConfig.yml"
+branding:
+  app_name: "Acme Access"
+```
+
+## Where It Appears
+
+- **Browser tab titles** in the dashboard and on authentication pages, such as `Settings - Acme Access`.
+- **The "Powered by" line** on resource authentication pages, organization login pages and the browser-based SSH, RDP and VNC pages, which reads "Powered by Acme Access". See [Footers and "Powered by"](/manage/branding/footer-and-powered-by) to hide it instead.
+- **The authentication page footer**.
+- **Emails**, as the sender name.
+- **Authenticator apps**, as the account issuer when a user sets up two-factor authentication.
+- **Error pages**, in the help text ("Acme Access reached the site, but…"), the footer, and in place of the logo when no logo is set. See [Error Pages](/manage/branding/error-pages).
+
+## Reference
+
+<ResponseField name="app_name" type="string">
+  The name shown in place of "Pangolin".
+
+  **Default**: `"Pangolin"`
+</ResponseField>
+
+There is no organization-level setting for the application name.

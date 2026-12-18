@@ -485,6 +485,7 @@ public-resources:
     name: AI Gateway
     mode: inference
     full-domain: ai.example.com
+    ai-translation: true
     ai-providers:
       - provider: openai-prod
         access-mode: select
@@ -500,6 +501,7 @@ public-resources:
 ```
 
 - `ai-providers` references AI providers by their identifier and is only allowed when `mode: inference`.
+- `ai-translation: true` turns on [API translation](/manage/ai/api-translation), so clients can use any supported API format with any attached provider. It defaults to `false` in blueprints and is only allowed when `mode: inference`.
 - `access-mode: select` limits the resource to the listed `models`, which must already be on the provider's allow list. `access-mode: inherit` uses the provider's own allow and block lists. See [Model Routing](/manage/ai/providers/model-routing) for details.
 - `ai-budget` is a list of spend or usage limits enforced on the resource. Only one budget per `unit`/`period` combination is allowed.
 
@@ -1063,6 +1065,13 @@ public-resources:
 
         YAML: `labels: [production]`  
         Container label: `pangolin.public-resources.web-app.labels[0]=production`
+      </ResponseField>
+
+      <ResponseField name="ai-translation" type="boolean" default="false">
+        Turns on [API translation](/manage/ai/api-translation) for an [AI Gateway](/manage/ai/overview) resource, so clients can use any supported API format with any attached provider. Only allowed when `mode: inference`.
+
+        YAML: `ai-translation: true`  
+        Container label: `pangolin.public-resources.ai-gateway.ai-translation=true`
       </ResponseField>
 
       <ResponseField name="ai-providers" type="array of objects">
@@ -1970,6 +1979,13 @@ private-resources:
         Container label: `pangolin.private-resources.internal-net.labels[0]=production`
       </ResponseField>
 
+      <ResponseField name="ai-translation" type="boolean" default="false">
+        Turns on [API translation](/manage/ai/api-translation) for an [AI Gateway](/manage/ai/overview) resource. Only allowed when `mode: inference`.
+
+        YAML: `ai-translation: true`  
+        Container label: `pangolin.private-resources.ai-gateway.ai-translation=true`
+      </ResponseField>
+
       <ResponseField name="ai-providers" type="array of objects">
         AI providers attached to an [AI Gateway](/manage/ai/overview) resource. Only allowed when `mode: inference`. Same shape as `ai-providers` on [public resources](#public-resource-object-public-resources).
 
@@ -2193,6 +2209,10 @@ In `cidr` mode, `destination` must be a valid CIDR block such as `10.0.0.0/24`.
 ### "'ai-providers' can only be set when mode is 'inference'"
 
 `ai-providers` is only valid on public or private resources with `mode: inference`.
+
+### "'ai-translation' can only be enabled when mode is 'inference'"
+
+`ai-translation: true` is only valid on public or private resources with `mode: inference`.
 
 ### "When mode is 'inference', 'targets' must not be provided"
 

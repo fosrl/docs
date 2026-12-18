@@ -1,0 +1,94 @@
+---
+title: "Login and Authentication Page Text"
+description: "Change the titles and subtitles on the login, signup, organization login and resource authentication pages"
+---
+<Note>
+Page text can be set server-wide in `privateConfig.yml` (self-hosted [Enterprise Edition](/self-host/enterprise-edition)) and per organization in the dashboard (Pangolin Cloud and self-hosted Enterprise Edition). See [Understanding Branding](/manage/branding/understanding-branding) for how the two differ.
+</Note>
+
+## Server-Wide Text
+
+Set the text on the dashboard's login and signup pages, and the default text on every resource authentication page:
+
+```yaml title="privateConfig.yml"
+branding:
+  login_page:
+    subtitle_text: "Sign in with your Acme account"
+  signup_page:
+    subtitle_text: "Create your Acme account"
+  resource_auth_page:
+    title_text: "Acme Secure Access"
+    subtitle_text: "Sign in to open {{resourceName}}"
+```
+
+### Reference
+
+<ResponseField name="login_page" type="object">
+  <Expandable title="properties">
+    <ResponseField name="subtitle_text" type="string">
+      The text below the title on the dashboard login page.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="signup_page" type="object">
+  <Expandable title="properties">
+    <ResponseField name="subtitle_text" type="string">
+      The text below the title on the signup page.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="resource_auth_page" type="object">
+  The page users see when they open a protected resource and need to authenticate.
+
+  <Expandable title="properties">
+    <ResponseField name="title_text" type="string">
+      The heading on resource authentication pages.
+    </ResponseField>
+
+    <ResponseField name="subtitle_text" type="string">
+      The text below the heading. `{{resourceName}}` is replaced with the name of the resource being accessed.
+    </ResponseField>
+
+    <ResponseField name="hide_powered_by" type="boolean">
+      Hides the "Powered by" line. See [Footers and "Powered by"](/manage/branding/footer-and-powered-by).
+
+      **Default**: `false`
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Organization Text
+
+An organization can set its own titles in its settings under **Authentication Pages** → **Custom Branding**. They override the server-wide text on that organization's pages.
+
+### Organization Login Page
+
+These fields appear in Pangolin Cloud, and in self-hosted installs where [`app.identity_provider_mode`](/self-host/advanced/private-config-file) is set to `"org"`. They control the organization's own login page, where users sign in with the organization's identity providers.
+
+<ResponseField name="Title" type="string">
+  The heading on the organization login page. `{{orgName}}` is replaced with the organization's name.
+
+  **Default**: `Log in to {{orgName}}`
+</ResponseField>
+
+<ResponseField name="Subtitle" type="string">
+  The text below the heading. `{{orgName}}` is replaced with the organization's name.
+
+  **Default**: `Log in to {{orgName}}`
+</ResponseField>
+
+### Resource Login Page
+
+<ResponseField name="Title" type="string">
+  The heading on the organization's resource authentication pages. `{{resourceName}}` is replaced with the name of the resource being accessed.
+
+  **Default**: `Authenticate to Access {{resourceName}}`
+</ResponseField>
+
+<ResponseField name="Subtitle" type="string">
+  The text below the heading. `{{resourceName}}` is replaced with the name of the resource being accessed.
+
+  **Default**: `Choose your preferred authentication method for {{resourceName}}`
+</ResponseField>

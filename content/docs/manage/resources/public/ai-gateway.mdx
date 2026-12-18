@@ -36,6 +36,10 @@ AI Gateway public resources do **not** use HTTP [targets](/manage/resources/publ
 
 Cloud APIs (OpenAI, Anthropic, and similar) need no site. [Custom](/manage/ai/providers/custom) providers can use **Site Targets** when the model server sits on a site network. That routing is on the provider, not on the resource.
 
+## API Translation
+
+Turn on **Allow API Translation** on the resource's **AI Gateway** tab and clients can use any supported API format with any attached provider: Codex can call Claude, Claude Code can call Gemini. New resources have it on. See [API Translation](/manage/ai/api-translation).
+
 ## Authentication and Access Rules
 
 Authentication is always on. You cannot turn Platform SSO off the way you can on an HTTPS resource.
