@@ -30,6 +30,24 @@ By default, Pangolin uses SQLite for its ease of use and portability.
 No configuration is required to use SQLite with Pangolin.
 </Note>
 
+### WAL Mode
+
+For busier SQLite deployments (such as proxying media or photo apps with high request volume), you can enable SQLite [Write-Ahead Logging (WAL)](https://www.sqlite.org/wal.html) with the `ENABLE_SQLITE_WAL_MODE` environment variable:
+
+```yaml title="docker-compose.yml"
+services:
+  pangolin:
+    image: fosrl/pangolin:<version>
+    environment:
+      ENABLE_SQLITE_WAL_MODE: "true"
+```
+
+When set to `true`, Pangolin configures SQLite with `journal_mode = WAL` and `synchronous = NORMAL`. This allows concurrent reads alongside writes and reduces lock contention across session verification, Traefik config polling, audit logging, and Newt heartbeats.
+
+<Note>
+`journal_mode = WAL` is persisted in the SQLite database file (`db.sqlite`) once enabled. Unsetting `ENABLE_SQLITE_WAL_MODE` afterward does not revert an existing database back to rollback-journal mode. See the [Environment Variables reference](/self-host/advanced/config-file#environment-variables) for `_FILE` secret support and other variables.
+</Note>
+
 ## PostgreSQL
 
 You can optionally use PostgreSQL for production deployments.
