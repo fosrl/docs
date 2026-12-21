@@ -74,7 +74,7 @@ Self-hosted deployments can turn off the public placeholder with [`flags.disable
 
 ### DNS Caching and Private HTTP/HTTPS Resources
 
-The most common private HTTP problem is seeing the placeholder page while you are connected. That happens when a cache somewhere still has the **public** answer from before the client took over DNS. Common causes:
+The most common private HTTP problem is seeing the placeholder page while you are connected. That happens when a cache somewhere still has the **public** answer from before the client took over DNS. Because each browser keeps its own cache, the resource can work in one browser or a private window and not in another. See [Private Placeholder Screen and DNS Cache](/manage/dns-cache) for the full explanation. Common causes:
 
 - You opened the URL before connecting, or while the client was off. The browser or OS cached the public IP.
 - A browser kept a connection open to the public IP and reused it after the client connected.
@@ -117,7 +117,7 @@ Flush the operating system's cache:
 </Tab>
 </Tabs>
 
-See also [DNS Cache](/manage/dns-cache).
+If the placeholder shows in every browser after clearing caches, check that the user has access to the resource. See [Private Placeholder Screen and DNS Cache](/manage/dns-cache#check-that-the-user-has-access).
 
 ## Client DNS Settings
 

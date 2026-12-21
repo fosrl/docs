@@ -69,6 +69,7 @@
                 "manage/resources/private/cidr",
                 "manage/resources/private/exit-node",
                 "manage/resources/private/private-http",
+                "manage/dns-cache",
                 "manage/resources/private/ai-gateway",
                 "manage/resources/private/ssh",
                 "manage/resources/private/authentication",
