@@ -48,7 +48,7 @@ pangolin up site --config-file /var/site.json --endpoint https://app.pangolin.ne
 From there the site authenticates over the websocket, optionally applies a blueprint if you passed one, then brings the tunnel online. The high-level sequence is summarized below.
 
 <Frame>
-  <img src="/images/site-provisioning-flow.png" alt="Flow: provision with pre-shared key, exchange for ID and secret, apply YAML, pending approval, admin approves" />
+  <img src="/images/site-provisioning-flow.webp" alt="Flow: provision with pre-shared key, exchange for ID and secret, apply YAML, pending approval, admin approves" />
 </Frame>
 
 <Note>
@@ -132,7 +132,7 @@ Provisioning keys are not API keys. They cannot authorize arbitrary Pangolin API
 In the Pangolin admin UI, create a provisioning key from the provisioning settings (including usage and expiration as needed). The flow is illustrated below.
 
 <Frame>
-  <img src="/images/create-provisioning-key.png" alt="Create a provisioning key in the Pangolin dashboard" />
+  <img src="/images/create-provisioning-key.webp" alt="Create a provisioning key in the Pangolin dashboard" />
 </Frame>
 
 Optionally, sites provisioned with a key can be placed into a pending state. They appear under the Pending Sites tab on the provisioning page so administrators can review new sites and approve them before they are treated as fully active in production.
@@ -144,5 +144,5 @@ Admins can still inspect pending resources from the site: open **Resources** on 
 Approving a pending site marks all of its associated pending resources as not pending and enables them, moving the staged setup into production. Rejecting a pending site deletes all associated pending resources along with the site.
 
 <Frame>
-  <img src="/images/pending-sites.png" alt="Pending sites listed for admin review" />
+  <img src="/images/pending-sites.webp" alt="Pending sites listed for admin review" />
 </Frame>

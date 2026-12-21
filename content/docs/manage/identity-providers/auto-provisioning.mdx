@@ -13,7 +13,7 @@ This is one of three ways users get into an organization. See also [Manual Provi
 - it's fine for changes to apply when the user next signs in.
 
 <Frame>
-  <img src="/images/idp/provisioning-methods-default.jpg" alt="User Provisioning section with the Manual, Just in Time and Directory Sync methods" />
+  <img src="/images/idp/provisioning-methods-default.webp" alt="User Provisioning section with the Manual, Just in Time and Directory Sync methods" />
 </Frame>
 
 ## How It Works
@@ -72,7 +72,7 @@ Pick one of three modes. The roles you return must match the names of roles in t
 Every provisioned user gets the same roles. Use this when everyone who can sign in should get the same access, such as `Member`.
 
 <Frame>
-  <img src="/images/idp/mappings-fixed-roles.jpg" alt="Fixed roles mapping with the Member role selected" />
+  <img src="/images/idp/mappings-fixed-roles.webp" alt="Fixed roles mapping with the Member role selected" />
 </Frame>
 
 #### Mapping Builder
@@ -85,13 +85,13 @@ Assign roles based on the values in one claim, usually groups, without writing a
    - **Custom path:** any other claim, such as `roles`, or `groups` from a generic OIDC provider.
 
    <Frame>
-     <img src="/images/idp/mapping-builder-claim-path.jpg" alt="Mapping builder claim path options: group names, group IDs, or a custom path" />
+     <img src="/images/idp/mapping-builder-claim-path.webp" alt="Mapping builder claim path options: group names, group IDs, or a custom path" />
    </Frame>
 
 2. Add a rule for each value: a **Match Value**, and the roles to give users whose claim contains it.
 
    <Frame>
-     <img src="/images/idp/mapping-builder-rules.jpg" alt="Mapping builder rules giving the Member role to Engineering and the Admin role to IT Admins" />
+     <img src="/images/idp/mapping-builder-rules.webp" alt="Mapping builder rules giving the Member role to Engineering and the Admin role to IT Admins" />
    </Frame>
 
 A user who matches several rules gets the roles from all of them, if your plan includes [multiple roles per user](#multiple-roles-per-user). The builder saves a JMESPath expression; for the rules above, it's:
@@ -194,7 +194,7 @@ By default, sign-in and directory sync use the same mappings. That's usually wha
 Turn on **Separate Sync Mappings (Advanced)** to give directory sync its own org and role mappings. This is useful when a sign-in mapping uses a claim that only exists in the ID token.
 
 <Frame>
-  <img src="/images/idp/separate-sync-mappings.jpg" alt="Separate Sync Mappings turned on, showing Just in Time Mappings and Directory Sync Mappings with a warning" />
+  <img src="/images/idp/separate-sync-mappings.webp" alt="Separate Sync Mappings turned on, showing Just in Time Mappings and Directory Sync Mappings with a warning" />
 </Frame>
 
 <Warning>

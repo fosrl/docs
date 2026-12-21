@@ -28,13 +28,13 @@ Unlike Google, there's no separate service account: the API integration uses the
   In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button (for example `Microsoft`), select **Azure Entra ID** as the provider type, and click **Create Identity Provider**.
 
   <Frame>
-    <img src="/images/idp/azure/01-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with Azure Entra ID selected" />
+    <img src="/images/idp/azure/01-pangolin-create-idp.webp" alt="Create identity provider dialog in Pangolin with Azure Entra ID selected" />
   </Frame>
 
   Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
 
   <Frame>
-    <img src="/images/idp/azure/02-pangolin-oauth-tab-empty.jpg" alt="The new Azure Entra ID identity provider in Pangolin, showing the redirect URL and empty Tenant ID, Client ID and Client Secret fields" />
+    <img src="/images/idp/azure/02-pangolin-oauth-tab-empty.webp" alt="The new Azure Entra ID identity provider in Pangolin, showing the redirect URL and empty Tenant ID, Client ID and Client Secret fields" />
   </Frame>
 </Step>
 
@@ -46,7 +46,7 @@ Unlike Google, there's no separate service account: the API integration uses the
   - **Redirect URI:** select the **Web** platform and paste the redirect URL from Pangolin.
 
   <Frame>
-    <img src="/images/idp/azure/03-register-application.jpg" alt="Registering an application named Pangolin, single tenant, with a Web redirect URI pointing to Pangolin" />
+    <img src="/images/idp/azure/03-register-application.webp" alt="Registering an application named Pangolin, single tenant, with a Web redirect URI pointing to Pangolin" />
   </Frame>
 
   Click **Register**.
@@ -60,7 +60,7 @@ Unlike Google, there's no separate service account: the API integration uses the
   The app registration's **Overview** page shows the two IDs Pangolin needs. Copy the **Application (client) ID** and the **Directory (tenant) ID**.
 
   <Frame>
-    <img src="/images/idp/azure/04-app-overview.jpg" alt="App registration overview showing the application (client) ID and directory (tenant) ID" />
+    <img src="/images/idp/azure/04-app-overview.webp" alt="App registration overview showing the application (client) ID and directory (tenant) ID" />
   </Frame>
 </Step>
 
@@ -68,13 +68,13 @@ Unlike Google, there's no separate service account: the API integration uses the
   Go to **Certificates & secrets** → **Client secrets** and click **New client secret**. Enter a description, such as `Pangolin`, choose when it expires, and click **Add**.
 
   <Frame>
-    <img src="/images/idp/azure/05-add-client-secret.jpg" alt="Add a client secret panel with the description Pangolin and the recommended 180 day expiry" />
+    <img src="/images/idp/azure/05-add-client-secret.webp" alt="Add a client secret panel with the description Pangolin and the recommended 180 day expiry" />
   </Frame>
 
   Copy the secret's **Value** with the copy button next to it.
 
   <Frame>
-    <img src="/images/idp/azure/06-client-secret-created.jpg" alt="The new client secret with its value and secret ID" />
+    <img src="/images/idp/azure/06-client-secret-created.webp" alt="The new client secret with its value and secret ID" />
   </Frame>
 
   <Warning>
@@ -102,7 +102,7 @@ Unlike Google, there's no separate service account: the API integration uses the
   Click **Save Settings**.
 
   <Frame>
-    <img src="/images/idp/azure/07-pangolin-oauth-filled.jpg" alt="Tenant ID, client ID and client secret filled in on the OAuth tab in Pangolin" />
+    <img src="/images/idp/azure/07-pangolin-oauth-filled.webp" alt="Tenant ID, client ID and client secret filled in on the OAuth tab in Pangolin" />
   </Frame>
 
   Pangolin builds the Microsoft endpoints from the tenant ID, requests the `openid profile email` scopes, and identifies users by their Entra object ID (`oid`), so there is nothing else to configure.
@@ -135,7 +135,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   | `GroupMember.Read.All` | Listing groups and their members, and looking up a user's groups |
 
   <Frame>
-    <img src="/images/idp/azure/08-graph-application-permissions.jpg" alt="Request API permissions panel with Application permissions selected and GroupMember.Read.All ticked" />
+    <img src="/images/idp/azure/08-graph-application-permissions.webp" alt="Request API permissions panel with Application permissions selected and GroupMember.Read.All ticked" />
   </Frame>
 
   Click **Add permissions**.
@@ -151,7 +151,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   The **Status** of each permission changes to **Granted**.
 
   <Frame>
-    <img src="/images/idp/azure/09-admin-consent-granted.jpg" alt="Configured permissions showing User.Read.All and GroupMember.Read.All application permissions granted for the directory" />
+    <img src="/images/idp/azure/09-admin-consent-granted.webp" alt="Configured permissions showing User.Read.All and GroupMember.Read.All application permissions granted for the directory" />
   </Frame>
 
   The `User.Read` delegated permission that Entra adds by default can stay.
@@ -161,7 +161,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   On the identity provider's **Integration** tab, turn on **Enable API Integration** and click **Save Settings**. There's nothing else to enter: the integration uses the tenant ID, client ID and client secret from the OAuth tab.
 
   <Frame>
-    <img src="/images/idp/azure/10-pangolin-integration-tab.jpg" alt="Integration tab in Pangolin with the API integration enabled" />
+    <img src="/images/idp/azure/10-pangolin-integration-tab.webp" alt="Integration tab in Pangolin with the API integration enabled" />
   </Frame>
 </Step>
 
@@ -174,7 +174,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   - **Read a user's groups (used at sign-in)**
 
   <Frame>
-    <img src="/images/idp/azure/11-pangolin-api-test-passed.jpg" alt="Test API Integration with all four checks passed" />
+    <img src="/images/idp/azure/11-pangolin-api-test-passed.webp" alt="Test API Integration with all four checks passed" />
   </Frame>
 
   If a check fails, see [Troubleshooting](#troubleshooting). Permission changes in Entra can take a few minutes to apply.

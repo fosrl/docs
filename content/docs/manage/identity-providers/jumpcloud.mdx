@@ -25,13 +25,13 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button (for example `JumpCloud`), select **JumpCloud** as the provider type, and click **Create Identity Provider**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/01-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with JumpCloud selected" />
+    <img src="/images/idp/jumpcloud/01-pangolin-create-idp.webp" alt="Create identity provider dialog in Pangolin with JumpCloud selected" />
   </Frame>
 
   Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/02-pangolin-oauth-tab-empty.jpg" alt="The new JumpCloud identity provider in Pangolin, showing the redirect URL, the Region selector and empty Client ID and Client Secret fields" />
+    <img src="/images/idp/jumpcloud/02-pangolin-oauth-tab-empty.webp" alt="The new JumpCloud identity provider in Pangolin, showing the redirect URL, the Region selector and empty Client ID and Client Secret fields" />
   </Frame>
 </Step>
 
@@ -39,19 +39,19 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   In the JumpCloud Admin Portal, go to **Access** → **SSO Applications** and click **Add**. Scroll down, select **Custom Application**, and click **Next**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/03-jumpcloud-custom-application.jpg" alt="Create New Application Integration in JumpCloud with Custom Application selected" />
+    <img src="/images/idp/jumpcloud/03-jumpcloud-custom-application.webp" alt="Create New Application Integration in JumpCloud with Custom Application selected" />
   </Frame>
 
   Check **Manage Single Sign-On (SSO)**, select **Configure SSO with OIDC**, and click **Next**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/04-jumpcloud-sso-oidc.jpg" alt="Select Options step with Manage Single Sign-On checked and Configure SSO with OIDC selected" />
+    <img src="/images/idp/jumpcloud/04-jumpcloud-sso-oidc.webp" alt="Select Options step with Manage Single Sign-On checked and Configure SSO with OIDC selected" />
   </Frame>
 
   Enter a **Display Label**, for example `Pangolin`. Users see it in the JumpCloud User Portal. Click **Next**, then **Configure Application**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/05-jumpcloud-general-info.jpg" alt="Enter General Info step with Pangolin as the display label" />
+    <img src="/images/idp/jumpcloud/05-jumpcloud-general-info.webp" alt="Enter General Info step with Pangolin as the display label" />
   </Frame>
 </Step>
 
@@ -62,7 +62,7 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   - **Redirect URIs:** the redirect URL from Pangolin. Click **Add URI** for the second redirect URL if you use a custom login page domain.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/06-jumpcloud-sso-redirect.jpg" alt="SSO configuration with the Refresh Token grant on and the Pangolin redirect URL as the redirect URI" />
+    <img src="/images/idp/jumpcloud/06-jumpcloud-sso-redirect.webp" alt="SSO configuration with the Refresh Token grant on and the Pangolin redirect URL as the redirect URI" />
   </Frame>
 
   - **Client Authentication Type:** **Client Secret Basic**. Pangolin sends the client ID and secret in the authorization header.
@@ -70,13 +70,13 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   - **Subject Claim:** leave **JumpCloud User ID (Recommended Default)**. Pangolin identifies users by this permanent ID.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/07-jumpcloud-sso-login-subject.jpg" alt="Client Secret Basic selected, the Pangolin login page as the login URL and JumpCloud User ID as the subject claim" />
+    <img src="/images/idp/jumpcloud/07-jumpcloud-sso-login-subject.webp" alt="Client Secret Basic selected, the Pangolin login page as the login URL and JumpCloud User ID as the subject claim" />
   </Frame>
 
   Under **Attribute Mapping**, check the **Email** and **Profile** standard scopes. Without them, JumpCloud leaves the user's email and name out of the ID token.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/08-jumpcloud-sso-scopes.jpg" alt="Attribute Mapping with the Email and Profile standard scopes checked, mapping email, preferred_username and name" />
+    <img src="/images/idp/jumpcloud/08-jumpcloud-sso-scopes.webp" alt="Attribute Mapping with the Email and Profile standard scopes checked, mapping email, preferred_username and name" />
   </Frame>
 
   Click **Activate**.
@@ -86,7 +86,7 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   JumpCloud shows the **Client ID** and **Client Secret**. Copy both.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/09-jumpcloud-client-credentials.jpg" alt="Application Activated dialog showing the client ID and client secret" />
+    <img src="/images/idp/jumpcloud/09-jumpcloud-client-credentials.webp" alt="Application Activated dialog showing the client ID and client secret" />
   </Frame>
 
   <Warning>
@@ -100,7 +100,7 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   Open the application again and go to its **User Groups** tab. Check the groups whose members can sign in to Pangolin, and click **Save**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/10-jumpcloud-app-user-groups.jpg" alt="The application's User Groups tab with the Engineering group bound" />
+    <img src="/images/idp/jumpcloud/10-jumpcloud-app-user-groups.webp" alt="The application's User Groups tab with the Engineering group bound" />
   </Frame>
 
   JumpCloud only lets users sign in to applications bound to one of their groups. Bind **All Users** to let everyone sign in.
@@ -124,7 +124,7 @@ This guide sets up JumpCloud sign-in from scratch, in two parts:
   Click **Save Settings**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/11-pangolin-oauth-filled.jpg" alt="Region, client ID and client secret filled in on the OAuth tab in Pangolin" />
+    <img src="/images/idp/jumpcloud/11-pangolin-oauth-filled.webp" alt="Region, client ID and client secret filled in on the OAuth tab in Pangolin" />
   </Frame>
 
   Pangolin uses the JumpCloud endpoints of the region, requests the `openid profile email` scopes, and identifies users by their permanent JumpCloud user ID (`sub`), so there is nothing else to configure. If you turn on [sign out of the identity provider](/manage/identity-providers/sign-out), Pangolin fills in the JumpCloud logout endpoint for you.
@@ -153,7 +153,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   - **Expires In:** how long the client secret is valid, up to 365 days.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/12-jumpcloud-add-service-account.jpg" alt="Add Service Account dialog with the name pangolin-directory-api, the Read Only role, Client Secret as the key type and 365 days as the expiry" />
+    <img src="/images/idp/jumpcloud/12-jumpcloud-add-service-account.webp" alt="Add Service Account dialog with the name pangolin-directory-api, the Read Only role, Client Secret as the key type and 365 days as the expiry" />
   </Frame>
 
   Click **Activate**.
@@ -163,7 +163,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   JumpCloud shows the service account's **Client ID** (it starts with `sa_`) and **Client Secret**. Copy both with the copy buttons.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/13-jumpcloud-service-account-secret.jpg" alt="Client Secret dialog of the new service account with its client ID and client secret masked" />
+    <img src="/images/idp/jumpcloud/13-jumpcloud-service-account-secret.webp" alt="Client Secret dialog of the new service account with its client ID and client secret masked" />
   </Frame>
 
   <Warning>
@@ -193,7 +193,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   Click **Save Settings**. Pangolin stores the secret encrypted and doesn't show it again: to change it, click **Replace**.
 
   <Frame>
-    <img src="/images/idp/jumpcloud/14-pangolin-api-integration.jpg" alt="Integration tab in Pangolin with the API integration enabled and the service account client ID and secret filled in" />
+    <img src="/images/idp/jumpcloud/14-pangolin-api-integration.webp" alt="Integration tab in Pangolin with the API integration enabled and the service account client ID and secret filled in" />
   </Frame>
 </Step>
 
@@ -206,7 +206,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   - **Read a user's groups (used at sign-in)**
 
   <Frame>
-    <img src="/images/idp/jumpcloud/15-pangolin-api-test.jpg" alt="Test API Integration with all four checks passed" />
+    <img src="/images/idp/jumpcloud/15-pangolin-api-test.webp" alt="Test API Integration with all four checks passed" />
   </Frame>
 
   If a check fails, see [Troubleshooting](#troubleshooting).
@@ -222,7 +222,7 @@ With the integration working:
 To check sign-in end to end, create a [test link](/manage/identity-providers/testing#test-links) on the **Test & Debug** tab and open it. The result shows the user's identifier, email and name. The **Mapping Playground** below it is filled with the claims Pangolin received, including the groups from the API integration, so you can try mappings on them.
 
 <Frame>
-  <img src="/images/idp/jumpcloud/16-pangolin-test-result.jpg" alt="Test result for a JumpCloud test link, showing the user's JumpCloud ID, email and name" />
+  <img src="/images/idp/jumpcloud/16-pangolin-test-result.webp" alt="Test result for a JumpCloud test link, showing the user's JumpCloud ID, email and name" />
 </Frame>
 
 ### Groups Without the API Integration

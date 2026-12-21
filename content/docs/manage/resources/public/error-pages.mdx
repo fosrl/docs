@@ -5,7 +5,7 @@ description: "The pages Pangolin shows visitors when a resource's application is
 When something goes wrong between a visitor and your application, Pangolin shows its own error page instead of a blank browser error. The page explains what happened, shows where the request stopped, and tells the visitor what to do. Pangolin serves these pages itself, so they need no extra container or setup.
 
 <Frame>
-  <img src="/images/error-pages/502-bad-gateway.jpg" alt="Pangolin's 502 Bad Gateway error page, showing the browser and tunnel working and the application not responding, with help text, a Try again button, and the request time, host, path, IP and country" />
+  <img src="/images/error-pages/502-bad-gateway.webp" alt="Pangolin's 502 Bad Gateway error page, showing the browser and tunnel working and the application not responding, with help text, a Try again button, and the request time, host, path, IP and country" />
 </Frame>
 
 ## When Error Pages Are Shown
@@ -32,7 +32,7 @@ These pages only answer addresses that nothing else handles, so every resource, 
 ### Blocked Requests
 
 <Frame>
-  <img src="/images/error-pages/403-forbidden.jpg" alt="Pangolin's 403 Forbidden error page, with the request path showing the browser's request was blocked, a Try again button, and the request time, host, path and IP" />
+  <img src="/images/error-pages/403-forbidden.webp" alt="Pangolin's 403 Forbidden error page, with the request path showing the browser's request was blocked, a Try again button, and the request time, host, path and IP" />
 </Frame>
 
 The 403 and 404 pages for blocked requests are only shown when a browser loads a page. API calls, scripts, requests other than `GET`, and requests that don't accept HTML still get a plain `401 Unauthorized` response, so tools that check status codes keep working.

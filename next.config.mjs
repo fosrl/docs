@@ -15,6 +15,14 @@ const config = {
   async redirects() {
     return redirects;
   },
+  // content images were converted to WebP: old .png/.jpg URLs (search engines, external
+  // links) fall through to the WebP file. Runs after public/, so files still there win.
+  async rewrites() {
+    return ['png', 'jpg', 'jpeg'].map((ext) => ({
+      source: `/images/:path(.+)\\.${ext}`,
+      destination: '/images/:path.webp',
+    }));
+  },
 };
 
 export default withMDX(config);

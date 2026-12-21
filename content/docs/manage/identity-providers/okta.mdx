@@ -25,13 +25,13 @@ This guide sets up Okta sign-in from scratch, in two parts:
   In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button (for example `Okta`), select **Okta** as the provider type, and click **Create Identity Provider**.
 
   <Frame>
-    <img src="/images/idp/okta/01-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with Okta selected" />
+    <img src="/images/idp/okta/01-pangolin-create-idp.webp" alt="Create identity provider dialog in Pangolin with Okta selected" />
   </Frame>
 
   Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
 
   <Frame>
-    <img src="/images/idp/okta/02-pangolin-oauth-tab-empty.jpg" alt="The new Okta identity provider in Pangolin, showing the redirect URL and empty Okta Domain, Authorization Server ID, Client ID and Client Secret fields" />
+    <img src="/images/idp/okta/02-pangolin-oauth-tab-empty.webp" alt="The new Okta identity provider in Pangolin, showing the redirect URL and empty Okta Domain, Authorization Server ID, Client ID and Client Secret fields" />
   </Frame>
 </Step>
 
@@ -39,7 +39,7 @@ This guide sets up Okta sign-in from scratch, in two parts:
   In the Okta Admin Console, go to **Applications** → **Applications** and click **Create App Integration**. Select **OIDC - OpenID Connect** as the sign-in method and **Web Application** as the application type, then click **Next**.
 
   <Frame>
-    <img src="/images/idp/okta/03-okta-create-app-integration.jpg" alt="Create app integration dialog with OIDC - OpenID Connect and Web Application selected" />
+    <img src="/images/idp/okta/03-okta-create-app-integration.webp" alt="Create app integration dialog with OIDC - OpenID Connect and Web Application selected" />
   </Frame>
 </Step>
 
@@ -53,13 +53,13 @@ This guide sets up Okta sign-in from scratch, in two parts:
   - **Sign-out redirect URIs:** replace the example with your Pangolin dashboard URL followed by `/auth/login`, for example `https://pangolin.example.com/auth/login`. This is only used if you turn on [sign out of the identity provider](/manage/identity-providers/sign-out). Otherwise you can remove it.
 
   <Frame>
-    <img src="/images/idp/okta/04-okta-app-settings.jpg" alt="New Web App Integration settings with the Refresh Token grant on, the Pangolin redirect URL as the sign-in redirect URI and the Pangolin login page as the sign-out redirect URI" />
+    <img src="/images/idp/okta/04-okta-app-settings.webp" alt="New Web App Integration settings with the Refresh Token grant on, the Pangolin redirect URL as the sign-in redirect URI and the Pangolin login page as the sign-out redirect URI" />
   </Frame>
 
   Under **Assignments**, choose who can sign in: **Allow everyone in your organization to access**, or **Limit access to selected groups** to choose groups. You can change this later on the app's **Assignments** tab.
 
   <Frame>
-    <img src="/images/idp/okta/05-okta-app-assignments.jpg" alt="Assignments section with Allow everyone in your organization to access selected" />
+    <img src="/images/idp/okta/05-okta-app-assignments.webp" alt="Assignments section with Allow everyone in your organization to access selected" />
   </Frame>
 
   Click **Save**.
@@ -73,7 +73,7 @@ This guide sets up Okta sign-in from scratch, in two parts:
   Okta opens the new app's **General** tab. Under **Client Credentials**, copy the **Client ID**. Under **Client Secrets**, copy the secret with the copy button next to it.
 
   <Frame>
-    <img src="/images/idp/okta/06-okta-client-credentials.jpg" alt="The app's client credentials, showing the client ID and a client secret" />
+    <img src="/images/idp/okta/06-okta-client-credentials.webp" alt="The app's client credentials, showing the client ID and a client secret" />
   </Frame>
 
   You also need your **Okta domain**, for example `acme.okta.com`: the address of your Okta sign-in page, without `https://` and without `-admin`. It's also shown in the menu under your name in the top right of the Admin Console.
@@ -101,7 +101,7 @@ This guide sets up Okta sign-in from scratch, in two parts:
   Click **Save Settings**.
 
   <Frame>
-    <img src="/images/idp/okta/07-pangolin-oauth-filled.jpg" alt="Okta domain, client ID and client secret filled in on the OAuth tab in Pangolin" />
+    <img src="/images/idp/okta/07-pangolin-oauth-filled.webp" alt="Okta domain, client ID and client secret filled in on the OAuth tab in Pangolin" />
   </Frame>
 
   Pangolin builds the Okta endpoints from the domain and authorization server ID, requests the `openid profile email` scopes, and identifies users by their permanent Okta user ID (`sub`), so there is nothing else to configure. If you turn on [sign out of the identity provider](/manage/identity-providers/sign-out), Pangolin fills in the Okta logout endpoint for you.
@@ -125,13 +125,13 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   In the Okta Admin Console, go to **Applications** → **Applications** and click **Create App Integration** again. Select **API Services** and click **Next**.
 
   <Frame>
-    <img src="/images/idp/okta/08-okta-create-api-services.jpg" alt="Create app integration dialog with API Services selected" />
+    <img src="/images/idp/okta/08-okta-create-api-services.webp" alt="Create app integration dialog with API Services selected" />
   </Frame>
 
   Enter a name, for example `Pangolin Directory API`, choose **Use Okta-generated client ID**, and click **Save**.
 
   <Frame>
-    <img src="/images/idp/okta/09-okta-api-app-name.jpg" alt="New API Services App Integration named Pangolin Directory API" />
+    <img src="/images/idp/okta/09-okta-api-app-name.webp" alt="New API Services App Integration named Pangolin Directory API" />
   </Frame>
 </Step>
 
@@ -139,7 +139,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   On the new app's **General** tab, click **Edit** under **Client Credentials** and set **Client authentication** to **Public key / Private key**.
 
   <Frame>
-    <img src="/images/idp/okta/10-okta-api-client-auth.jpg" alt="Client Credentials with Public key / Private key selected as the client authentication" />
+    <img src="/images/idp/okta/10-okta-api-client-auth.webp" alt="Client Credentials with Public key / Private key selected as the client authentication" />
   </Frame>
 
   Okta needs a key before it saves this change, so add one in the next step first.
@@ -151,7 +151,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   Okta shows the public key, and below it the private key. Select **PEM**, then click **Copy to clipboard** and keep the private key somewhere safe until you add it to Pangolin.
 
   <Frame>
-    <img src="/images/idp/okta/11-okta-generate-key.jpg" alt="Add a public key dialog with a generated key pair and the private key shown in PEM format" />
+    <img src="/images/idp/okta/11-okta-generate-key.webp" alt="Add a public key dialog with a generated key pair and the private key shown in PEM format" />
   </Frame>
 
   <Warning>
@@ -171,7 +171,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   Under **General Settings**, click **Edit** and turn off **Require Demonstrating Proof of Possession (DPoP) header in token requests**. Click **Save**.
 
   <Frame>
-    <img src="/images/idp/okta/12-okta-api-disable-dpop.jpg" alt="General Settings of the API Services app with the DPoP requirement turned off" />
+    <img src="/images/idp/okta/12-okta-api-disable-dpop.webp" alt="General Settings of the API Services app with the DPoP requirement turned off" />
   </Frame>
 
   Okta turns on DPoP for new API Services apps. Pangolin doesn't send DPoP proofs, so token requests fail while it's on.
@@ -186,7 +186,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   | `okta.groups.read` | Listing groups and their members, and looking up a user's groups |
 
   <Frame>
-    <img src="/images/idp/okta/13-okta-api-scopes.jpg" alt="Okta API Scopes tab filtered to granted scopes, showing okta.groups.read and okta.users.read" />
+    <img src="/images/idp/okta/13-okta-api-scopes.webp" alt="Okta API Scopes tab filtered to granted scopes, showing okta.groups.read and okta.users.read" />
   </Frame>
 </Step>
 
@@ -194,7 +194,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   Scopes only allow what the app's admin role allows. Open the **Admin roles** tab, click **Edit assignments**, select the **Read-only Administrator** role, and click **Save Changes**. Okta may ask you to sign in again to confirm.
 
   <Frame>
-    <img src="/images/idp/okta/14-okta-api-admin-role.jpg" alt="Administrator assignment for the Pangolin Directory API app with the Read-only Administrator role" />
+    <img src="/images/idp/okta/14-okta-api-admin-role.webp" alt="Administrator assignment for the Pangolin Directory API app with the Read-only Administrator role" />
   </Frame>
 
   Read-only Administrator can read every user and group in the org. To limit Pangolin to some users or groups, use a custom admin role with view permissions on a resource set instead.
@@ -218,7 +218,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   Click **Save Settings**. Pangolin stores the key encrypted and doesn't show it again: to change it, click **Replace**.
 
   <Frame>
-    <img src="/images/idp/okta/15-pangolin-api-integration.jpg" alt="Integration tab in Pangolin with the API integration enabled and the API Services app client ID and private key filled in" />
+    <img src="/images/idp/okta/15-pangolin-api-integration.webp" alt="Integration tab in Pangolin with the API integration enabled and the API Services app client ID and private key filled in" />
   </Frame>
 </Step>
 
@@ -231,7 +231,7 @@ This is also what powers [directory sync](/manage/identity-providers/directory-s
   - **Read a user's groups (used at sign-in)**
 
   <Frame>
-    <img src="/images/idp/okta/16-pangolin-api-test.jpg" alt="Test API Integration with all four checks passed" />
+    <img src="/images/idp/okta/16-pangolin-api-test.webp" alt="Test API Integration with all four checks passed" />
   </Frame>
 
   If a check fails, see [Troubleshooting](#troubleshooting).
@@ -247,7 +247,7 @@ With the integration working:
 To check sign-in end to end, create a [test link](/manage/identity-providers/testing#test-links) on the **Test & Debug** tab and open it. The result shows the user's identifier, email and name, and the claims Pangolin received, including the groups from the API integration.
 
 <Frame>
-  <img src="/images/idp/okta/17-pangolin-test-result.jpg" alt="Test result for an Okta test link, showing the user's Okta ID, email and name" />
+  <img src="/images/idp/okta/17-pangolin-test-result.webp" alt="Test result for an Okta test link, showing the user's Okta ID, email and name" />
 </Frame>
 
 ### Groups Without the API Integration
