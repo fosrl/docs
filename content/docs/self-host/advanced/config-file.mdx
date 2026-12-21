@@ -152,7 +152,7 @@ This section contains the complete reference for all configuration options in `c
     </ResponseField>
 
     <ResponseField name="integration_port" type="integer">
-      The port for the integration API (optional).
+      The port for the integration API on a [separate API domain](/self-host/advanced/integration-api#separate-api-domain). Only used when `flags.enable_integration_api` is `true`. Not needed for the API on the dashboard domain.
 
       **Example**: `3003`
     </ResponseField>
@@ -888,18 +888,32 @@ This section contains the complete reference for all configuration options in `c
     </ResponseField>
 
     <ResponseField name="enable_integration_api" type="boolean">
-      Whether to enable the integration API.
-
-      **Default**: `false`
-    </ResponseField>
-
-    <ResponseField name="disable_integration_api_docs" type="boolean">
-      Whether to stop serving the Swagger UI documentation website at `/v1/docs` on the integration API.
+      Whether to also serve the integration API on its own port (`server.integration_port`), for a [separate API domain](/self-host/advanced/integration-api#separate-api-domain).
 
       **Default**: `false`
 
       <Note>
-        The integration API keeps working when this is enabled. The OpenAPI spec is still served at `/v1/openapi.json` and `/v1/openapi.yaml`.
+        You don't need this to use the integration API. Since 1.30.0 it's served from the dashboard domain at `/api/v1/integration` without any setup.
+      </Note>
+    </ResponseField>
+
+    <ResponseField name="disable_integration_api_on_dashboard" type="boolean">
+      Whether to stop serving the integration API from the dashboard domain at `/api/v1/integration`.
+
+      **Default**: `false`
+
+      <Note>
+        A separate API domain set up with `enable_integration_api` keeps working when this is enabled.
+      </Note>
+    </ResponseField>
+
+    <ResponseField name="disable_integration_api_docs" type="boolean">
+      Whether to stop serving the Swagger UI documentation website at `/docs` under the integration API URL.
+
+      **Default**: `false`
+
+      <Note>
+        The integration API keeps working when this is enabled. The OpenAPI spec is still served at `/openapi.json` and `/openapi.yaml` under the API URL.
       </Note>
     </ResponseField>
 

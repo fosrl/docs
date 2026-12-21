@@ -158,5 +158,10 @@
     "source": "/manage/sites/fixed-exit-nodes",
     "destination": "/manage/endpoints-and-pops",
     "permanent": true
+  },
+  {
+    "source": "/manage/integration-api/using-the-integration-api",
+    "destination": "/manage/integration-api",
+    "permanent": true
   }
 ]

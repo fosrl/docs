@@ -136,17 +136,17 @@ Use Service annotations when the resource definition should live next to the Kub
 
   **Using an Integration API key**
 
-  For non-interactive automation, pass an Integration API key, API endpoint, and organization ID together:
+  For non-interactive automation, pass an Integration API key, your [API URL](/manage/integration-api#your-api-url), and organization ID together:
 
   ```bash
   pangolin apply blueprint \
     --file /path/to/blueprint.yaml \
     --api-key <api_key_id.api_key_secret> \
-    --endpoint https://api.example.com \
+    --endpoint https://pangolin.example.com/api/v1/integration \
     --org <org_id>
   ```
 
-  For Pangolin Cloud, use `https://api.pangolin.net` as the endpoint. For self-hosted Pangolin, use your API host, for example `https://api.your-domain.com`. See [Integration API](/manage/integration-api) for creating API keys and enabling the API on self-hosted deployments.
+  For Pangolin Cloud, use `https://api.pangolin.net` as the endpoint. For self-hosted Pangolin, use your dashboard URL followed by `/api/v1/integration`, as above. This needs Pangolin CLI 1.11.0 or later. See [Integration API](/manage/integration-api) for creating API keys.
 
   You can also pipe a blueprint through stdin. When using stdin, provide `--name` because there is no filename to derive it from:
 

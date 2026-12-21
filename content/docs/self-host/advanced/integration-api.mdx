@@ -1,81 +1,90 @@
 ---
-title: "Enable Integration API"
-description: "Enable and configure the Integration API for external access"
+title: "Integration API Settings"
+description: "Where self-hosted Pangolin serves the Integration API, and the settings that change it"
 ---
-The Integration API provides programmatic access to Pangolin functionality. It includes OpenAPI documentation via Swagger UI.
 
-## Enable Integration API
+On Pangolin 1.30.0 and later, the [Integration API](/manage/integration-api) works out of the box. It's served from your dashboard domain at:
 
-Update your Pangolin configuration file:
+```
+https://pangolin.example.com/api/v1/integration
+```
+
+There's nothing to enable, no subdomain to add, and no Traefik config to change. Updating Pangolin is enough. The Swagger docs are at `https://pangolin.example.com/api/v1/integration/docs`.
+
+The settings below are all optional.
+
+## Turn Off the API on the Dashboard Domain
+
+To stop serving the API from the dashboard domain, set this flag in your config file:
 
 ```yaml title="config.yml"
 flags:
-  enable_integration_api: true
+  disable_integration_api_on_dashboard: true
 ```
 
-If you want to specify a port other than the default `3003`, you can do so in the config as well:
+Requests to `/api/v1/integration` then fail. A [separate API domain](#separate-api-domain), if you have one, keeps working.
 
-```yaml title="config.yml"
-server:
-  integration_port: 3003 # Specify different port
-```
+## Hide the Swagger Docs
 
-## Configure Traefik Routing
-
-Add the following configuration to your `config/traefik/dynamic_config.yml` to expose the Integration API at `https://api.example.com/v1`:
-
-```yaml title="dynamic_config.yml"
-  routers:
-    # Add the following two routers
-    int-api-router-redirect:
-      rule: "Host(`api.example.com`)"
-      service: int-api-service
-      entryPoints:
-        - web
-      middlewares:
-        - redirect-to-https
-        - badger # If you have Badger >=1.3.0 and it's enabled in the middlewares section of the dynamic config
-
-    int-api-router:
-      rule: "Host(`api.example.com`)"
-      service: int-api-service
-      entryPoints:
-        - websecure
-      tls:
-        certResolver: letsencrypt
-
-  services:
-    # Add the following service
-    int-api-service:
-      loadBalancer:
-        servers:
-          - url: "http://pangolin:3003"
-```
-
-## Access Documentation
-
-Once configured, access the Swagger UI documentation at:
-
-```
-https://api.example.com/v1/docs
-```
-
-<Frame caption="Swagger UI documentation interface">
-<img src="/images/swagger.webp" alt="Swagger UI Preview"/>
-</Frame>
-
-<Note>
-The Integration API will be accessible at `https://api.example.com/v1` for external applications.
-</Note>
-
-### Disable the Documentation Website
-
-To stop serving the Swagger UI at `/v1/docs` while keeping the Integration API enabled, set the `disable_integration_api_docs` flag:
+To stop serving the Swagger docs website while keeping the API working:
 
 ```yaml title="config.yml"
 flags:
-  enable_integration_api: true
   disable_integration_api_docs: true
 ```
 
-Requests to `/v1/docs` then return a 404. The API itself keeps working, and the OpenAPI spec is still available at `/v1/openapi.json` and `/v1/openapi.yaml`.
+Requests to `/docs` under your API URL then return a 404. The OpenAPI spec is still served at `/openapi.json` and `/openapi.yaml`.
+
+## Separate API Domain
+
+Before 1.30.0, the API needed its own domain, such as `https://api.example.com/v1`. If you set one up, it keeps working after you update, and you don't need to change anything. You can move your scripts to `https://pangolin.example.com/api/v1/integration` whenever you like, then remove the separate domain.
+
+New installs don't need a separate domain. If you still want one, set it up like this:
+
+<Steps>
+<Step title="Turn on the API port">
+  The separate domain is served on its own port, `3003` by default:
+
+  ```yaml title="config.yml"
+  flags:
+    enable_integration_api: true
+
+  server:
+    integration_port: 3003 # optional, to use a different port
+  ```
+</Step>
+
+<Step title="Route the domain to it">
+  Add these routers and service to `config/traefik/dynamic_config.yml`:
+
+  ```yaml title="dynamic_config.yml"
+    routers:
+      # Add the following two routers
+      int-api-router-redirect:
+        rule: "Host(`api.example.com`)"
+        service: int-api-service
+        entryPoints:
+          - web
+        middlewares:
+          - redirect-to-https
+          - badger # If you have Badger >=1.3.0 and it's enabled in the middlewares section of the dynamic config
+
+      int-api-router:
+        rule: "Host(`api.example.com`)"
+        service: int-api-service
+        entryPoints:
+          - websecure
+        tls:
+          certResolver: letsencrypt
+
+    services:
+      # Add the following service
+      int-api-service:
+        loadBalancer:
+          servers:
+            - url: "http://pangolin:3003"
+  ```
+</Step>
+</Steps>
+
+The API is then also available at `https://api.example.com/v1`, with the Swagger docs at `https://api.example.com/v1/docs`.
