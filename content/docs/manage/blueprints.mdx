@@ -497,7 +497,6 @@ public-resources:
       - amount: 100
         unit: usd
         period: monthly
-        enforcement: hard
 ```
 
 - `ai-providers` references AI providers by their identifier and is only allowed when `mode: inference`.
@@ -1153,16 +1152,6 @@ public-resources:
 
             YAML: `period: monthly`  
             Container label: `pangolin.public-resources.ai-gateway.ai-budget[0].period=monthly`
-          </ResponseField>
-
-          <ResponseField name="enforcement" type="string">
-            What happens once the budget is exceeded. `hard` blocks further requests; `soft` allows them to continue.
-
-            **Options**: `hard`, `soft`  
-            **Default**: `hard`
-
-            YAML: `enforcement: hard`  
-            Container label: `pangolin.public-resources.ai-gateway.ai-budget[0].enforcement=hard`
           </ResponseField>
 
           <ResponseField name="enabled" type="boolean">
