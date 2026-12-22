@@ -203,6 +203,16 @@ A dialog shows the generated YAML. **Copy** it to the clipboard or **Download** 
 Passwords, PINs, and basic auth credentials are never written into the export. If the resource uses any of them, the YAML includes a `#` comment reminding you to set them again after you apply the blueprint. Shared [resource policies](/manage/resources/public/resource-policies) are referenced by identifier (`policy: <policy-id>`) rather than inlined.
 </Note>
 
+### Export Everything on a Site
+
+To export all the public and private resources on one site into a single file:
+
+1. Open the **Sites** table.
+2. Click the three-dot menu (`⋯`) on the site row.
+3. Select **Export Resources as Blueprint**.
+
+A public resource is included if it has a target on the site, and the export contains the whole resource, including any targets on other sites. The same notes about passwords, PINs, and basic auth apply.
+
 On a self-hosted instance, you can export every resource at once with the [`pangctl export-blueprints`](/self-host/advanced/container-cli-tool#export-blueprints) command.
 
 ## Quick Start YAML Example
@@ -1237,6 +1247,15 @@ public-resources:
         Container label: `pangolin.public-resources.web-app.forward-identity-headers=false`
       </ResponseField>
 
+      <ResponseField name="request-logging" type="boolean">
+        Records each request to this resource in the [request logs](/manage/analytics/request). Set to `false` to stop. Doesn't apply to TCP or UDP resources.
+
+        **Default**: `true`
+
+        YAML: `request-logging: false`  
+        Container label: `pangolin.public-resources.web-app.request-logging=false`
+      </ResponseField>
+
       <ResponseField name="load-balancing-strategy" type="string">
         How requests are distributed across the resource's targets. Applies to HTTP resources only; TCP/UDP always use round robin. See [Load Balancing Strategy](/manage/resources/public/targets#load-balancing-strategy).
 
@@ -1965,6 +1984,15 @@ private-resources:
 
         YAML: `disable-icmp: false`  
         Container label: `pangolin.private-resources.internal-net.disable-icmp=false`
+      </ResponseField>
+
+      <ResponseField name="jit" type="boolean">
+        Clients connect to this resource's sites on first use instead of when they connect. See [Connect Just in Time](/manage/resources/private/destinations#connect-just-in-time). Ignored for AI gateway and exit node resources.
+
+        **Default**: `false`
+
+        YAML: `jit: true`  
+        Container label: `pangolin.private-resources.internal-net.jit=true`
       </ResponseField>
 
       <ResponseField name="alias" type="string">

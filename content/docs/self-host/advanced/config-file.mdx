@@ -850,7 +850,7 @@ This section contains the complete reference for all configuration options in `c
     </ResponseField>
 
     <ResponseField name="enable_acme_cert_sync" type="boolean" default="true">
-      Enable automatic synchronization of ACME certificates for TLS termination on private resources.
+      Enable automatic synchronization of ACME certificates for TLS termination on private resources. For certificates that don't come from ACME, see [Use Your Own Certificates](/self-host/advanced/wild-card-domains#use-your-own-certificates).
       
       ```yaml
       flags:
@@ -1077,6 +1077,18 @@ This section contains the complete reference for all configuration options in `c
           **Example**: `10000`
         </ResponseField>
 
+        <ResponseField name="query_timeout_ms" type="integer">
+          Fails a query that gets no reply within this many milliseconds and closes its connection, so a hung network path can't tie up the pool. No timeout when unset.
+
+          **Example**: `60000`
+        </ResponseField>
+
+        <ResponseField name="primary_session_settings" type="boolean">
+          Whether Pangolin runs `SET` statements (statement timeout and JIT) on each new connection to the primary database. Set to `false` behind a proxy such as AWS RDS Proxy, where a `SET` pins the client to one database connection, and configure those settings in the proxy or database instead. Replica connections always run them.
+
+          **Default**: `true`
+        </ResponseField>
+
         <ResponseField name="jit_mode" type="boolean">
           Whether to allow Postgres query JIT compilation on pooled connections.
 
@@ -1150,6 +1162,12 @@ This section contains the complete reference for all configuration options in `c
 
           **Default**: `5000` (5 seconds)
         </ResponseField>
+
+        <ResponseField name="query_timeout_ms" type="integer">
+          Fails a query that gets no reply within this many milliseconds and closes its connection, so a hung network path can't tie up the pool. No timeout when unset.
+
+          **Example**: `60000`
+        </ResponseField>
       </Expandable>
     </ResponseField>
   </Expandable>
@@ -1162,7 +1180,7 @@ This section contains the complete reference for all configuration options in `c
 </Note>
 
 <ResponseField name="acme" type="object">
-  Configuration for ACME certificate synchronization. Used in conjunction with `flags.enable_acme_cert_sync` to synchronize TLS certificates issued by Traefik (or another ACME client) into Pangolin for use on private resources.
+  Configuration for ACME certificate synchronization. Used in conjunction with `flags.enable_acme_cert_sync` to synchronize TLS certificates issued by Traefik (or another ACME client) into Pangolin for use on private resources. To import PEM files instead, see [Use Your Own Certificates](/self-host/advanced/wild-card-domains#use-your-own-certificates).
 
   <Expandable title="properties">
     <ResponseField name="acme_json_path" type="string" default="config/letsencrypt/acme.json">
@@ -1202,6 +1220,15 @@ This section contains the complete reference for all configuration options in `c
       ```yaml
       acme:
         acme_http_endpoint: "http://controller-api.pangolin.svc.cluster.local/api/v1/certificates"
+      ```
+    </ResponseField>
+
+    <ResponseField name="pem_cert_dir" type="string">
+      Directory of externally issued PEM certificates to import, scanned recursively. Does not depend on `flags.enable_acme_cert_sync`. See [Use Your Own Certificates](/self-host/advanced/wild-card-domains#use-your-own-certificates).
+
+      ```yaml
+      acme:
+        pem_cert_dir: "config/certs"
       ```
     </ResponseField>
   </Expandable>

@@ -190,7 +190,7 @@ traefik:
 For dashboard-managed domains, open the domain settings in Pangolin and set the certificate resolver to the custom Traefik resolver name, such as `letsencrypt-dns`. Enable wildcard preference on the same domain if you want Pangolin to request wildcard certificates for resources under that domain.
 
 <Note>
-If you split ACME storage across multiple files, configure Pangolin's private `acme.acme_json_path` setting as the directory that contains them, for example `config/letsencrypt`. Pangolin will scan the directory for ACME JSON files, including nested files. See [ACME configuration](/self-host/advanced/private-config-file#acme-configuration).
+If you split ACME storage across multiple files, configure Pangolin's `acme.acme_json_path` setting as the directory that contains them, for example `config/letsencrypt`. Pangolin will scan the directory for ACME JSON files, including nested files. See the [`acme` configuration](/self-host/advanced/config-file).
 </Note>
 
 ## Dashboard Certificate
@@ -212,6 +212,26 @@ next-router:
 ```
 
 If you use a second resolver, set `certResolver` to that resolver name, such as `letsencrypt-dns`.
+
+## Use Your Own Certificates
+
+If you get certificates somewhere else, such as from a corporate CA or acme.sh, and load them into Traefik with its file provider, Pangolin doesn't know about them and shows the domains as pending. Point `acme.pem_cert_dir` at the directory that holds the PEM files and Pangolin imports them. The imported certificates are also used for [private HTTPS resources](/manage/resources/private/private-http).
+
+```yaml title="config/config.yml"
+acme:
+  pem_cert_dir: "config/certs"
+```
+
+The path must be readable inside the Pangolin container. Traefik still needs its own file provider configuration to serve the certificates for public resources.
+
+Pangolin scans the directory and its subdirectories:
+
+- Hostnames are read from each certificate, so file and folder names don't matter for matching domains.
+- Each certificate needs its private key in the same directory: in the same file, in a file with the same name (`example.crt` and `example.key`), or as the only key in that directory.
+- Include any intermediate certificates in the certificate file.
+- The directory is rescanned every `acme.sync_interval_ms`, so renewed files are picked up without a restart.
+
+Problems such as a missing or mismatched key are logged once in the Pangolin server logs. This works whether or not `flags.enable_acme_cert_sync` is on.
 
 ## Verify It Works
 

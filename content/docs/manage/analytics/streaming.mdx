@@ -21,6 +21,12 @@ You choose which categories each destination receives. Only log types enabled fo
   <img src="/images/streaming-log-types.webp" alt="Log type selection for a streaming destination" />
 </Frame>
 
+## Send a test event
+
+To check a destination's settings, click **Send Test Event** in the dialog where you add or edit it. You don't need to save first. Pangolin sends one event using the settings in the form and tells you whether the destination accepted it, with the error if it didn't.
+
+The test event looks like an action log entry, with the action `testEventStreamingDestination` and `test: true` so you can filter it out on the receiving end.
+
 ## Destination types
 
 Each destination type has its own configuration and payload behavior. Select **Add destination** and pick a delivery method.

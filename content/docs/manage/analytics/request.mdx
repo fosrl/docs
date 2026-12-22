@@ -19,6 +19,18 @@ HTTPS Request logs capture every HTTPS request that passes through a reverse pro
   <img src="/images/request_logs.webp" alt="HTTPS request logs table in the Pangolin dashboard"/>
 </Frame>
 
+## Turn Off Logging for a Resource
+
+Request logging is on by default. The setting is available on every public resource except raw TCP and UDP ones. To turn it off for one, such as a noisy resource whose requests you don't need to keep:
+
+1. Open the public resource and go to **General**.
+2. Turn off **Log requests**.
+3. Save.
+
+Pangolin stops recording requests to that resource. Request analytics are built from these logs, so new requests stop appearing there too.
+
+In a [blueprint](/manage/blueprints), set `request-logging: false`.
+
 ## HTTPS Request Log Fields
 
 Each HTTPS request log entry contains the following fields:

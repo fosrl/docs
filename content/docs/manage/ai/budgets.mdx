@@ -73,6 +73,23 @@ The gateway returns HTTP **429** with the message `AI usage budget exceeded for 
 | Anthropic | `error.type`: `rate_limit_error` |
 | Gemini | `error.status`: `RESOURCE_EXHAUSTED` |
 
+## Get Alerted When a Budget Is Exceeded
+
+<Note>
+Budget alerts use [alert rules](/manage/alerting/alert-rules), which are only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition).
+</Note>
+
+Pangolin can tell you when usage reaches a budget, so you don't have to hear it from a user whose requests are being blocked.
+
+1. Open the **Budget** tab of a provider or resource, or the budget settings on a role.
+2. Click **Add Alert**.
+3. Name the alert and choose the users, roles, or email addresses to notify.
+4. Click **Create Alert**.
+
+One alert rule covers every AI budget in the organization, whichever page you create it from.
+
+The alert fires the first time usage reaches a budget in each budget period. See the [webhook payload](/manage/alerting/alert-rules#ai-budget-events).
+
 ## What Users See
 
 Users can check their own limits before they hit one, so someone with a monthly allowance can see mid-period how much is left.
@@ -102,8 +119,7 @@ When a user opens an AI gateway in the [Resource Launcher](/manage/resource-laun
 The summary answers "how much more can I use before something blocks me?":
 
 1. It takes the budgets that apply to every request in that context. On the keys page that is the key's budgets and the user's role budgets. In the launcher it adds the gateway's budgets, and the provider's budgets when the gateway has only one provider.
-2. It skips [alert-only budgets](#alert-only-budgets), because they never block.
-3. It shows the smallest amount left among the rest and names the budget that sets it. USD and token budgets get separate lines, and whichever runs out first blocks requests.
+2. It shows the smallest amount left among the rest and names the budget that sets it. USD and token budgets get separate lines, and whichever runs out first blocks requests.
 
 Model budgets, and provider budgets on a gateway with several providers, only limit some requests, so they are left out of the summary. The launcher says when such limits exist.
 

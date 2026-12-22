@@ -37,6 +37,8 @@ When you create a private HTTP/HTTPS resource, you assign a domain name. That ho
 
 Enable SSL on the resource so Pangolin obtains and serves a valid certificate for that hostname. When a connected user opens the site in a browser, a reverse proxy running on the site terminates TLS and proxies the request downstream to your [destination](/manage/resources/private/destinations). The Pangolin control plane provisions routing and pushes certificates to the site connector, so users get normal HTTPS without certificate warnings.
 
+On a self-hosted server, Pangolin reads these certificates from Traefik's `acme.json`. If you get certificates another way, such as from a corporate CA, see [Use Your Own Certificates](/self-host/advanced/wild-card-domains#use-your-own-certificates).
+
 ## The Placeholder Page
 
 Because a private HTTP hostname is on a real domain, it also exists in public DNS. Pangolin needs that public record to issue a valid TLS certificate. Anyone who looks up the hostname without the Pangolin client, **including your own device before it connects**, gets your Pangolin server's public IP, and the server returns a **placeholder page** instead of the app.

@@ -1,5 +1,10 @@
 [
   {
+    "source": "/manage/sites/fixed-exit-nodes",
+    "destination": "/manage/endpoints-and-pops#fixed-points-of-presence",
+    "permanent": false
+  },
+  {
     "source": "/about/docs-mcp-server",
     "destination": "/manage/mcp/docs-mcp-server",
     "permanent": true

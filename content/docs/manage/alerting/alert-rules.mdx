@@ -7,7 +7,7 @@ description: "Subscribe to Pangolin events on sites, resources, and health check
 Only available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
-Alert rules let you react to changes in Pangolin: you pick a source (what to watch), a trigger (which change matters), and one or more actions (what to do). For example, when a site moves from online to offline, email your admins and support; when a [health check](/manage/alerting/health-checks) or resource becomes unhealthy, call a webhook so a tool like Zapier can fan out the event.
+Alert rules let you react to events in Pangolin: you pick a source (what to watch), a trigger (which change matters), and one or more actions (what to do). For example, when a site moves from online to offline, email your admins and support; when a [health check](/manage/alerting/health-checks) or resource becomes unhealthy, call a webhook so a tool like Zapier can fan out the event.
 
 ## Benefits
 
@@ -39,6 +39,8 @@ When a watched entity changes state and matches the trigger, Pangolin runs every
 Create and manage rules from the Alert rules page under Alerting for your organization.
 
 You can also start a rule from a site or resource detail page: use Create alert rule near the uptime graph to prefill context and keep the flow short.
+
+For AI budgets, use **Add Alert** on any [budget](/manage/ai/budgets#get-alerted-when-a-budget-is-exceeded) page.
 
 ## Actions
 
@@ -73,12 +75,13 @@ Choose what entity the rule watches:
 | Site | One or more [sites](/manage/sites/understanding-sites) |
 | Resource | One or more resources in the org |
 | Health check | One or more [health checks](/manage/alerting/health-checks) |
+| AI budget | Every [AI budget](/manage/ai/budgets) in the organization |
 
-For each type, decide whether the rule applies to all of that kind (for example all sites) or only specific sites, resources, or health checks you select.
+For sites, resources, and health checks, decide whether the rule applies to all of that kind (for example all sites) or only specific sites, resources, or health checks you select. AI budget rules have nothing to select.
 
 ### 2. Trigger
 
-Available triggers depend on the source type. For sites, options include coming online, going offline, or any status change. For resources and health checks, you get healthy, unhealthy, and combined toggle-style triggers that match how those entities change state-the dashboard only lists combinations that apply to what you selected.
+Available triggers depend on the source type. For sites, options include coming online, going offline, or any status change. For resources and health checks, you get healthy, unhealthy, and combined toggle-style triggers that match how those entities change state-the dashboard only lists combinations that apply to what you selected. AI budgets have one trigger, **AI budget exceeded**.
 
 Pick the condition that should fire the rule (for example site status changes when you care about both online and offline transitions).
 
@@ -237,3 +240,31 @@ Fires alongside healthy and unhealthy transitions, or when a resource is enabled
   }
 }
 ```
+
+### AI budget events
+
+#### `ai_budget_exceeded`
+
+Usage reached an AI budget. This fires once per budget in each budget period.
+
+```json
+{
+  "event": "ai_budget_exceeded",
+  "timestamp": "2025-06-15T12:34:56.789Z",
+  "status": "exceeded",
+  "data": {
+    "orgId": "org_abc123",
+    "status": "exceeded",
+    "budgetId": 4,
+    "budgetScope": "Role",
+    "roleName": "Developer",
+    "amount": 100,
+    "unit": "usd",
+    "period": "monthly",
+    "usageAmount": 100.42,
+    "enforcement": "hard"
+  }
+}
+```
+
+The name field depends on `budgetScope`: `providerName`, `modelName` and `modelKey`, `resourceName`, `roleName`, or `apiKeyName`.
