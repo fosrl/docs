@@ -180,17 +180,6 @@
             "manage/shadow-ai/supported-apps"
           ]
         },
-        {
-          "group": "MCP and AI Agent",
-          "icon": "robot",
-          "pages": [
-            "manage/mcp/overview",
-            "manage/mcp/connect-your-agent",
-            "manage/mcp/pangolin-mcp-server",
-            "manage/mcp/ai-agent",
-            "manage/mcp/docs-mcp-server"
-          ]
-        },
         "manage/domains",
         "manage/redirects",
         {
@@ -311,6 +300,17 @@
         },
         "manage/endpoints-and-pops",
         "manage/integration-api",
+        {
+          "group": "MCP and AI Agent",
+          "icon": "robot",
+          "pages": [
+            "manage/mcp/overview",
+            "manage/mcp/connect-your-agent",
+            "manage/mcp/pangolin-mcp-server",
+            "manage/mcp/ai-agent",
+            "manage/mcp/docs-mcp-server"
+          ]
+        },
         {
           "group": "Branding",
           "icon": "brush",
