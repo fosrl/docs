@@ -20,7 +20,15 @@ This page is part of [Shadow AI](/manage/shadow-ai/overview). People use AI tool
 
 A guarded app with no guardrails on the user's roles works normally, and nothing in it is checked.
 
+<Frame>
+  <img src="/images/shadow-ai/app-setting-options.webp" alt="Setting dialog for Claude Code showing the Allowed, Blocked, Guarded, and Routed via gateway options" />
+</Frame>
+
 ## Configure a Role
+
+<Frame>
+  <img src="/images/shadow-ai/role-ai-apps.webp" alt="AI Apps section of a role's AI Governance tab, with Enable AI Governance on and each app set to Allowed or Blocked" />
+</Frame>
 
 <Steps>
 <Step title="Open the role's AI Governance tab">
@@ -62,10 +70,18 @@ A role can require an admin's approval before a member uses a guarded or routed 
 
 To turn it on, open the role's **Approvals** tab, enable **Require Approval for Guarded Apps**, and save. The role also needs **Enable AI Governance** on, with at least one app guarded or routed.
 
+<Frame>
+  <img src="/images/shadow-ai/role-approvals.webp" alt="Role Approvals tab with Require Approval for Guarded Apps turned on" />
+</Frame>
+
 1. A member opens the app for the first time. Pangolin blocks it and sends an approval request.
 2. The user sees that the app needs approval, either on a page in the browser or as an error in the app.
 3. An admin opens **Team > Approval Requests** and approves or denies the request. Use the **AI apps** filter to separate these from [device approvals](/manage/access-control/approvals).
 4. Once approved, the app works with its guardrails. If the request is denied, the app stays blocked.
+
+<Frame>
+  <img src="/images/shadow-ai/approval-requests.webp" alt="Manage Approvals page with the approval state filter set to All, listing approved AI app requests with Revoke buttons" />
+</Frame>
 
 An approval is for one user and one app, and covers all of that user's devices. Admins can change a decision later: **Revoke** blocks an approved app again, and a denied request can still be approved.
 

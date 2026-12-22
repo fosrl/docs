@@ -53,6 +53,10 @@ The gateway adds one entry for each request that matched a guardrail, with the a
 
 ## Log Columns
 
+<Frame>
+  <img src="/images/analytics/ai-governance-log-columns.webp" alt="Close-up of AI governance log rows showing the Action, Rules, Resource, and Host columns" />
+</Frame>
+
 | Column | From a device | Through the AI Gateway |
 |--------|---------------|------------------------|
 | **Time** | When the first request in the interval was seen | When the request was made |
@@ -96,8 +100,16 @@ AI governance logging is off by default. Devices don't report events and the gat
 
 To turn it on, go to the organization's **Settings**, open the **Logs** tab, and set **AI Governance Log Retention**. Choose **Disabled** to stop collecting entries.
 
+<Frame>
+  <img src="/images/analytics/ai-governance-log-retention.webp" alt="Organization Settings Logs tab with AI Governance Log Retention set to 3 days" />
+</Frame>
+
 ## Viewing and Exporting
 
 Go to **Logs** > **AI Governance** for the log table. Pick a time range and filter by app, action, resource, or actor from the column headers. To see only gateway requests, filter **App** to **None**.
+
+<Frame>
+  <img src="/images/analytics/ai-governance-log.webp" alt="AI Governance log table showing device and gateway entries with their action, matched rules, host, and actor" />
+</Frame>
 
 Logs can be exported to CSV for external analysis and archival, from the table view in the Pangolin dashboard or through the [Integration API](/manage/integration-api) (`GET /org/{orgId}/logs/ai-governance` and `GET /org/{orgId}/logs/ai-governance/export`).

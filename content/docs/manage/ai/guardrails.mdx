@@ -45,6 +45,10 @@ Each provider, model, resource, role, and key can have one guardrail.
 
 Only role guardrails reach devices. The gateway applies every scope that matches a request, roles included.
 
+<Frame>
+  <img src="/images/ai/provider-guardrails.webp" alt="Anthropic provider Guardrails tab with a monthly budget, Secrets Detection, and PII Detection settings" />
+</Frame>
+
 You can also create an organization-wide guardrail through the [Integration API](/manage/integration-api) by leaving out the scope. It applies to every gateway request in the organization, but not to apps on devices.
 
 ### When Several Guardrails Apply
@@ -102,6 +106,10 @@ Click **Add Custom Regex** and fill in:
 | **Redaction** | How a match is replaced. See below |
 | **Redaction Label** | The label used in the replacement. Letters, numbers, and underscores only |
 | **Allowed Values** | Matches to let through, one per line |
+
+<Frame>
+  <img src="/images/ai/add-custom-regex.webp" alt="Add Custom Regex form with Name, Action, Pattern, Flags, Redaction Label, and Allowed Values fields" />
+</Frame>
 
 Patterns use [RE2 syntax](https://github.com/google/re2/wiki/Syntax). Lookarounds and backreferences are not supported, and Pangolin won't save a pattern it can't run. A guardrail can hold up to 100 custom patterns.
 
