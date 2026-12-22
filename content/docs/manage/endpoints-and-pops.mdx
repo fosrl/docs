@@ -23,9 +23,11 @@ The control plane is the central Pangolin service that runs the dashboard, REST 
 
 Sites and clients use this hostname as their **endpoint**. For example, Sites connect here to register, receive policy, and maintain their control channel.
 
-## Points of Presence
+## Fixed Points of Presence
 
-Points of presence (PoPs), also called relays, are the networking edge where sites and clients connect for data traffic.
+Points of presence (PoPs), also called relays, are the networking edge where sites and clients connect for data traffic. Pangolin commits to the following fixed hostnames and IPs for PoPs. These hostnames and IPs will not change and can be used to allowlist Pangolin in a firewall or proxy.
+
+To use these PoPs, you must toggle the `Only Use Fixed Exit Nodes` option in the Pangolin dashboard under the site. Otherwise, Pangolin will automatically select the best PoP for your traffic where the hostname and IP may change over time.
 
 | Hostname                   | Location |
 | -------------------------- | -------- |
