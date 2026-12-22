@@ -1294,6 +1294,92 @@ The catalog feeds Known Models pickers, wildcard discovery, provider selection, 
   </Expandable>
 </ResponseField>
 
+### MCP Server
+
+The [Pangolin MCP server](/manage/mcp/pangolin-mcp-server) lets AI agents such as Claude Code and Cursor read and change your organizations. It's on by default. See [Connect Your Agent](/manage/mcp/connect-your-agent) for how to add it to an agent.
+
+<ResponseField name="mcp" type="object">
+  MCP server settings. Omit this block to use the defaults.
+
+  <Expandable title="MCP">
+    <ResponseField name="enabled" type="boolean" default="true">
+      Serve the MCP server at `/api/v1/integration/mcp` on the dashboard domain, and its sign-in. Set to `false` to turn it off. The [AI assistant](/manage/mcp/ai-assistant) then only answers from the docs.
+    </ResponseField>
+    <ResponseField name="generic_api_tools" type="boolean" default="true">
+      Offer the [generic API tools](/manage/mcp/pangolin-mcp-server#generic-api-tools) (`search_api_operations`, `describe_api_operation`, `call_api_operation`), which reach any Integration API operation.
+    </ResponseField>
+    <ResponseField name="docs_tools" type="boolean" default="true">
+      Include `search_docs` and `read_docs_page` from the [docs MCP server](/manage/mcp/docs-mcp-server). Turn off for servers that can't reach the internet. Also used by the AI assistant.
+    </ResponseField>
+    <ResponseField name="docs_mcp_url" type="string" default="https://docs.pangolin.net/mcp">
+      Where the docs tools come from.
+
+      ```yaml
+      mcp:
+        enabled: true
+        generic_api_tools: true
+        docs_tools: true
+        docs_mcp_url: "https://docs.pangolin.net/mcp"
+      ```
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### AI Assistant
+
+The [AI assistant](/manage/mcp/ai-assistant) is the **Ask Pangolin AI** chat panel in the dashboard, for organization admins. It's off until you add this section. It works in every edition.
+
+<ResponseField name="ai_assistant" type="object">
+  The model the assistant uses, and how it behaves.
+
+  <Expandable title="AI Assistant">
+    <ResponseField name="enabled" type="boolean" default="true">
+      Set to `false` to turn the assistant off and keep its settings.
+    </ResponseField>
+    <ResponseField name="provider" type="string" required>
+      `anthropic`, `openai`, `google`, or `openai-compatible` (OpenRouter, Ollama, vLLM, a [Pangolin AI Gateway](/manage/ai/overview) resource, and others).
+    </ResponseField>
+    <ResponseField name="model" type="string" required>
+      The provider's model ID. Use a model that's good at calling tools.
+    </ResponseField>
+    <ResponseField name="api_key" type="string">
+      The provider's API key. Can also be set with the `AI_ASSISTANT_API_KEY` environment variable.
+    </ResponseField>
+    <ResponseField name="base_url" type="string">
+      The provider's API URL, for a proxy or gateway in front of it. Required for `openai-compatible`.
+    </ResponseField>
+    <ResponseField name="read_only" type="boolean" default="false">
+      Let the assistant only look, for every user: it gets only the tools that look things up, and Pangolin refuses any change it tries. When asked for a change, it explains how to make it in the dashboard. `approvals` has no effect when this is on. See [Read-Only Assistant](/manage/mcp/ai-assistant#read-only-assistant).
+    </ResponseField>
+    <ResponseField name="approvals" type="string" default="user_choice">
+      Whether users approve each change the assistant makes. `always`: every change waits for approval. `user_choice`: the same, but a user can choose **Always allow changes** in their browser and turn it off again from the chat. `never`: the assistant makes changes without asking.
+    </ResponseField>
+    <ResponseField name="suggestions" type="boolean" default="true">
+      Show suggested questions, picked for the page the user is on, in an empty chat.
+    </ResponseField>
+    <ResponseField name="docs_tools" type="boolean" default="true">
+      Let the assistant search the Pangolin docs.
+    </ResponseField>
+    <ResponseField name="docs_mcp_url" type="string" default="https://docs.pangolin.net/mcp">
+      Where the docs tools come from.
+    </ResponseField>
+    <ResponseField name="max_steps" type="integer" default="20">
+      The most model and tool steps in one answer.
+    </ResponseField>
+    <ResponseField name="rate_limit_per_minute" type="integer" default="10">
+      The most messages one user can send per minute.
+
+      ```yaml
+      ai_assistant:
+        provider: anthropic
+        model: claude-sonnet-5-6
+        api_key: "sk-ant-..."
+        approvals: user_choice
+      ```
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
 ### DNS Blocklists
 
 Where Pangolin gets the built-in category lists used by [DNS filtering](/manage/internet-security/dns-filtering/how-it-works). By default it downloads them from the Fossorial API. Set `path` to read them from disk instead, for servers that can't reach the API or that should use your own lists.
@@ -1407,6 +1493,7 @@ Some configuration values can be set using environment variables for enhanced se
 | PostgreSQL Logs Replica Connection Strings | `POSTGRES_LOGS_REPLICA_CONNECTION_STRINGS` | `postgres_logs.replicas` (comma-separated list of connection strings; the file, if used, should contain the same comma-separated list) | YES |
 | Enable SQLite WAL Mode | `ENABLE_SQLITE_WAL_MODE` | *(SQLite only)* Set to `true` to enable [WAL mode](https://www.sqlite.org/wal.html) for improved SQLite concurrency | YES |
 | Enable AI Gateway Client IP Header | `ENABLE_AI_GATEWAY_CLIENT_IP_HEADER` | `server.enable_ai_gateway_client_ip_header` | YES |
+| AI Assistant API Key | `AI_ASSISTANT_API_KEY` | `ai_assistant.api_key` | YES |
 
 ### Reading secrets from a file (`_FILE` suffix)
 

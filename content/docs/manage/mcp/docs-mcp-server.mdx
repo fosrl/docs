@@ -15,6 +15,19 @@ https://docs.pangolin.net/mcp
 The server is free, read-only, and needs no account or API key. It only serves public documentation and has no access to your Pangolin instance.
 </Note>
 
+## Docs MCP Server or Pangolin MCP Server?
+
+There are two Pangolin MCP servers:
+
+| | Docs MCP server | [Pangolin MCP server](/manage/mcp/pangolin-mcp-server) |
+| --- | --- | --- |
+| What it reaches | These docs, release versions, and pricing | Your organizations: sites, resources, users, logs, and more |
+| Where it runs | `https://docs.pangolin.net/mcp` | Your Pangolin, at your dashboard's domain |
+| Account | None | Sign in as an organization admin, or an API key |
+| Can change things | No | Yes, unless connected read-only |
+
+The Pangolin MCP server already includes the docs: it passes `search_docs` and `read_docs_page` through from this server. If your agent is [connected to your Pangolin](/manage/mcp/connect-your-agent), you don't need to add this one too. Add the docs MCP server on its own when you only want the docs, before you've installed Pangolin, or when your agent shouldn't have access to your Pangolin. The [AI assistant](/manage/mcp/ai-assistant) in the dashboard uses it the same way.
+
 ## Add the Server to Your Agent
 
 The server uses the Streamable HTTP transport. Pick your client below. For any other MCP client, add a remote (HTTP) server with the URL above.
@@ -94,7 +107,7 @@ Once it is connected, ask your agent a Pangolin question, for example "How do I 
 | Tool | What it does |
 | --- | --- |
 | `search_docs` | Full-text search over the docs. Returns matching pages with their URLs and the sections that matched. |
-| `read_page` | Returns the full Markdown of one page. Accepts a path like `/manage/sites/install-site` or a full docs URL. |
+| `read_page` | Returns the full Markdown of one page. Accepts a path like `/manage/sites/install-site` or a full docs URL. In the Pangolin MCP server, it's called `read_docs_page`. |
 | `list_pages` | Lists every docs page with its URL, title, and description. |
 | `get_latest_versions` | Returns the latest release versions of Pangolin, sites, clients, the CLI, and remote nodes, with links to their release notes. |
 | `get_release_notes` | Returns the release notes for a Pangolin component: one release, every release since a given version, or the latest few. |

@@ -1,0 +1,50 @@
+---
+title: "MCP and AI Assistant"
+description: "Use AI agents with Pangolin: connect your own agent to the Pangolin MCP server, give it the docs, or use the AI assistant built into the dashboard."
+---
+
+Pangolin works with AI agents in three ways. Pick the one that fits how you work.
+
+<CardGroup cols={3}>
+  <Card title="Pangolin MCP Server" icon="robot" href="/manage/mcp/connect-your-agent">
+    Connect Claude Code, Cursor, Codex, or any other MCP client to your Pangolin. The agent can look at and change your organizations as you.
+  </Card>
+  <Card title="Docs MCP Server" icon="book" href="/manage/mcp/docs-mcp-server">
+    Give any agent the Pangolin documentation. Public, read-only, and needs no account.
+  </Card>
+  <Card title="AI Assistant" icon="sparkles" href="/manage/mcp/ai-assistant">
+    Ask Pangolin AI in the dashboard sidebar. It answers from the docs and makes changes for you, with your approval.
+  </Card>
+</CardGroup>
+
+## How They Fit Together
+
+[MCP](https://modelcontextprotocol.io) (Model Context Protocol) is the standard way AI agents connect to tools. Pangolin serves two MCP servers:
+
+- **The Pangolin MCP server** is part of your Pangolin, on your dashboard's domain. It has tools for sites, resources, clients, users and roles, identity providers, logs, and more. Every tool call goes through the [Integration API](/manage/integration-api), so the same permission checks and audit logs apply as to any API call.
+- **The docs MCP server** at `https://docs.pangolin.net/mcp` searches and reads these docs. It has no access to your Pangolin.
+
+The Pangolin MCP server includes the docs tools: it passes `search_docs` and `read_docs_page` through from the docs MCP server. So an agent connected to your Pangolin can also look things up in the docs, and you don't need to add both. Add the docs MCP server on its own when you only want the docs, or when your agent shouldn't have access to your Pangolin.
+
+The **AI assistant** in the dashboard is built on the Pangolin MCP server. It uses the same tools, with a model you choose, inside the dashboard.
+
+```text
+Your agent ──MCP──► Pangolin MCP server ──► Integration API ──► your organizations
+                          │
+                          └──► docs MCP server (search_docs, read_docs_page)
+
+Dashboard AI assistant ──► the same Pangolin MCP tools
+```
+
+## Who Can Use Them
+
+| | Pangolin MCP server | Docs MCP server | AI assistant |
+| --- | --- | --- | --- |
+| Editions | Cloud, Enterprise, and Community | Anyone | Cloud, Enterprise, and Community |
+| Who | Organization and server admins (sign-in), or an API key | Anyone, no account | Organization admins |
+| Can change things | Yes, unless connected read-only | No | Yes, with approval by default |
+| Self-hosted setup | On by default | Nothing to set up | Add an `ai_assistant` section to `config.yml` |
+
+<Note>
+The Pangolin MCP server and the AI assistant are available in Pangolin 1.30.0 and later.
+</Note>

@@ -5,6 +5,28 @@ import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { transformerMetaHighlight } from '@shikijs/transformers';
 import { rehypeCodeDefaultOptions, remarkMdxMermaid } from 'fumadocs-core/mdx-plugins';
+import { visit } from 'unist-util-visit';
+import type { Root } from 'mdast';
+import type {} from 'mdast-util-mdx-jsx';
+
+/**
+ * MDX leaves literal JSX tags like `<img>` alone instead of mapping them through
+ * `components`. Clearing the explicit-JSX flag lets them render with our `img`
+ * component (components/mintlify.tsx), which adds click-to-zoom.
+ */
+function remarkImgComponent() {
+  return (tree: Root) => {
+    visit(tree, (node) => {
+      if (
+        (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') &&
+        node.name === 'img' &&
+        node.data
+      ) {
+        delete (node.data as { _mdxExplicitJsx?: boolean })._mdxExplicitJsx;
+      }
+    });
+  };
+}
 
 const docs = defineDocs({
   dir: 'content/docs',
@@ -12,7 +34,7 @@ const docs = defineDocs({
     schema: pageSchema,
     mdxOptions: applyMdxPreset({
       // ```mermaid blocks become <Mermaid chart="..." /> (components/mermaid.tsx)
-      remarkPlugins: (v) => [remarkMdxMermaid, ...v],
+      remarkPlugins: (v) => [remarkMdxMermaid, remarkImgComponent, ...v],
       rehypeCodeOptions: {
         // languages used in the content that Shiki doesn't ship
         langAlias: { env: 'dotenv', dns: 'txt', promql: 'txt' },

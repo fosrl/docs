@@ -1,0 +1,196 @@
+---
+title: "AI Assistant"
+description: "Ask Pangolin AI in the dashboard: get answers from the docs and about your own setup, and have it make changes for you, with your approval."
+---
+
+**Ask Pangolin AI** is a chat panel in the dashboard. Ask it how something works, what's going on in your organization, or to set something up, and it answers from the Pangolin docs and from your own configuration. When you ask for a change, it shows you exactly what it will do and waits for you to approve it.
+
+<Frame caption="The AI assistant beside the Sites page, waiting for approval to create a private resource">
+  <img src="/images/mcp/ai-assistant-panel.webp" alt="The Ask Pangolin AI panel docked on the right of the dashboard, showing an answer about offline sites and an approval card for a change" />
+</Frame>
+
+It uses the same tools as the [Pangolin MCP server](/manage/mcp/pangolin-mcp-server), so it can do anything an agent connected to Pangolin can do, and its answers link to the docs pages and dashboard pages they're about.
+
+## Who Can Use It
+
+- **Organization admins.** The assistant acts as you, in the organizations where you're an admin, with the same permissions your roles give you there. Everything it changes is recorded in the [action logs](/manage/analytics/action) under your name.
+- **Server admins** on a self-hosted server can also have it do what they can in **Server Admin**. See [Server Admins](#server-admins).
+- **On Pangolin Cloud**, it's ready to use. There's nothing to set up.
+- **On a self-hosted server**, the server admin turns it on and chooses the AI model in `config.yml`. It works in every edition. See [Set It Up](#set-it-up-self-hosted).
+
+Click **Ask Pangolin AI** at the bottom of the sidebar to open it.
+
+## What You Can Ask
+
+Ask in your own words. For example:
+
+- "How do I give a contractor access to one internal app?"
+- "Which of my sites are offline, and since when?"
+- "Publish Grafana on 10.0.0.5:3000 at grafana.example.com, for the Engineering role."
+- "Why was alice@example.com denied access to the wiki this morning?"
+- "Set up Okta sign-in for my organization."
+- "Take me to the identity providers page."
+
+When a chat is empty, the panel suggests questions that fit the page you're on: about sites on the Sites page, about logs on the logs pages, and so on.
+
+While it works, the panel shows each tool it uses, such as **Used list_sites**, so you can follow what it looked at. When a change made something you can open in the dashboard, such as a new resource, the line has an **Open** button that takes you there.
+
+## Approving Changes
+
+By default, every change waits for you. The panel shows the tool it wants to run and exactly what it will send. Click **Approve** to let it run, or **Deny** to stop it. The assistant doesn't also ask you in the chat, so you confirm each change once.
+
+To stop approving every change, check **Always allow changes** on an approval. From then on, the assistant makes changes without asking, in this browser. A **Changes auto-approved** chip appears below the chat box; click its **×** to go back to approving each change.
+
+The server admin decides whether you have this choice. See [`approvals`](#approvals). A server admin can also make the assistant [read-only](#read-only-assistant), so it never makes changes.
+
+<Warning>
+The assistant can make mistakes. Read what it's about to do before you approve it, especially deletes, and check its answers about your setup against the dashboard when it matters.
+</Warning>
+
+## Opening Pages
+
+Ask the assistant to take you somewhere, like "open the audit logs" or "show me the Office NAS site", and it opens that page in the dashboard. A **Go back** button returns you to where you were. It only opens pages when you ask, never on its own after a change; use the **Open** button on a change to see what it made.
+
+Links in its answers open in the same tab when they point to the dashboard, and in a new tab when they point to the docs or elsewhere.
+
+## Chats
+
+- **History.** The panel keeps your last 30 chats, in this browser. Click the history button in the panel's header to open or delete a past chat, and **New chat** to start over. Chats aren't stored on the server, so they don't follow you to another browser.
+- **Context.** Reopening a chat continues it: the assistant sees the earlier messages. To keep long chats fast, it keeps the full results of tools only from your last few questions.
+- **Code.** Code blocks have a copy button.
+
+## Server Admins
+
+If you're a [server admin](/self-host/advanced/server-admin), the assistant has server admin access too. There's nothing to turn on. It can:
+
+- Manage global identity providers and their organization policies.
+- See every user and organization on the server, and delete organizations.
+- Share domains and identity providers between organizations.
+
+It still can't read or change what's inside an organization where you aren't an admin. You need to be an admin of at least one organization to open the assistant. The access is checked on every call, so it ends as soon as you're no longer a server admin.
+
+Server-wide changes affect everyone on your server. Keep [approvals](#approving-changes) on so you see each one before it runs.
+
+## The Panel
+
+- On wide screens (1440 pixels and wider), the panel docks on the right and the dashboard makes room for it. On narrower screens, it floats over the page.
+- Drag its left edge to make it wider or narrower.
+- Minimize it to keep the chat while you work, or close it.
+
+The panel remembers its width and whether it was open, so it's where you left it when you reload or come back.
+
+## Privacy
+
+Your messages, and the results of the tools the assistant uses to answer them, are sent to the AI model provider. On Pangolin Cloud, that's Pangolin's provider. On a self-hosted server, it's the provider your server admin configures, which can be a model you run yourself. The assistant only sees what you could see in the dashboard, in the organizations where you're an admin.
+
+## Set It Up (Self-Hosted)
+
+The assistant is off until you add an `ai_assistant` section to [`config.yml`](/self-host/advanced/config-file#ai-assistant) with a provider, a model, and an API key, then restart Pangolin.
+
+<Tabs>
+<Tab title="Anthropic">
+
+```yaml title="config.yml"
+ai_assistant:
+  provider: anthropic
+  model: claude-sonnet-5-6
+  api_key: "sk-ant-..."
+```
+
+</Tab>
+<Tab title="OpenAI">
+
+```yaml title="config.yml"
+ai_assistant:
+  provider: openai
+  model: "<model ID>"
+  api_key: "sk-..."
+```
+
+</Tab>
+<Tab title="Google">
+
+```yaml title="config.yml"
+ai_assistant:
+  provider: google
+  model: "<model ID>"
+  api_key: "..."
+```
+
+</Tab>
+<Tab title="OpenAI-compatible">
+
+For OpenRouter, Ollama, vLLM, LM Studio, a [Pangolin AI Gateway](/manage/ai/overview) resource, or any other server with an OpenAI-compatible API. `base_url` is required.
+
+```yaml title="config.yml"
+ai_assistant:
+  provider: openai-compatible
+  base_url: "https://openrouter.ai/api/v1"
+  model: "<model ID>"
+  api_key: "..."
+```
+
+</Tab>
+</Tabs>
+
+Use a model that's good at calling tools. Small local models often answer well from the docs but struggle with multi-step changes.
+
+To keep the key out of `config.yml`, leave `api_key` out and set the `AI_ASSISTANT_API_KEY` environment variable instead, or `AI_ASSISTANT_API_KEY_FILE` to read it from a file.
+
+To look at and change organizations, the assistant uses the [Pangolin MCP server](/manage/mcp/pangolin-mcp-server). If you turn that off with `mcp.enabled: false`, the assistant still works but can only answer from the docs.
+
+### Options
+
+All are optional except `provider` and `model`.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | Set to `false` to turn the assistant off and keep its settings. |
+| `provider` | | `anthropic`, `openai`, `google`, or `openai-compatible`. |
+| `model` | | The provider's model ID. |
+| `api_key` | | The provider's API key. Or set `AI_ASSISTANT_API_KEY`. |
+| `base_url` | | The provider's API URL, for a proxy or gateway in front of it. Required for `openai-compatible`. |
+| `read_only` | `false` | Let the assistant only look, for every user. See [Read-Only Assistant](#read-only-assistant). |
+| `approvals` | `user_choice` | Whether users approve each change. See [`approvals`](#approvals). Has no effect when `read_only` is on. |
+| `suggestions` | `true` | Show suggested questions in an empty chat. |
+| `docs_tools` | `true` | Let the assistant search the Pangolin docs. Turn off for servers that can't reach the internet. |
+| `docs_mcp_url` | `https://docs.pangolin.net/mcp` | Where the docs tools come from. |
+| `max_steps` | `20` | The most model and tool steps in one answer. |
+| `rate_limit_per_minute` | `10` | The most messages a user can send per minute. |
+
+### `approvals`
+
+| Value | What happens |
+| --- | --- |
+| `always` | Every change waits for the user to approve it. Users can't turn this off. |
+| `user_choice` | Every change waits for approval, but a user can check **Always allow changes** to stop being asked in their browser, and turn it back on from the chat. |
+| `never` | The assistant makes changes without asking. |
+
+For example, to require approval for every change:
+
+```yaml title="config.yml"
+ai_assistant:
+  provider: anthropic
+  model: claude-sonnet-5-6
+  approvals: always
+```
+
+
+### Read-Only Assistant
+
+To let the assistant look at organizations but never change anything, for every user, set `read_only: true`:
+
+```yaml title="config.yml"
+ai_assistant:
+  provider: anthropic
+  model: claude-sonnet-5-6
+  read_only: true
+```
+
+Then:
+
+- The assistant only gets the tools that look things up, and Pangolin refuses any change it tries, whatever it's asked.
+- When a user asks for a change, the assistant says it can't make it and explains how to do it in the dashboard.
+- There's nothing to approve, so `approvals` has no effect, and suggested questions that would make a change aren't shown.
+
+It doesn't change what [agents connected to the MCP server](/manage/mcp/connect-your-agent) can do. Each user chooses read-only access for those when they sign in.

@@ -72,7 +72,7 @@ Organization identity providers are created and configured inside an organizatio
 Organization identity providers appear on the organization's login page, and on the login page of the organization's resources.
 
 <Note>
-	Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition). For [Enterprise Edition](/self-host/enterprise-edition), you must set `app.identity_provider_mode: "org"` in the [private config file](/self-host/advanced/private-config-file#param-identity-provider-mode) `privateConfig.yml`. Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
+	Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) and [Enterprise Edition](/self-host/enterprise-edition). For [Enterprise Edition](/self-host/enterprise-edition), you must set `app.identity_provider_mode: "org"` in the [private config file](/self-host/advanced/private-config-file#field-identity-provider-mode) `privateConfig.yml`. Enterprise Edition is [free for personal use](/self-host/enterprise-edition/personal-use).
 </Note>
 
 #### Sharing an identity provider across organizations
@@ -194,7 +194,7 @@ For global identity providers, go to **Server Admin** → **Identity Providers**
 
 You can [configure a custom login page](/manage/access-control/login-page) for your organization to be served at a [custom domain](/manage/access-control/login-page#configuration) of your choice. The login page for every resource is served at this URL, and you can visit the same URL to log in to the organization dashboard.
 
-Custom login pages are most useful with organization identity providers: the page lists those identity providers so users can choose how to sign in. Without them, the page only shows a button to log in with Pangolin credentials, which redirects back to the main login page. On self-hosted Pangolin Enterprise Edition, set `app.identity_provider_mode: "org"` in your [private config file](/self-host/advanced/private-config-file#param-identity-provider-mode) `privateConfig.yml`.
+Custom login pages are most useful with organization identity providers: the page lists those identity providers so users can choose how to sign in. Without them, the page only shows a button to log in with Pangolin credentials, which redirects back to the main login page. On self-hosted Pangolin Enterprise Edition, set `app.identity_provider_mode: "org"` in your [private config file](/self-host/advanced/private-config-file#field-identity-provider-mode) `privateConfig.yml`.
 
 ## Session Revalidation
 

@@ -1,0 +1,133 @@
+---
+title: "Pangolin MCP Server"
+description: "What the Pangolin MCP server can do, how it signs agents in and keeps them to your permissions, and how to configure it on a self-hosted server."
+---
+
+The Pangolin MCP server lets AI agents read and change your Pangolin through the [Model Context Protocol](https://modelcontextprotocol.io). It's part of Pangolin, served on your dashboard's domain, and on by default. To add it to your agent, see [Connect Your Agent](/manage/mcp/connect-your-agent).
+
+## How It Works
+
+```text
+Your agent ──MCP──► Pangolin MCP server ──► Integration API ──► your organizations
+```
+
+Each tool call becomes one or more [Integration API](/manage/integration-api) requests. Nothing in the MCP server decides permissions by itself: the API checks every request the same way it checks any API call, and records it in the [action logs](/manage/analytics/action). Changes made through MCP take effect exactly like changes made in the dashboard.
+
+When an agent connects, Pangolin also sends it instructions that explain how Pangolin works: sites, public and private resources, clients, roles, and which tools to use for common jobs. Your agent reads them before it calls any tool.
+
+## Tools
+
+The tools are named for what you want done, not for one API route each. For example, `create_http_resource` creates a web resource, its targets, and who can access it in one call, and there's one tool per identity provider type, so the agent only fills in what that provider needs.
+
+| Area | What the agent can do |
+| --- | --- |
+| Organizations | Create organizations, list them, get an overview, change organization settings and login page branding |
+| Sites | Create sites and get their install commands, check which are online, approve new sites, manage provisioning keys |
+| Public resources | Publish web apps (HTTP), TCP and UDP services, with targets, authentication, rules, and headers |
+| Private resources | Give clients access to hosts, ranges, and HTTP services on a site's network |
+| Clients | Create machine clients, manage user devices, block, archive, or disconnect clients |
+| Access | Users, roles, invitations, resource access, and approval requests |
+| Identity providers | Set up Google, Microsoft Entra ID (Azure), Okta, JumpCloud, or any OIDC provider, with directory sync, role mapping, and [sign out](/manage/identity-providers/sign-out) of the provider |
+| Domains and blueprints | Domains, DNS records, certificates, and [blueprints](/manage/blueprints) |
+| Logs | Query access, action, request, connection, DNS, and AI session logs, and SSH session recordings |
+| Monitoring | Health checks, alert rules, labels, redirects, DNS filtering, event streaming, and remote nodes |
+| AI Gateway | AI providers, models, virtual keys, budgets, and session logs |
+| Docs | `search_docs` and `read_docs_page`, from the [docs MCP server](/manage/mcp/docs-mcp-server) |
+
+Tools only appear where they work: tools for a feature your Pangolin doesn't have, such as an Enterprise Edition feature on the Community Edition, aren't offered. A tool that needs a paid feature says so in its description, and the agent tells you when it hits one.
+
+Each tool is marked as **read**, **write**, or **destructive** (deletes, replaces a list, revokes, or regenerates credentials). MCP clients use this to decide what to ask you before running a tool, and read-only connections only offer read tools.
+
+### Docs Tools
+
+The Pangolin MCP server includes the [docs MCP server](/manage/mcp/docs-mcp-server). It passes `search_docs` and `read_docs_page` through from `https://docs.pangolin.net/mcp`, so the agent looks up how a feature works instead of guessing, and links you to the right page. You don't need to add the docs MCP server separately.
+
+On a self-hosted server, turn this off with `mcp.docs_tools: false`, or point `mcp.docs_mcp_url` at another copy of the docs. See [Configuration](#configuration).
+
+### Generic API Tools
+
+For anything the product tools don't cover, the agent can reach any Integration API operation with three generic tools:
+
+| Tool | What it does |
+| --- | --- |
+| `search_api_operations` | Finds operations by keyword |
+| `describe_api_operation` | Shows an operation's parameters and body |
+| `call_api_operation` | Calls the operation, checking the input against the operation's schema first |
+
+The agent uses these only when no product tool fits. Leave them out of one connection with `?generic=false` on the MCP URL, or turn them off for the whole server with `mcp.generic_api_tools: false`. On a read-only connection, `call_api_operation` only runs operations that read.
+
+## Prompts
+
+Agents that support MCP prompts (often shown as slash commands) get these ready-made workflows:
+
+| Prompt | What it does |
+| --- | --- |
+| Publish a web app with sign-in | Publishes an internal web app on a domain behind Pangolin sign-in |
+| Connect a remote network | Creates a site for a network and gives your team private access to hosts on it |
+| Set up single sign-on | Connects Google Workspace, Microsoft Entra ID, Okta, or another OIDC provider |
+| Investigate access problems | Finds out why someone can't reach a resource, or who accessed it |
+| Review security settings | Looks for risky exposure and weak access settings, and suggests a fix for each. It only reads. |
+
+Each takes an optional organization ID, and most take a short description of what you want. If you leave the organization out, the agent asks or looks it up.
+
+## Authentication
+
+Agents sign in one of two ways.
+
+### Sign In (OAuth)
+
+The default for MCP clients. Add the MCP URL with no key. When the agent connects, it opens Pangolin in your browser, where you sign in and click **Allow Access**. See [Signing In](/manage/mcp/connect-your-agent#signing-in).
+
+- **Only admins can connect.** The agent gets access to every organization where you're an admin, as you. It can also create organizations, under the same rules as the dashboard.
+- **Server admin access** can be chosen by server admins when they allow access. It adds what Server Admin can do: global identity providers, every user and organization, and sharing between organizations. It still can't read or change what's inside an organization you aren't an admin of. See [Server Admin Access](/manage/mcp/connect-your-agent#server-admin-access).
+- **Access follows your roles.** Every call is checked against your roles, the same way the dashboard checks you: the agent can do only what your roles allow in each organization. If you stop being an admin of an organization, the agent loses access to it on its next call.
+- **Read-only access** can be chosen when you allow access. A read-only agent can't change anything, even with `?readonly=true` removed from its URL.
+- **Sessions last while they're used.** Access tokens last an hour and are refreshed on their own. After 30 days without use, the agent has to sign in again.
+- **Actions are recorded as you.** The action logs show your name for everything the agent does.
+
+Sign-in works with every way you sign in to Pangolin: password, passkeys, two-factor authentication, and identity providers. Any MCP client can register itself (dynamic client registration); every client must use PKCE.
+
+### API Key
+
+For agents that run without a browser, send an [Integration API key](/manage/integration-api) as `Authorization: Bearer <API key>`. The key's organizations and permissions decide what the agent can do, so you can give an agent only the actions it needs. See [Sign In with an API Key](/manage/mcp/connect-your-agent#sign-in-with-an-api-key).
+
+## Endpoint
+
+| Pangolin | MCP URL |
+| --- | --- |
+| Pangolin Cloud | `https://api.pangolin.net/v1/mcp` |
+| Self-hosted | `https://<dashboard domain>/api/v1/integration/mcp` |
+
+If you set up a [separate API domain](/self-host/advanced/integration-api#separate-api-domain), the server is also served at `/v1/mcp` on it.
+
+The server uses the Streamable HTTP transport and is stateless, so it works behind load balancers and with any number of Pangolin servers.
+
+| Option | Effect |
+| --- | --- |
+| `?readonly=true` | Only tools that read are offered. |
+| `?generic=false` | Leaves out the generic API tools. |
+
+## Configuration
+
+On a self-hosted server, the MCP server is on by default. Change it with the `mcp` section of [`config.yml`](/self-host/advanced/config-file#mcp-server). Every key is optional.
+
+```yaml title="config.yml"
+mcp:
+  enabled: true              # serve the MCP server and its sign-in
+  generic_api_tools: true    # offer search/describe/call_api_operation
+  docs_tools: true           # include search_docs and read_docs_page
+  docs_mcp_url: https://docs.pangolin.net/mcp
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | Serve the MCP server. When `false`, agents can't connect or sign in. |
+| `generic_api_tools` | `true` | Offer the [generic API tools](#generic-api-tools). |
+| `docs_tools` | `true` | Include the [docs tools](#docs-tools). Turn off for servers that can't reach the internet. |
+| `docs_mcp_url` | `https://docs.pangolin.net/mcp` | Where the docs tools come from. |
+
+Restart Pangolin after changing `config.yml`.
+
+<Note>
+Turning off the MCP server doesn't turn off the [AI assistant](/manage/mcp/ai-assistant), but the assistant can then only answer from the docs: it can't look at or change your organizations.
+</Note>

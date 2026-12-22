@@ -405,6 +405,17 @@ html[data-feature-banner-dismissed] [data-feature-banner] {
   border-radius: 0.75rem;
 }
 
+/* click-to-zoom wrapper around content images (components/zoom-image.tsx) */
+.pg-zoom-trigger {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: zoom-in;
+}
+
 .prose hr {
   border-color: var(--border);
 }

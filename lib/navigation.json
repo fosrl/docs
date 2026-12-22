@@ -169,6 +169,17 @@
             "manage/ai/usage-analytics"
           ]
         },
+        {
+          "group": "MCP and Assistant",
+          "icon": "robot",
+          "pages": [
+            "manage/mcp/overview",
+            "manage/mcp/connect-your-agent",
+            "manage/mcp/pangolin-mcp-server",
+            "manage/mcp/ai-assistant",
+            "manage/mcp/docs-mcp-server"
+          ]
+        },
         "manage/domains",
         "manage/redirects",
         {
@@ -453,8 +464,8 @@
       "icon": "slack"
     },
     {
-      "label": "Docs MCP Server",
-      "href": "/about/docs-mcp-server",
+      "label": "MCP Server",
+      "href": "/manage/mcp/connect-your-agent",
       "icon": "robot"
     },
     {

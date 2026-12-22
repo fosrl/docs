@@ -1,5 +1,10 @@
 [
   {
+    "source": "/about/docs-mcp-server",
+    "destination": "/manage/mcp/docs-mcp-server",
+    "permanent": true
+  },
+  {
     "source": "/self-host/clustering",
     "destination": "/self-host/clustering/understanding-clustering",
     "permanent": false
