@@ -53,12 +53,12 @@ The server admin account is the first account created on the server. During the 
 
 If you lose access to the server admin account, reset its email and password with [`pangctl set-admin-credentials`](/self-host/advanced/container-cli-tool#set-admin-credentials).
 
-## AI Agents and the Assistant
+## AI Agents
 
 A server admin can let AI agents do what the Server Admin panel does:
 
 - **Agents connected to the [Pangolin MCP server](/manage/mcp/pangolin-mcp-server)** get server admin access only if you turn on **Server Admin Access** when you allow the agent to connect. It's off by default. See [Server Admin Access](/manage/mcp/connect-your-agent#server-admin-access).
-- **The [AI assistant](/manage/mcp/ai-assistant#server-admins)** in the dashboard has it whenever you're a server admin, because it acts as you in your own session.
+- **The [AI agent](/manage/mcp/ai-agent#server-admins)** in the dashboard has it whenever you're a server admin, because it acts as you in your own session.
 
 In both cases, the agent can manage global identity providers, see every user and organization, delete organizations, and share domains and identity providers between organizations. It still can't read or change what's inside an organization where you aren't an admin. Access is checked on every call, so it ends as soon as the account stops being a server admin. Everything the agent does is recorded in the [action logs](/manage/analytics/action) under your name.
 
