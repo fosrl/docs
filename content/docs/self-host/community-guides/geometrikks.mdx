@@ -1,0 +1,241 @@
+---
+title: "GeoMetrikks"
+description: "Set up GeoMetrikks on your self-hosted Pangolin server to search Traefik access logs and watch traffic on a live map."
+---
+
+<Note>
+This is a community guide and is not officially supported by Pangolin. Report issues on the [GeoMetrikks issue tracker](https://github.com/GilbN/geometrikks/issues).
+</Note>
+
+GeoMetrikks is an MIT-licensed web app that reads the Traefik access log on your Pangolin server. You can search the log, analyze traffic and see requests on a live map. Traefik logs only HTTP requests, so raw TCP and UDP resources do not appear.
+
+<Frame caption="GeoMetrikks live traffic map">
+<img src="/images/geometrikks-map.png" alt="GeoMetrikks map in live mode showing request arcs from visitors to two servers" />
+</Frame>
+
+## Before you start
+
+- A working self-hosted Pangolin installation. If you installed Pangolin outside `/opt/pangolin`, use your installation path throughout this guide.
+- Docker Compose 2.24.4 or later. The Compose override file uses `!override`, which earlier versions reject.
+- A MaxMind account ID, a GeoLite2 license key and a CARTO basemap key. Follow the [GeoLite2 and CARTO guide](https://geometrikks.dev/docs/get-started/geolite2/) to get them for free.
+
+<Warning>
+GeoMetrikks runs its own PostgreSQL database with TimescaleDB. A VPS with 1 GB of RAM may not have enough memory to run both Pangolin and GeoMetrikks. If memory is limited, run GeoMetrikks on another machine. Use [Grafana Loki](https://geometrikks.dev/docs/sources/loki/) to read the log remotely.
+</Warning>
+
+## Setup
+
+<Steps>
+<Step title="Configure the Traefik access log">
+
+In `/opt/pangolin/config/traefik`, open `traefik_config.yml`. The Pangolin installer turns on the access log only when you install CrowdSec. Choose the tab that matches your setup.
+
+<Tabs>
+<Tab title="Without CrowdSec">
+
+Add this `accessLog` block to `traefik_config.yml`.
+
+```yaml
+accessLog:
+  filePath: "/var/log/traefik/access.log"
+  format: json
+  fields:
+    headers:
+      names:
+        User-Agent: keep
+        Referer: keep
+```
+
+Traefik omits the user agent and referrer by default. The two `keep` lines include them in the log.
+
+</Tab>
+<Tab title="With CrowdSec">
+
+Pangolin configures Traefik to drop unlisted fields when you install CrowdSec. Without the three entries below, GeoMetrikks cannot show the host, upstream response time or referrer.
+
+Add these entries to the two `names` lists in your existing `accessLog` block. Keep the entries already in each list.
+
+```yaml
+accessLog:
+  fields:
+    names:
+      RequestHost: keep
+      OriginDuration: keep
+    headers:
+      names:
+        Referer: keep
+```
+
+Pangolin's default CrowdSec configuration omits 3xx responses that take less than 100 ms. To log those responses too, delete the `filters` block from `accessLog`. CrowdSec will also read the extra lines.
+
+</Tab>
+</Tabs>
+
+Restart Traefik from the Pangolin directory.
+
+```bash
+cd /opt/pangolin
+docker compose restart traefik
+```
+
+Traefik writes the log to `logs/access.log` under `/opt/pangolin/config/traefik`. Without rotation, the file can fill the disk.
+
+Follow [Traefik Access Log Rotation](/self-host/advanced/traefik-log-rotation). The guide assumes you installed CrowdSec. If you run Pangolin without CrowdSec, use the "Manual setup" section. GeoMetrikks continues reading the log after rotation with `copytruncate`.
+
+</Step>
+
+<Step title="Download GeoMetrikks and edit .env">
+
+Create a separate directory for GeoMetrikks. Download the Compose file and example settings into that directory.
+
+```bash
+mkdir -p /opt/geometrikks && cd /opt/geometrikks
+curl -LO https://raw.githubusercontent.com/GilbN/geometrikks/main/docker-compose.yml
+curl -Lo .env https://raw.githubusercontent.com/GilbN/geometrikks/main/.env.example
+```
+
+Open `/opt/geometrikks/.env`. Update the following settings.
+
+- Set `APP_ADMIN_PASSWORD` to a password for `admin`. GeoMetrikks cannot start with an empty password.
+- In `DB_PASSWORD`, replace `geopass` with your PostgreSQL password.
+- Set `MAXMINDDB_USER_ID` to your MaxMind account ID.
+- Set `MAXMINDDB_LICENSE_KEY` to your GeoLite2 license key.
+- Set `MAP_CARTO_API_KEY` to your CARTO basemap key.
+- In `LOGPARSER_SERVER_NAME`, replace `my-server` with a name for this Pangolin server.
+- Add this line to `.env`. Compose mounts the directory as read-only at `/var/log/access` inside the container.
+
+  ```dotenv
+  ACCESS_LOG_DIR=/opt/pangolin/config/traefik/logs
+  ```
+
+- Keep `LOGPARSER_LOG_PATHS` at its default value of `/var/log/access/access.log`.
+
+</Step>
+
+<Step title="Join Pangolin's Docker network">
+
+<Warning>
+The default Compose file publishes port `8000` on every network interface. Docker's published ports can bypass your host firewall and expose the app directly. See [DNS and networking](/self-host/dns-and-networking) for details.
+</Warning>
+
+Check the name of Pangolin's Docker network.
+
+```bash
+docker network ls
+```
+
+Current Pangolin installations use `pangolin_frontend`. If your network has a different name, replace `pangolin_frontend` in the file below.
+
+Create `/opt/geometrikks/docker-compose.override.yml` with the following contents. This file binds port `8000` to localhost. Traefik can reach the app as `geometrikks` on Pangolin's network.
+
+```yaml
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    networks:
+      default:
+      pangolin:
+        aliases:
+          - geometrikks
+
+networks:
+  pangolin:
+    name: pangolin_frontend
+    external: true
+```
+
+Start GeoMetrikks from `/opt/geometrikks`.
+
+```bash
+docker compose up -d
+```
+
+</Step>
+
+<Step title="Open GeoMetrikks through Pangolin">
+
+In the Pangolin dashboard, create a public HTTPS resource on a [Local site](/manage/sites/understanding-sites). Set the target protocol to `http`, the host to `geometrikks` and the port to `8000`.
+
+Keep Pangolin authentication enabled on the resource. Open the resource. After you sign in to Pangolin, sign in to GeoMetrikks as `admin` with your `APP_ADMIN_PASSWORD`.
+
+</Step>
+
+<Step title="Set HTTPS and proxy options">
+
+Check that the resource opens over HTTPS. Once you set `APP_SESSION_SECURE=true`, you cannot sign in over plain HTTP.
+
+List the subnets on your Pangolin Docker network. If your network has a different name, replace `pangolin_frontend` in this command.
+
+```bash
+docker network inspect pangolin_frontend --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+```
+
+Update both settings in `/opt/geometrikks/.env`.
+
+- Set `APP_SESSION_SECURE=true` so the browser sends the session cookie only over HTTPS.
+- Set `APP_TRUSTED_PROXIES` to the command output. If Docker lists two subnets, replace the space between them with a comma, as in `172.18.0.0/16,fd00:1234::/64`.
+
+If you leave `APP_TRUSTED_PROXIES` empty, GeoMetrikks records Traefik's IP address for logins. The **Exclude your IP** filter shows `Needs APP_TRUSTED_PROXIES` and cannot exclude your requests. This setting does not change how GeoMetrikks reads the Traefik access log.
+
+Recreate the GeoMetrikks container from `/opt/geometrikks`.
+
+```bash
+docker compose up -d
+```
+
+</Step>
+</Steps>
+
+## Check that it works
+
+GeoMetrikks starts reading at the end of the log file. It skips requests from private IP addresses.
+
+1. In GeoMetrikks, open **Settings > Status**. Check that GeoMetrikks can read the access log.
+2. Visit a Pangolin resource from a public IP address. For example, use a phone on mobile data.
+3. Open **Access Logs**. Look for your request.
+4. On the map, turn on **Live**.
+5. Visit the resource again. You should see the new request on the map.
+
+If the request appears in **Access Logs** but not on the map, GeoLite2 may lack coordinates for your IP address.
+
+To load older logs, use [`import-logs`](https://geometrikks.dev/docs/operate/cli/import-logs/).
+
+## Optional: show CrowdSec decisions
+
+If you run CrowdSec with Pangolin, GeoMetrikks can show active decisions alongside your traffic. The containers share Pangolin's Docker network, so GeoMetrikks can reach the CrowdSec Local API at `http://crowdsec:8080`. You do not need to publish port `8080`.
+
+1. Create a bouncer API key for GeoMetrikks.
+
+```bash
+docker exec crowdsec cscli bouncers add geometrikks
+```
+
+2. Add these lines to `/opt/geometrikks/.env`. Replace the placeholder with the key from the previous step.
+
+```dotenv
+CROWDSEC_LAPI_URL=http://crowdsec:8080
+CROWDSEC_BOUNCER_API_KEY=<key from cscli bouncers add>
+```
+
+3. Recreate the GeoMetrikks container from `/opt/geometrikks`.
+
+```bash
+docker compose up -d
+```
+
+4. Open **Security > Decisions** in GeoMetrikks. Look for any active CrowdSec decisions.
+
+The bouncer key gives GeoMetrikks read access only. To ban or unban IPs from GeoMetrikks, add machine credentials as described in the [GeoMetrikks CrowdSec guide](https://geometrikks.dev/docs/features/crowdsec/).
+
+<Note>
+GeoMetrikks does not block traffic itself. Pangolin's CrowdSec bouncer enforces the bans.
+</Note>
+
+## Behind Cloudflare or another proxy
+
+If Cloudflare proxies your domains, Traefik logs Cloudflare's IP address by default. To log the visitor's address, add Cloudflare's IP ranges to `forwardedHeaders.trustedIPs` on Traefik's `websecure` entry point.
+
+Step 1 of [Cloudflare Proxy](/self-host/community-guides/crowdsec#cloudflare-proxy) in the CrowdSec guide shows the Traefik configuration with all the IP ranges. If you do not use CrowdSec, skip the remaining steps in that section.
+
+If Cloudflare connects directly to Traefik for GeoMetrikks, also add Cloudflare's ranges to `APP_TRUSTED_PROXIES`. See the [GeoMetrikks Traefik guide](https://geometrikks.dev/docs/sources/traefik/#pangolin) for details and other proxy setups.
