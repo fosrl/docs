@@ -402,10 +402,11 @@ This section contains the complete reference for all configuration options in `c
 
 ### Domain Configuration
 
-<ResponseField name="domains" type="object" required>
+<ResponseField name="domains" type="object">
   Domain settings for SSL certificates and routing.
 
-  At least one domain must be configured.
+  This is optional. Pangolin starts with no domains in the config file, and you
+  can add domains from the dashboard instead.
 
   It is best to add it in the UI for ease of use or when you want the
   domain to *only be present in the org it was created in*.
