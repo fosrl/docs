@@ -5,7 +5,7 @@ description: "Capabilities, auth, routing, and model lists for AI Gateway provid
 
 This page is the field reference for every AI provider type. Type-specific defaults (URL, auth header, capabilities) live on each provider page. See [AI Providers](/manage/ai/providers/overview) for what a provider is and how it attaches to a resource.
 
-Sidebar → **AI Gateway** → **Providers** → **Create**. After you save, the provider has tabs for **General**, **Network**, **Models**, **Authentication**, and **Budget**.
+Sidebar → **AI Gateway** → **Providers** → **Create**. After you save, the provider has tabs for **General**, **Network**, **Models**, **Authentication**, **Budget**, and **Guardrails**.
 
 ## Capabilities
 
@@ -70,9 +70,11 @@ Allow and block lists, inherit vs select, and provider selection are covered in 
 
 On the **General** tab. When a request is [translated](/manage/ai/api-translation) to this provider's API, parameters the provider can't accept are removed (on, the default) or the request is rejected with `400` (off). Removed parameters are listed in the `x-pangolin-dropped-params` response header. It has no effect on requests that aren't translated.
 
-## Budget
+## Guardrails
 
-The provider **Budget** tab caps estimated USD spend or token usage for every call that uses this provider. You can also set a budget on an individual allow-list model from the **Models** tab. See [Budgets](/manage/ai/budgets) for scopes, periods, and the 429 clients receive when a cap is hit.
+The provider **Budget** caps estimated USD spend or token usage for every call that uses this provider. You can also set a budget on an individual allow-list model from the **Models** tab. See [Budgets](/manage/ai/budgets) for scopes, periods, and the 429 clients receive when a cap is hit.
+
+The provider **Guardrails** checks every request sent to this provider for secrets, personal data, and custom patterns. You can also set guardrails on an individual allow-list model from the **Models** tab. See [Guardrails](/manage/ai/guardrails).
 
 ## Headers and TLS
 

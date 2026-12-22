@@ -1,0 +1,181 @@
+---
+title: "Guardrails"
+description: "Check AI requests for secrets, personal data, and your own patterns, then block, redact, or log what matches"
+---
+
+<Note>
+Guardrails are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+A guardrail checks what people and agents send to an AI model. When a request contains something it looks for, such as an API key or a credit card number, the guardrail blocks the request, redacts the match, or records it in a log.
+
+Guardrails run in two places:
+
+- **In the AI Gateway**, on every request to a public or private [AI Gateway](/manage/ai/overview) resource.
+- **On users' devices**, on the prompts of [AI apps](/manage/ai/ai-apps) that a role guards or routes. This covers apps that call the provider directly, such as ChatGPT in a browser.
+
+## Actions
+
+Each check has its own action.
+
+| Action | What happens to the request |
+|---|---|
+| **Block** | It is refused and nothing reaches the provider |
+| **Redact** | Each match is replaced, then the request is sent |
+| **Detect only** | It is sent unchanged and the match is logged |
+
+If several checks match one request, a block wins.
+
+<Tip>
+Start a new check with **Detect only**, watch the [AI governance log](/manage/analytics/ai-governance) for a few days, then switch to **Redact** or **Block** once you know what it catches.
+</Tip>
+
+## Where to Set a Guardrail
+
+Each provider, model, resource, role, and key can have one guardrail.
+
+| Scope | Where | Checks |
+|---|---|---|
+| **Provider** | **AI Gateway > Providers**, provider **Guardrails** tab | Gateway requests sent to that provider |
+| **Model** | Provider **Models** tab, edit an allow-list entry, **Guardrails** tab | Gateway requests for models matching that key or glob |
+| **Public resource** | Resource **Guardrails** tab | Requests to that public gateway |
+| **Private resource** | Resource **Guardrails** tab | Requests to that private gateway |
+| **Role** | Role **AI Governance** tab | Members' gateway requests, and guarded or routed apps on their devices |
+| **Virtual API key** | Create or edit the key, **Guardrails** tab | Gateway requests made with that key |
+
+Only role guardrails reach devices. The gateway applies every scope that matches a request, roles included.
+
+You can also create an organization-wide guardrail through the [Integration API](/manage/integration-api) by leaving out the scope. It applies to every gateway request in the organization, but not to apps on devices.
+
+### When Several Guardrails Apply
+
+Pangolin combines every guardrail that matches:
+
+- All of their checks run.
+- When two guardrails have the same check with different actions, the stricter one is used: **Block**, then **Redact**, then **Detect only**.
+- An allowed value lets a match through only if every guardrail with that pattern allows it.
+
+A user with several roles gets the guardrails of all of them, so adding a role can't loosen what another role enforces.
+
+Changes to a guardrail take up to 8 seconds to apply in the gateway.
+
+## Secrets Detection
+
+**Secrets Detection** finds API keys, access tokens, private keys, and other credentials. Turn it on and choose an action. There is nothing else to configure.
+
+It uses the [Gitleaks](https://github.com/gitleaks/gitleaks) rules, more than 200 patterns for services such as AWS, GitHub, Slack, and Stripe. Pangolin leaves out Gitleaks' generic API key rule, because it matches too much ordinary code. A credential with no recognizable format, such as a plain password, is not detected. Obvious placeholders and documentation examples are let through.
+
+A redacted secret is replaced with the name of the rule that found it, for example `[SECRET:github-pat]`.
+
+## PII Detection
+
+**PII Detection** has built-in detectors for common personal data. Turn on the ones you need. Each has its own action.
+
+| Detector | Matches | Redacted as |
+|---|---|---|
+| **Email Addresses** | Addresses such as `jane@example.com` | `[EMAIL]` |
+| **US Phone Numbers** | Ten-digit numbers with an optional `+1` | `[PHONE_NUMBER]` |
+| **US Social Security Numbers** | Numbers written as `123-45-6789` | `[US_SSN]` |
+| **Credit Card Numbers** | 13 to 19 digits that start like a card number and pass the Luhn checksum | `[CREDIT_CARD]` |
+| **IPv4 Addresses** | Addresses such as `192.168.1.10` | `[IP_ADDRESS]` |
+
+Edit a detector to change its pattern or add **Allowed Values**. Allowed values are useful for data that is fine to share, such as your public support address. Enter one per line. A value has to equal the whole match, ignoring case, so `example.com` does not allow `jane@example.com`.
+
+Detectors match on format alone. Any ten-digit number can look like a phone number, and IPv4 addresses are common in code and logs, so test these two before you block on them.
+
+## Custom Regex
+
+Use **Custom Regex** for data the built-in checks don't cover, such as customer IDs or project code names. Click **Add Custom Regex** and fill in:
+
+| Field | Description |
+|---|---|
+| **Name** | Shown in the log and in the message a blocked user sees |
+| **Pattern** | The regular expression, up to 1,000 characters |
+| **Flags** | Optional regex flags: `i` ignores case, `m` makes `^` and `$` match at each line, `s` lets `.` match newlines |
+| **Action** | Block, redact, or detect only |
+| **Redaction** | How a match is replaced. See below |
+| **Redaction Label** | The label used in the replacement. Letters, numbers, and underscores only |
+| **Allowed Values** | Matches to let through, one per line |
+
+Patterns use [RE2 syntax](https://github.com/google/re2/wiki/Syntax). Lookarounds and backreferences are not supported, and Pangolin won't save a pattern it can't run. A guardrail can hold up to 100 custom patterns.
+
+For a customer ID such as `CUST-204518`, use the pattern `\bCUST-\d{6}\b` with the label `CUSTOMER_ID`. The redaction options then give:
+
+| Redaction | Result | Use it when |
+|---|---|---|
+| **Replace** | `[CUSTOMER_ID]` | The model only needs to know that something was there |
+| **Mask** | `[CUSTOMER_ID:***********]` | The length of the value matters |
+| **Hash** | `[CUSTOMER_ID:8c7dd922]` | The model has to tell values apart. The same value always gets the same hash |
+
+A mask shows at most 16 stars. If you leave the label empty, `REDACTED` is used.
+
+<Warning>
+A hash hides the value from a reader, but someone who can guess the possible values, such as every six-digit ID, can work out which one it was. Use **Replace** for sensitive data.
+</Warning>
+
+## What the User Sees
+
+When a request is blocked, the AI client gets HTTP **400** with an error of type `guardrail_intervention`, in the format of the API it is calling. Most clients show the message, which names the checks that matched:
+
+```text
+This request was blocked by your organization's AI policy (Email address).
+```
+
+Coding agents resend the whole conversation with every request. If a blocked value stays in the conversation, later requests are blocked too, so the user has to edit that message or start a new session.
+
+Redaction does not notify the user. The model receives the replaced text and may mention the label in its reply. In the gateway, [session logs](/manage/ai/session-logs) store the redacted request as well.
+
+## What Is Checked
+
+Guardrails check message text, including file contents and command output that an agent adds to the conversation.
+
+They do not check:
+
+- The model's responses.
+- The system prompt and tool definitions a client sends outside the conversation. Coding agents put session details there, such as the user's own email address, so checking them would flag every request.
+- Text inside `<system-reminder>` blocks, for the same reason. Someone who wraps text in these tags can get it past a guardrail.
+- The contents of images, PDFs, and other files sent as encoded data.
+
+On devices, only requests that carry prompts to a model are checked. Page loads, sign-in, and settings are left alone.
+
+<Note>
+Guardrails catch accidental leaks well, but pattern matching can't stop someone determined to hide data, for example by encoding it first. To keep an app from being used at all, [block it](/manage/ai/ai-apps).
+</Note>
+
+## Logs
+
+Matches appear in **Logs > AI Governance** with the action and the names of the rules that matched. The matched text is never recorded. The log is off until you set **AI Governance Log Retention**. See [AI Governance Logs](/manage/analytics/ai-governance) for what each entry contains.
+
+## Blueprints
+
+Public and private AI Gateway resources accept an `ai-guardrails` block in a [blueprint](/manage/blueprints#ai-gateway-inference-example):
+
+```yaml
+public-resources:
+  ai-gateway:
+    name: AI Gateway
+    mode: inference
+    full-domain: ai.example.com
+    ai-providers:
+      - provider: openai-prod
+    ai-guardrails:
+      secrets:
+        action: block
+      pii:
+        - type: EMAIL
+          action: redact
+          allowed-values:
+            - support@example.com
+        - type: CREDIT_CARD
+          action: block
+      regex:
+        - name: Customer ID
+          pattern: '\bCUST-\d{6}\b'
+          action: redact
+          redaction-strategy: hash
+          entity-type: CUSTOMER_ID
+```
+
+<Warning>
+The blueprint replaces whatever is set on the resource. Applying one without `ai-guardrails` removes the guardrail from that resource, including one you created in the dashboard.
+</Warning>

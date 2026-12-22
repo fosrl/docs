@@ -12,13 +12,13 @@ This page covers how the **resource** works: reachability, authentication, and w
 - Coding agents work from anywhere, with no Pangolin client on the device.
 - Provider API keys stay in Pangolin. Users get virtual API keys that you can revoke without rotating the provider key.
 - Identity keys follow user and role grants, so removing someone's access disables their key.
-- One URL can front several providers, with model routing, budgets, and usage analytics in one place.
+- One URL can front several providers, with model routing, budgets, guardrails and usage analytics in one place.
 
 ## Use Cases
 
 - Give a team Claude Code, Codex, or Antigravity CLI on company provider accounts.
 - Issue manual keys to CI pipelines, scripts, or internal services that call a model API.
-- Track AI usage per user and key, and cap spend by role, key, or model with [budgets](/manage/ai/budgets).
+- Track AI usage per user and key, and cap spend by role, key, or model with [budgets](/manage/ai/budgets) and [guardrails](/manage/ai/guardrails).
 - Limit which models each team can use with [model routing](/manage/ai/providers/model-routing).
 
 ## How It Works
@@ -39,6 +39,10 @@ Cloud APIs (OpenAI, Anthropic, and similar) need no site. [Custom](/manage/ai/pr
 ## API Translation
 
 Turn on **Allow API Translation** on the resource's **AI Gateway** tab and clients can use any supported API format with any attached provider: Codex can call Claude, Claude Code can call Gemini. New resources have it on. See [API Translation](/manage/ai/api-translation).
+
+## Guardrails
+
+The resource's **Guardrails** tab checks requests for secrets, personal data, and custom patterns before they reach a provider and enforces budgets. See [Guardrails](/manage/ai/guardrails).
 
 ## Authentication and Access Rules
 

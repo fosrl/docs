@@ -9,6 +9,8 @@ Budgets are estimates used for enforcement, not a copy of the vendor invoice. Se
 
 Users can see the limits that apply to them, and how much of each is used, on their **Your API Keys** page and in the Resource Launcher. See [What Users See](#what-users-see).
 
+To see every budget in the organization in one table, open [AI Governance](/manage/ai/governance).
+
 ## Estimates, Not Invoices
 
 USD cost uses catalog rates (`in`, `out`, `cache`, `reasoning`) times the token buckets Pangolin recorded for the call. Cache-write tokens use the input rate. Missing reasoning rates use the output rate.
@@ -40,7 +42,7 @@ Each budget has exactly one scope. You can add more than one budget on the same 
 | **Model** | Provider **Models** tab, on an allow-list entry | Cap one key or glob, such as `gpt-4o` or `gpt-*` |
 | **Public resource** | Resource **Budget** tab | Cap a specific public gateway |
 | **Private resource** | Resource **Budget** tab | Cap a client-only gateway |
-| **Role** | Role form | Cap everyone in that role together. It is one shared pool, not a cap per person |
+| **Role** | Role **AI Governance** tab | Cap everyone in that role together. It is one shared pool, not a cap per person |
 | **Virtual API key** | Create or edit the key | Cap a service key or usage attributed to that key |
 
 All matching scopes apply together. A call can hit a provider budget, a resource budget, a role budget, and a key budget at once. Exceeding any of them blocks the request.

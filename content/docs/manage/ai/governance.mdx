@@ -1,0 +1,68 @@
+---
+title: "AI Governance"
+description: "See and manage the budgets, guardrails, and app settings that control AI use across your organization"
+---
+
+AI governance in Pangolin is made up of three controls:
+
+- [Budgets](/manage/ai/budgets) cap how much people, keys, and gateways can spend.
+- [Guardrails](/manage/ai/guardrails) check requests for secrets, personal data, and your own patterns.
+- [AI apps](/manage/ai/ai-apps) settings block, guard, or route the AI tools on people's devices. See [which apps are supported](/manage/ai/supported-apps).
+
+The **AI Gateway > Governance** page lists everywhere these are set.
+
+<Note>
+Blocking AI apps is available in every edition. Guardrails, and guarding, routing, or requiring approval for apps, are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+## Gateway and Devices
+
+AI traffic can reach a provider in two ways, and Pangolin controls each at a different point.
+
+| | Through the AI Gateway | Directly from a device |
+|---|---|---|
+| **Example** | Codex pointed at your gateway URL | ChatGPT in a browser |
+| **Enforced by** | The gateway | The Pangolin client on the device |
+| **Budgets** | Every matching scope | Not applied |
+| **Guardrails** | Every matching scope | The user's roles, on guarded apps |
+| **Block an app** | Not applied | Set on a role |
+| **Works without the Pangolin client** | Yes, on public resources | No |
+
+An app that a role [routes via the gateway](/manage/ai/ai-apps#route-apps-through-the-gateway) gets both: its prompts are checked on the device, then its requests go through the gateway.
+
+## Where to Start
+
+| Goal | Set up |
+|---|---|
+| Keep credentials out of AI prompts | Secrets detection on the role everyone holds, with the apps they use set to **Guarded** |
+| Only allow approved AI tools | Set the other apps to **Blocked** on that role |
+| Stop customer data from reaching one provider | A guardrail on that [provider](/manage/ai/providers/overview) |
+| Move coding agents onto company accounts | [Route](/manage/ai/ai-apps#route-apps-through-the-gateway) Claude Code, Codex CLI, or OpenCode through a private gateway |
+| Limit what a team can spend | A role [budget](/manage/ai/budgets#where-to-set-a-budget) |
+| Review each person's use of an app | [Require approval](/manage/ai/ai-apps#require-approval) on the role |
+
+## The Governance Page
+
+Each row is a role, provider, model, public or private resource, or virtual API key that has a budget, guardrail, or app setting. Anything with none of these is left out.
+
+| Column | Shows |
+|---|---|
+| **Scope** | The name, with the provider underneath for models |
+| **Type** | What kind of scope it is |
+| **Apps** | How many apps a role blocks, guards, and routes, and whether it requires approval |
+| **Budgets** | The budget, or how many there are |
+| **AI Guardrails** | Which checks are on |
+
+Search by name, or filter from the **Type**, **Apps**, **Budgets**, and **AI Guardrails** column headers. For example, filter **Type** to **AI Provider** and **AI Guardrails** to **None** to find providers that have a budget but no guardrail.
+
+Settings are edited where they belong, not on this page. Click **Configure** on a row to open that role, provider, resource, or key. **Add** creates a new one. Organization-wide rows have no **Configure** button, because they are managed through the [Integration API](/manage/integration-api).
+
+## Logs
+
+| Log | Use it to see |
+|---|---|
+| [AI governance logs](/manage/analytics/ai-governance) | Requests from governed apps, and gateway requests that matched a guardrail |
+| [Session logs](/manage/ai/session-logs) | Prompts and responses for gateway requests |
+| [Usage analytics](/manage/ai/usage-analytics) | Cost and tokens for gateway requests |
+
+The AI Governance log is off until you set **AI Governance Log Retention** on the **Logs** tab of the organization's **Settings**.

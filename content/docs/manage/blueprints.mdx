@@ -497,12 +497,16 @@ public-resources:
       - amount: 100
         unit: usd
         period: monthly
+    ai-guardrails:
+      secrets:
+        action: block
 ```
 
 - `ai-providers` references AI providers by their identifier and is only allowed when `mode: inference`.
 - `ai-translation: true` turns on [API translation](/manage/ai/api-translation), so clients can use any supported API format with any attached provider. It defaults to `false` in blueprints and is only allowed when `mode: inference`.
 - `access-mode: select` limits the resource to the listed `models`, which must already be on the provider's allow list. `access-mode: inherit` uses the provider's own allow and block lists. See [Model Routing](/manage/ai/providers/model-routing) for details.
 - `ai-budget` is a list of spend or usage limits enforced on the resource. Only one budget per `unit`/`period` combination is allowed.
+- `ai-guardrails` checks requests for secrets, personal data, and custom patterns. See [Guardrails](/manage/ai/guardrails#blueprints).
 
 ## Private Resources
 
@@ -1161,6 +1165,51 @@ public-resources:
 
             YAML: `enabled: true`  
             Container label: `pangolin.public-resources.ai-gateway.ai-budget[0].enabled=true`
+          </ResponseField>
+        </Expandable>
+      </ResponseField>
+
+      <ResponseField name="ai-guardrails" type="object">
+        Checks run on requests to an [AI Gateway](/manage/ai/overview) resource. Leaving it out removes the resource's guardrail. Requires a plan or license that includes [guardrails](/manage/ai/guardrails).
+
+        YAML: `ai-guardrails: { secrets: { action: block } }`  
+        Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.secrets.action=block`
+
+        <Expandable title="AI guardrails object">
+          <ResponseField name="enabled" type="boolean">
+            Enables or disables the guardrail.
+
+            **Default**: `true`
+
+            YAML: `enabled: true`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.enabled=true`
+          </ResponseField>
+
+          <ResponseField name="secrets" type="object">
+            Secrets detection. Set `action` to one of the options below. Adding the object turns detection on unless it sets `enabled: false`.
+
+            **Options**: `block`, `redact`, `detect`  
+            **Default**: `block`
+
+            YAML: `secrets: { action: redact }`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.secrets.action=redact`
+          </ResponseField>
+
+          <ResponseField name="pii" type="array of objects">
+            Built-in detectors. Each entry needs a `type` and an `action`, and can set `pattern` and `allowed-values`. List each type once.
+
+            **Types**: `EMAIL`, `PHONE_NUMBER`, `US_SSN`, `CREDIT_CARD`, `IP_ADDRESS`  
+            **Actions**: `block`, `redact`, `detect`
+
+            YAML: `pii: [{ type: EMAIL, action: redact }]`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.pii[0].type=EMAIL`
+          </ResponseField>
+
+          <ResponseField name="regex" type="array of objects">
+            Up to 100 custom patterns. Each entry needs a `name` and a `pattern` in RE2 syntax. Optional fields are `flags` (any of `i`, `m`, `s`), `action` (default `block`), `redaction-strategy` (`replace`, `mask` or `hash`, default `replace`), `entity-type` (the redaction label), and `allowed-values`.
+
+            YAML: `regex: [{ name: Customer ID, pattern: "CUST-[0-9]+", action: redact }]`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.regex[0].name=Customer ID`
           </ResponseField>
         </Expandable>
       </ResponseField>
@@ -1991,6 +2040,13 @@ private-resources:
 
         YAML: `ai-budget: [{ amount: 100, unit: usd, period: monthly }]`  
         Container label: `pangolin.private-resources.ai-gateway.ai-budget[0].amount=100`
+      </ResponseField>
+
+      <ResponseField name="ai-guardrails" type="object">
+        Checks run on requests to an [AI Gateway](/manage/ai/overview) resource. Leaving it out removes the resource's guardrail. Same shape as `ai-guardrails` on [public resources](#public-resource-object-public-resources).
+
+        YAML: `ai-guardrails: { secrets: { action: block } }`  
+        Container label: `pangolin.private-resources.ai-gateway.ai-guardrails.secrets.action=block`
       </ResponseField>
     </Expandable>
   </ResponseField>

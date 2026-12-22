@@ -1,0 +1,86 @@
+---
+title: "Supported AI Apps"
+description: "Which AI apps and providers Pangolin can block, guard, and route through your gateway, and which it can't"
+---
+
+This page lists what each [AI app setting](/manage/ai/ai-apps) works with on devices running the Pangolin client.
+
+- **Block** stops the app from being used.
+- **Guard** checks prompts on the device against the role's [guardrails](/manage/ai/guardrails), then sends them to the app's usual provider.
+- **Route** sends the app's model requests to your [private AI Gateway resource](/manage/resources/private/ai-gateway) instead of the provider. The gateway replaces the user's API key with your provider key, so the user doesn't change the app's configuration or can enter bogus keys.
+
+## Coding Agents
+
+| App | Block | Guard | Route |
+|---|---|---|---|
+| Claude Code | Yes | Yes | Yes |
+| Codex CLI with an OpenAI API key | Yes | Yes | Yes |
+| Codex CLI signed in with ChatGPT | Yes | Yes | No |
+| OpenCode | Yes | Yes | [Depends on the provider](#opencode-providers) |
+| Antigravity CLI signed in with Google | Yes | Yes | No |
+| Antigravity CLI with a Gemini API key | No | No | [Manual setup only](/manage/ai/configure-ai-clients/antigravity) |
+
+Claude Code and Codex CLI are covered when they call Anthropic, OpenAI, or ChatGPT directly. If someone points them at another provider, such as Claude Code on Amazon Bedrock or Vertex AI, those requests are not blocked, guarded, or routed.
+
+## Desktop Apps
+
+| App | Block | Guard | Route |
+|---|---|---|---|
+| Claude Desktop | Yes | Yes | No |
+| ChatGPT | Yes | Yes | No |
+| Codex | Yes | Yes | No |
+| Antigravity | Yes | Yes | No |
+| Grok Build (formerly Cursor) | Yes | Yes | No |
+| GitHub Copilot | Yes | No | No |
+| Windsurf | Yes | No | No |
+
+## Websites
+
+| Site | Block | Guard | Route |
+|---|---|---|---|
+| Claude, ChatGPT | Yes | Yes | No |
+| Perplexity, Gemini, Google AI Studio, NotebookLM, Microsoft Copilot, DeepSeek, Grok, Le Chat, Meta AI, Poe, Character.AI | Yes | No | No |
+
+Blocking an app that can't be guarded blocks its domains for every program on the device. For DeepSeek and Perplexity this includes their APIs, so OpenCode can't use them either.
+
+## OpenCode Providers
+
+OpenCode can use hundreds of providers. What Pangolin can do depends on the one the user picks.
+
+| Provider | Block | Guard | Route |
+|---|---|---|---|
+| Anthropic, OpenAI, Google Gemini, OpenRouter | Yes | Yes | Yes |
+| Groq, Mistral, xAI, DeepSeek, Moonshot AI (Kimi), Cerebras, Together AI, DeepInfra, Fireworks, Perplexity, NVIDIA, Hugging Face, Alibaba Cloud, Z.ai (Zhipu), MiniMax | Yes | Yes | Yes |
+| Azure OpenAI, Microsoft Foundry, Amazon Bedrock, Vertex AI, Vercel AI Gateway | Yes | Yes | No |
+| OpenCode's own hosted models | Yes | Yes | No |
+| ChatGPT subscription | No | No | No |
+| GitHub Copilot subscription | Only by blocking GitHub Copilot | No | No |
+| Any other provider, including local models | No | No | No |
+
+Coverage is for the provider's standard API address. A custom base URL in OpenCode's configuration isn't recognized unless it uses one of these providers' domains.
+
+<Note>
+If a user connects to Amazon Bedrock with AWS access keys, a guardrail set to **Redact** makes the request fail, because changing the text breaks the AWS signature. Bedrock API keys are not affected.
+</Note>
+
+## Why Some Apps Can't Be Routed
+
+The gateway serves the public model APIs, such as Anthropic Messages, OpenAI Chat Completions and Responses, and Gemini. Chat websites, desktop apps, and agents signed in to a personal account use the vendor's private API, which the gateway doesn't serve. You can still guard the ones marked above.
+
+A routed request also needs a gateway provider that offers the model the app asks for. Without one the request fails, even if the user's own key would have worked. If the provider uses a different API format from the app, turn on [API translation](/manage/ai/api-translation).
+
+## Apps That Aren't Listed
+
+- To send an app through the gateway, [configure it yourself](/manage/ai/overview#4-connect-a-coding-agent-agent-or-ai-client-to-the-gateway) with the resource's URL. This works for apps that let you change the API address.
+- To block an app or provider, add its domains to a [DNS block list](/manage/internet-security/dns-filtering/dns-lists). This blocks them for every program on the device.
+- Guarding needs a listed app, or a manual setup through a gateway that has its own [guardrails](/manage/ai/guardrails).
+
+## Platforms
+
+These settings work on Windows, macOS, and Linux devices that trust the Pangolin certificate. They don't work on iOS and Android yet. See [Requirements](/manage/ai/ai-apps#requirements).
+
+## Effect on Other Programs
+
+While a role blocks, guards, or routes an app, the client intercepts the domains that app uses, whichever program connects to them. Requests from other programs are passed on without being checked, but those programs must also trust the Pangolin certificate. Programs that ship their own certificate list, such as many Python scripts, can fail with certificate errors on these domains until you add the Pangolin certificate to that list.
+
+OpenCode has the widest effect, because it uses the domains of every covered provider above.

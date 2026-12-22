@@ -25,7 +25,7 @@ A blocked domain normally fails to load, and the browser shows a generic "site c
 
 When a page-enabled domain is looked up, the Pangolin client answers with an address on the device itself instead of `NXDOMAIN`. A small web server in the client receives the browser's request and redirects it to your organization's placeholder page on the Pangolin dashboard, with the blocked domain in the URL.
 
-For `https://` sites, the browser expects a valid certificate for the blocked domain before it follows any redirect. The client creates its own certificate authority for this, unique to the device. The private key never leaves the device, and the certificate is used for nothing else. If the device doesn't trust it, page-enabled domains fail to load as usual, the same as without the placeholder page.
+For `https://` sites, the browser expects a valid certificate for the blocked domain before it follows any redirect. The client creates its own certificate authority for this, unique to the device. The private key never leaves the device, and the certificate is used only for this page and for [AI app settings](/manage/ai/ai-apps#requirements). If the device doesn't trust it, page-enabled domains fail to load as usual, the same as without the placeholder page.
 
 The device has to reach your Pangolin dashboard to load the page. For self-hosted servers, that's the dashboard URL in your [config file](/self-host/advanced/config-file).
 

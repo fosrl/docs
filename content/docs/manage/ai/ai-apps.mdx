@@ -1,0 +1,131 @@
+---
+title: "AI Apps"
+description: "Block, guard, or route the AI apps people use on their devices, per role"
+---
+
+<Note>
+Blocking apps is available in every edition. Guarding, routing, and requiring approval are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+People use AI tools that never touch your [AI Gateway](/manage/ai/overview): ChatGPT in a browser, a desktop app, or a coding agent signed in to a personal account. With AI app settings on a role, the [Pangolin client](/manage/clients/platforms) controls those apps on the devices of everyone who holds the role.
+
+## App Settings
+
+| Setting | What it does |
+|---|---|
+| **Allowed** | The role does nothing with the app. This is the default |
+| **Blocked** | The app can't be used on members' devices |
+| **Guarded** | The app works, and its prompts are checked on the device against the [guardrails](/manage/ai/guardrails) of the user's roles |
+| **Routed via gateway** | The app's API requests go to a private AI Gateway resource instead of the provider. They are checked against role guardrails, and the gateway's guardrails and [budgets](/manage/ai/budgets) apply too |
+
+A guarded app with no guardrails on the user's roles works normally, and nothing in it is checked.
+
+## Configure a Role
+
+<Steps>
+<Step title="Open the role's AI Governance tab">
+  Go to **Team > Roles**, select a role, and open the **AI Governance** tab. Budgets and guardrails for the role are on the same tab, above **AI Apps**.
+</Step>
+<Step title="Set up guardrails (for guarded and routed apps)">
+  Under **AI Guardrails**, choose what to check for and save. See [Guardrails](/manage/ai/guardrails).
+</Step>
+<Step title="Enable AI governance">
+  Under **AI Apps**, turn on **Enable AI Governance**. Turning it off later stops all app settings from this role and keeps your choices.
+</Step>
+<Step title="Choose a setting for each app">
+  Select an app and pick **Allowed**, **Blocked**, **Guarded**, or **Routed via gateway**. Some apps offer only the first two. See [Supported AI Apps](/manage/ai/supported-apps).
+</Step>
+<Step title="Save">
+  Save the **AI Apps** section. Connected devices get the change right away.
+</Step>
+</Steps>
+
+## Supported Apps
+
+Every app in the list can be blocked. Claude Code, Codex CLI, and OpenCode can also be guarded and routed, and most desktop apps plus the Claude and ChatGPT websites can be guarded. Coverage can depend on how the user signs in or which provider they use.
+
+See [Supported AI Apps](/manage/ai/supported-apps) for the full tables and the cases that aren't covered.
+
+## Route Apps Through the Gateway
+
+Routing moves an app onto your gateway without changing its configuration. The user keeps running Claude Code as before, and Pangolin sends its model requests to your resource, which uses your provider key and records [usage](/manage/ai/usage-analytics) under the user's name.
+
+The resource needs a provider that serves the format the app speaks, or [API translation](/manage/ai/api-translation) turned on. See [Provider Configuration](/manage/ai/providers/configuration#capabilities).
+
+If the user's device doesn't have access to the resource, the app is guarded on the device and its requests go to the provider directly.
+
+To use the gateway from a device without the Pangolin client, or from an app that can't be routed, [configure the client yourself](/manage/ai/overview#4-connect-a-coding-agent-agent-or-ai-client-to-the-gateway).
+
+## Require Approval
+
+A role can require an admin's approval before a member uses a guarded or routed app.
+
+To turn it on, open the role's **Approvals** tab, enable **Require Approval for Guarded Apps**, and save. The role also needs **Enable AI Governance** on, with at least one app guarded or routed.
+
+1. A member opens the app for the first time. Pangolin blocks it and sends an approval request.
+2. The user sees that the app needs approval, either on a page in the browser or as an error in the app.
+3. An admin opens **Team > Approval Requests** and approves or denies the request. Use the **AI apps** filter to separate these from [device approvals](/manage/access-control/approvals).
+4. Once approved, the app works with its guardrails. If the request is denied, the app stays blocked.
+
+An approval is for one user and one app, and covers all of that user's devices. Admins can change a decision later: **Revoke** blocks an approved app again, and a denied request can still be approved.
+
+[Machine clients](/manage/clients/machine-clients) have no user to approve, so an app that needs approval is blocked on them.
+
+Pangolin emails the organization's owner and admins about each new request. To stop these emails, turn off **Send approval request emails** in the organization's **Settings**, on the **Security** tab. Self-hosted Pangolin needs [SMTP](/self-host/advanced/config-file#email-configuration) configured to send them.
+
+## Users with Several Roles
+
+Settings from all of a user's roles apply together:
+
+- If any role blocks an app, it is blocked.
+- If any role guards or routes an app, it is guarded with the combined guardrails of all the user's roles.
+- If any role that guards or routes the app requires approval, approval is needed.
+
+**Allowed** means the role has no opinion, so it does not lift a block set by another role.
+
+## What the User Sees
+
+In a browser, opening a blocked app leads to a page that names the app and your organization. Desktop apps and coding agents get an error they can display, such as `Claude Code is blocked by your organization.`
+
+For what users see when a guardrail blocks a request, see [Guardrails](/manage/ai/guardrails#what-the-user-sees).
+
+## Requirements
+
+- **A connected client.** Settings apply only while the client is connected.
+- **DNS override on.** The client finds AI traffic through DNS, so **Enable Aliases (DNS Override)** must be on, which is the default. On Enterprise you can lock it with [managed client settings](/manage/clients/server-side-settings).
+- **A trusted certificate.** The client has to read an app's encrypted requests to identify and check them. It uses the same per-device certificate as the DNS filtering placeholder page. Windows and Linux trust it automatically, and macOS asks the user. See [Trust the Certificate on Each Platform](/manage/internet-security/dns-filtering/placeholder-page#trust-the-certificate-on-each-platform).
+
+<Warning>
+If the device doesn't trust the Pangolin certificate, none of these settings apply, and blocked apps keep working. This includes iOS and Android, which don't support the certificate yet. To block an AI site on those devices, add its domain to a [DNS block list](/manage/internet-security/dns-filtering/dns-lists).
+</Warning>
+
+Only the hosts of apps that a role blocks, guards, or routes are intercepted. Other traffic from the device is not decrypted. Prompts are checked on the device and are not sent to Pangolin for inspection. The [AI governance log](/manage/analytics/ai-governance) records which rules matched, never the text.
+
+## What App Settings Don't Cover
+
+- **Browsers with their own secure DNS.** A browser set to its own DNS over HTTPS provider skips the client. See [What DNS Filtering Doesn't Cover](/manage/internet-security/dns-filtering/how-it-works#what-dns-filtering-doesnt-cover).
+- **Disguised apps.** Apps that share a host, such as Claude Code and other programs that call the Anthropic API, are told apart by the headers they send. A program that sends different headers isn't recognized and is let through.
+- **Apps and providers not in the list.** See [Supported AI Apps](/manage/ai/supported-apps). Use a [DNS block list](/manage/internet-security/dns-filtering/dns-lists) for any other AI service.
+
+## Troubleshooting
+
+<AccordionGroup>
+<Accordion title="A blocked app still works">
+  - Confirm the client is connected and up to date.
+  - Confirm **Enable AI Governance** is on for a role the user holds, and that the section was saved.
+  - Check that the device trusts the certificate. On macOS, look at **Settings** > **General** > **Certificate** in the Pangolin app.
+  - Close and reopen the app. It may have a connection open from before the change.
+  - In a browser, set secure DNS to the operating system default or turn it off.
+</Accordion>
+<Accordion title="An app reports a certificate error">
+  The app doesn't trust the Pangolin certificate yet. Apps built on Node.js, including Claude Code and OpenCode, read it from the `NODE_EXTRA_CA_CERTS` environment variable, which the client sets. Open a new terminal or sign out and back in so the app picks it up. If `NODE_EXTRA_CA_CERTS` was already set on the device, Pangolin leaves it alone, and you need to add the Pangolin certificate to that file.
+
+  Programs you don't manage with these settings can be affected too. See [Effect on Other Programs](/manage/ai/supported-apps#effect-on-other-programs).
+</Accordion>
+<Accordion title="No gateway is listed for the role">
+  Only private AI Gateway resources that the role can access are listed. [Create one](/manage/resources/private/ai-gateway) or grant the role access to an existing one.
+</Accordion>
+<Accordion title="An approved app is still blocked">
+  Check whether another of the user's roles sets the app to **Blocked**. A block always wins over an approval.
+</Accordion>
+</AccordionGroup>

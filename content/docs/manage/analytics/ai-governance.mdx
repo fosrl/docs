@@ -1,0 +1,99 @@
+---
+title: "AI Governance Logs"
+description: "AI governance logs record what governed AI apps on devices sent and what guardrails blocked, redacted, or detected in AI Gateway requests"
+---
+
+AI governance logs record what happened to AI requests that Pangolin governs. They cover two sources:
+
+- **Devices.** Requests from the [AI apps](/manage/ai/ai-apps) a role blocks, guards, or routes, seen by the Pangolin client on the member's device.
+- **The AI Gateway.** Requests through a public or private [AI Gateway resource](/manage/resources/public/ai-gateway) that matched a [guardrail](/manage/ai/guardrails).
+
+Each entry shows the action taken and the names of the rules that matched. The text that matched a rule is never recorded, on the device or in the gateway.
+
+<Note>
+AI governance logs are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+## What are AI Governance Logs?
+
+AI governance logs are useful for:
+
+- Trying a guardrail in **Detect only** before you switch it to **Redact** or **Block**
+- Finding out why an AI app stopped working for a user
+- Seeing which users or keys send secrets or personal data to models
+- Checking that blocked apps stay blocked across the organization
+- Following approval requests for apps that need an admin's approval
+
+## What Gets Logged
+
+### From devices
+
+The Pangolin client records requests from apps a role governs. Apps a role leaves as **Allowed** are not intercepted and never appear here.
+
+| Action | Meaning |
+|--------|---------|
+| **Allowed** | A guarded app sent a prompt and no guardrail matched |
+| **Blocked** | The app is blocked for the role, an admin denied it, or a guardrail set to **Block** matched |
+| **Redacted** | A guardrail set to **Redact** matched and the match was replaced before the prompt was sent |
+| **Detected** | A guardrail set to **Detect only** matched and the prompt was sent unchanged |
+| **Pending approval** | The app needs an admin's [approval](/manage/ai/ai-apps#require-approval) and the request was held |
+| **Sent to gateway** | A routed app's API request went to the role's AI Gateway resource |
+
+Guardrails only check requests that carry prompts to a model. Page loads, sign-in, settings, and telemetry from a guarded app pass through without an entry.
+
+The client groups events before reporting them. Each entry is one app, action, set of matched rules, and host, with a count of how many requests it covers, over a reporting interval of about a minute. A short delay before entries appear in the table is expected.
+
+### From the AI Gateway
+
+The gateway adds one entry for each request that matched a guardrail, with the action **Blocked**, **Redacted**, or **Detected**. Gateway requests that match nothing are not logged here. Use [session logs](/manage/ai/session-logs) to see all gateway traffic, and [usage analytics](/manage/ai/usage-analytics) for cost and tokens.
+
+## Log Columns
+
+| Column | From a device | Through the AI Gateway |
+|--------|---------------|------------------------|
+| **Time** | When the first request in the interval was seen | When the request was made |
+| **App** | The AI app that sent the request | A dash |
+| **Action** | What happened, from the tables above | **Blocked**, **Redacted**, or **Detected** |
+| **Rules** | The names of the guardrail rules that matched | The names of the guardrail rules that matched |
+| **Resource** | A dash | The AI Gateway resource, with a link to its settings |
+| **Host** | The host the app was calling | The host the request was sent to |
+| **Client** | The Pangolin client on the device | The machine client, if one made the request |
+| **Actor** | The user, or the machine client | The user, [manual key](/manage/ai/virtual-api-keys#manual-keys), or machine client |
+| **Count** | How many requests the entry covers | Always 1 |
+
+Requests made with a user's own identity key are listed under that user. A manual key is listed by its name, with its user below it if it has one.
+
+## AI Governance Log Fields
+
+Each entry returned by the API contains the following fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `timestamp` | number | Unix timestamp (in seconds) of the first request in the entry |
+| `appId` | string \| null | The [AI app](/manage/ai/supported-apps) ID, or null for AI Gateway requests |
+| `action` | string | `allowed`, `blocked`, `redacted`, `detected`, `pending`, or `upstream` (sent to the gateway) |
+| `rules` | string[] | Names of the guardrail rules that matched |
+| `host` | string \| null | The host the request was sent to |
+| `count` | number | How many requests the entry covers |
+| `clientId` | number \| null | The Pangolin [client ID](/manage/clients/understanding-clients) |
+| `clientName` | string \| null | The name of the client |
+| `userId` | string \| null | The user ID |
+| `userEmail` | string \| null | The user's email |
+| `actorType` | string \| null | `user`, `virtualApiKey`, or `client` |
+| `actor` | string \| null | The name of the user, key, or client that made the request |
+| `virtualApiKeyId` | string \| null | The [virtual API key](/manage/ai/virtual-api-keys) used, for gateway requests |
+| `resourceType` | string \| null | `public` or `private`, for gateway requests |
+| `resourceId` | number \| null | The AI Gateway resource ID, for gateway requests |
+| `resourceName` | string \| null | The AI Gateway resource name, for gateway requests |
+
+## Log Retention
+
+AI governance logging is off by default. Devices don't report events and the gateway doesn't record matches until you set a retention period.
+
+To turn it on, go to the organization's **Settings**, open the **Logs** tab, and set **AI Governance Log Retention**. Choose **Disabled** to stop collecting entries.
+
+## Viewing and Exporting
+
+Go to **Logs** > **AI Governance** for the log table. Pick a time range and filter by app, action, resource, or actor from the column headers. To see only gateway requests, filter **App** to **None**.
+
+Logs can be exported to CSV for external analysis and archival, from the table view in the Pangolin dashboard or through the [Integration API](/manage/integration-api) (`GET /org/{orgId}/logs/ai-governance` and `GET /org/{orgId}/logs/ai-governance/export`).

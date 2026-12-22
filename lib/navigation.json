@@ -163,7 +163,11 @@
                 "manage/ai/configure-ai-clients/openclaw"
               ]
             },
+            "manage/ai/governance",
             "manage/ai/budgets",
+            "manage/ai/guardrails",
+            "manage/ai/ai-apps",
+            "manage/ai/supported-apps",
             "manage/ai/model-catalog",
             "manage/ai/session-logs",
             "manage/ai/usage-analytics"
@@ -257,6 +261,7 @@
             "manage/analytics/ssh",
             "manage/analytics/dns",
             "manage/analytics/action",
+            "manage/analytics/ai-governance",
             "manage/ai/session-logs",
             "manage/ai/usage-analytics",
             {
