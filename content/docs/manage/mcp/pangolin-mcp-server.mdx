@@ -79,10 +79,12 @@ Agents sign in one of two ways.
 The default for MCP clients. Add the MCP URL with no key. When the agent connects, it opens Pangolin in your browser, where you sign in and click **Allow Access**. See [Signing In](/manage/mcp/connect-your-agent#signing-in).
 
 - **Only admins can connect.** The agent gets access to every organization where you're an admin, as you. It can also create organizations, under the same rules as the dashboard.
-- **Server admin access** can be chosen by server admins when they allow access. It adds what Server Admin can do: global identity providers, every user and organization, and sharing between organizations. It still can't read or change what's inside an organization you aren't an admin of. See [Server Admin Access](/manage/mcp/connect-your-agent#server-admin-access).
+- **Server Admin Access** can be chosen by server admins when they allow access. It adds what Server Admin can do: global identity providers, every user and organization, and sharing between organizations. It still can't read or change what's inside an organization you aren't an admin of. See [Server Admin Access](/manage/mcp/connect-your-agent#server-admin-access).
 - **Access follows your roles.** Every call is checked against your roles, the same way the dashboard checks you: the agent can do only what your roles allow in each organization. If you stop being an admin of an organization, the agent loses access to it on its next call.
-- **Read-only access** can be chosen when you allow access. A read-only agent can't change anything, even with `?readonly=true` removed from its URL.
+- **Read-Only Access** can be chosen when you allow access. A read-only agent can't change anything, even with `?readonly=true` removed from its URL.
 - **Sessions last while they're used.** Access tokens last an hour and are refreshed on their own. After 30 days without use, the agent has to sign in again.
+- **Organization security policies apply.** Required two-factor authentication, password expiry, and maximum session length apply to the agent as they do to you. Session length counts from when you signed in to allow the agent.
+- **You can see and revoke access** under **Connected Agents** in your profile menu. See [Connected Agents](/manage/mcp/connect-your-agent#connected-agents).
 - **Actions are recorded as you.** The action logs show your name for everything the agent does.
 
 Sign-in works with every way you sign in to Pangolin: password, passkeys, two-factor authentication, and identity providers. Any MCP client can register itself (dynamic client registration); every client must use PKCE.
