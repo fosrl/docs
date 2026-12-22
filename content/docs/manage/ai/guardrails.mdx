@@ -85,7 +85,13 @@ Detectors match on format alone. Any ten-digit number can look like a phone numb
 
 ## Custom Regex
 
-Use **Custom Regex** for data the built-in checks don't cover, such as customer IDs or project code names. Click **Add Custom Regex** and fill in:
+Use **Custom Regex** for data the built-in checks don't cover, such as customer IDs or project code names.
+
+<Tip>
+If the built-in detectors don't match your data, ask the [dashboard AI agent](/manage/mcp/ai-agent), or your own agent connected to the [Pangolin MCP server](/manage/mcp/connect-your-agent), to write the pattern. Describe the format and give made-up examples rather than real personal data, since your messages are sent to the AI model provider. The agent can also add the pattern to a guardrail for you. Try it with **Detect only** first.
+</Tip>
+
+Click **Add Custom Regex** and fill in:
 
 | Field | Description |
 |---|---|

@@ -168,5 +168,15 @@
     "source": "/manage/integration-api/using-the-integration-api",
     "destination": "/manage/integration-api",
     "permanent": true
+  },
+  {
+    "source": "/manage/ai/ai-apps",
+    "destination": "/manage/shadow-ai/ai-apps",
+    "permanent": true
+  },
+  {
+    "source": "/manage/ai/supported-apps",
+    "destination": "/manage/shadow-ai/supported-apps",
+    "permanent": true
   }
 ]

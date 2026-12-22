@@ -166,11 +166,18 @@
             "manage/ai/governance",
             "manage/ai/budgets",
             "manage/ai/guardrails",
-            "manage/ai/ai-apps",
-            "manage/ai/supported-apps",
             "manage/ai/model-catalog",
             "manage/ai/session-logs",
             "manage/ai/usage-analytics"
+          ]
+        },
+        {
+          "group": "Shadow AI",
+          "icon": "brain",
+          "pages": [
+            "manage/shadow-ai/overview",
+            "manage/shadow-ai/ai-apps",
+            "manage/shadow-ai/supported-apps"
           ]
         },
         {

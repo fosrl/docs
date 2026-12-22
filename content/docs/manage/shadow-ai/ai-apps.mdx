@@ -7,7 +7,7 @@ description: "Block, guard, or route the AI apps people use on their devices, pe
 Blocking apps is available in every edition. Guarding, routing, and requiring approval are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
 </Note>
 
-People use AI tools that never touch your [AI Gateway](/manage/ai/overview): ChatGPT in a browser, a desktop app, or a coding agent signed in to a personal account. With AI app settings on a role, the [Pangolin client](/manage/clients/platforms) controls those apps on the devices of everyone who holds the role.
+This page is part of [Shadow AI](/manage/shadow-ai/overview). People use AI tools that never touch your [AI Gateway](/manage/ai/overview): ChatGPT in a browser, a desktop app, or a coding agent signed in to a personal account. With AI app settings on a role, the [Pangolin client](/manage/clients/platforms) controls those apps on the devices of everyone who holds the role.
 
 ## App Settings
 
@@ -33,7 +33,7 @@ A guarded app with no guardrails on the user's roles works normally, and nothing
   Under **AI Apps**, turn on **Enable AI Governance**. Turning it off later stops all app settings from this role and keeps your choices.
 </Step>
 <Step title="Choose a setting for each app">
-  Select an app and pick **Allowed**, **Blocked**, **Guarded**, or **Routed via gateway**. Some apps offer only the first two. See [Supported AI Apps](/manage/ai/supported-apps).
+  Select an app and pick **Allowed**, **Blocked**, **Guarded**, or **Routed via gateway**. Some apps offer only the first two. See [Supported AI Apps](/manage/shadow-ai/supported-apps).
 </Step>
 <Step title="Save">
   Save the **AI Apps** section. Connected devices get the change right away.
@@ -44,7 +44,7 @@ A guarded app with no guardrails on the user's roles works normally, and nothing
 
 Every app in the list can be blocked. Claude Code, Codex CLI, and OpenCode can also be guarded and routed, and most desktop apps plus the Claude and ChatGPT websites can be guarded. Coverage can depend on how the user signs in or which provider they use.
 
-See [Supported AI Apps](/manage/ai/supported-apps) for the full tables and the cases that aren't covered.
+See [Supported AI Apps](/manage/shadow-ai/supported-apps) for the full tables and the cases that aren't covered.
 
 ## Route Apps Through the Gateway
 
@@ -105,7 +105,7 @@ Only the hosts of apps that a role blocks, guards, or routes are intercepted. Ot
 
 - **Browsers with their own secure DNS.** A browser set to its own DNS over HTTPS provider skips the client. See [What DNS Filtering Doesn't Cover](/manage/internet-security/dns-filtering/how-it-works#what-dns-filtering-doesnt-cover).
 - **Disguised apps.** Apps that share a host, such as Claude Code and other programs that call the Anthropic API, are told apart by the headers they send. A program that sends different headers isn't recognized and is let through.
-- **Apps and providers not in the list.** See [Supported AI Apps](/manage/ai/supported-apps). Use a [DNS block list](/manage/internet-security/dns-filtering/dns-lists) for any other AI service.
+- **Apps and providers not in the list.** See [Supported AI Apps](/manage/shadow-ai/supported-apps). Use a [DNS block list](/manage/internet-security/dns-filtering/dns-lists) for any other AI service.
 
 ## Troubleshooting
 
@@ -120,7 +120,7 @@ Only the hosts of apps that a role blocks, guards, or routes are intercepted. Ot
 <Accordion title="An app reports a certificate error">
   The app doesn't trust the Pangolin certificate yet. Apps built on Node.js, including Claude Code and OpenCode, read it from the `NODE_EXTRA_CA_CERTS` environment variable, which the client sets. Open a new terminal or sign out and back in so the app picks it up. If `NODE_EXTRA_CA_CERTS` was already set on the device, Pangolin leaves it alone, and you need to add the Pangolin certificate to that file.
 
-  Programs you don't manage with these settings can be affected too. See [Effect on Other Programs](/manage/ai/supported-apps#effect-on-other-programs).
+  Programs you don't manage with these settings can be affected too. See [Effect on Other Programs](/manage/shadow-ai/supported-apps#effect-on-other-programs).
 </Accordion>
 <Accordion title="No gateway is listed for the role">
   Only private AI Gateway resources that the role can access are listed. [Create one](/manage/resources/private/ai-gateway) or grant the role access to an existing one.

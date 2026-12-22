@@ -7,7 +7,7 @@ AI governance in Pangolin is made up of three controls:
 
 - [Budgets](/manage/ai/budgets) cap how much people, keys, and gateways can spend.
 - [Guardrails](/manage/ai/guardrails) check requests for secrets, personal data, and your own patterns.
-- [AI apps](/manage/ai/ai-apps) settings block, guard, or route the AI tools on people's devices. See [which apps are supported](/manage/ai/supported-apps).
+- [AI apps](/manage/shadow-ai/ai-apps) settings block, guard, or route the AI tools on people's devices. See the [Shadow AI overview](/manage/shadow-ai/overview) and [which apps are supported](/manage/shadow-ai/supported-apps).
 
 The **AI Gateway > Governance** page lists everywhere these are set.
 
@@ -28,7 +28,7 @@ AI traffic can reach a provider in two ways, and Pangolin controls each at a dif
 | **Block an app** | Not applied | Set on a role |
 | **Works without the Pangolin client** | Yes, on public resources | No |
 
-An app that a role [routes via the gateway](/manage/ai/ai-apps#route-apps-through-the-gateway) gets both: its prompts are checked on the device, then its requests go through the gateway.
+An app that a role [routes via the gateway](/manage/shadow-ai/ai-apps#route-apps-through-the-gateway) gets both: its prompts are checked on the device, then its requests go through the gateway.
 
 ## Where to Start
 
@@ -37,9 +37,9 @@ An app that a role [routes via the gateway](/manage/ai/ai-apps#route-apps-throug
 | Keep credentials out of AI prompts | Secrets detection on the role everyone holds, with the apps they use set to **Guarded** |
 | Only allow approved AI tools | Set the other apps to **Blocked** on that role |
 | Stop customer data from reaching one provider | A guardrail on that [provider](/manage/ai/providers/overview) |
-| Move coding agents onto company accounts | [Route](/manage/ai/ai-apps#route-apps-through-the-gateway) Claude Code, Codex CLI, or OpenCode through a private gateway |
+| Move coding agents onto company accounts | [Route](/manage/shadow-ai/ai-apps#route-apps-through-the-gateway) Claude Code, Codex CLI, or OpenCode through a private gateway |
 | Limit what a team can spend | A role [budget](/manage/ai/budgets#where-to-set-a-budget) |
-| Review each person's use of an app | [Require approval](/manage/ai/ai-apps#require-approval) on the role |
+| Review each person's use of an app | [Require approval](/manage/shadow-ai/ai-apps#require-approval) on the role |
 
 ## The Governance Page
 
