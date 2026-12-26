@@ -541,7 +541,7 @@ Almost every setting below can also be set via an environment variable (**Env va
   Turn gVisor's TCP RACK loss detection back on in the userspace netstack tunnels. It is off by default because it can stall downloads after packet loss.
 
   <Note>
-    Most users should not use this feature.
+    Most users should not use this feature. Try it if downloads through the site are much slower than a direct transfer over the same connection, which can happen when packets arrive out of order. If downloads then start to stall, turn it off again.
   </Note>
 
   **Default**: `false`
