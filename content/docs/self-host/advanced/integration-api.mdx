@@ -3,7 +3,7 @@ title: "Integration API Settings"
 description: "Where self-hosted Pangolin serves the Integration API, and the settings that change it"
 ---
 
-On Pangolin 1.30.0 and later, the [Integration API](/manage/integration-api) works out of the box. It's served from your dashboard domain at:
+On Pangolin 1.29.0 and later, the [Integration API](/manage/integration-api) works out of the box. It's served from your dashboard domain at:
 
 ```
 https://pangolin.example.com/api/v1/integration
@@ -37,7 +37,7 @@ Requests to `/docs` under your API URL then return a 404. The OpenAPI spec is st
 
 ## Separate API Domain
 
-Before 1.30.0, the API needed its own domain, such as `https://api.example.com/v1`. If you set one up, it keeps working after you update, and you don't need to change anything. You can move your scripts to `https://pangolin.example.com/api/v1/integration` whenever you like, then remove the separate domain.
+Before 1.29.0, the API needed its own domain, such as `https://api.example.com/v1`. If you set one up, it keeps working after you update, and you don't need to change anything. You can move your scripts to `https://pangolin.example.com/api/v1/integration` whenever you like, then remove the separate domain.
 
 New installs don't need a separate domain. If you still want one, set it up like this:
 
