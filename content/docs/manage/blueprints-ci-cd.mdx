@@ -30,8 +30,8 @@ A CLI apply is a one-off operation. Edits made later in the dashboard stay in pl
 
 ## Prerequisites
 
-- An [Integration API](/manage/integration-api) key for the organization. On self-hosted Pangolin, the Integration API must be [enabled](/self-host/advanced/integration-api) first.
-- The API endpoint. For Pangolin Cloud this is `https://api.pangolin.net`. For self-hosted Pangolin, use your API host, for example `https://api.your-domain.com`.
+- An [Integration API](/manage/integration-api) key for the organization.
+- The API endpoint. For Pangolin Cloud this is `https://api.pangolin.net`. For self-hosted Pangolin, use your dashboard URL followed by `/api/v1/integration`, for example `https://pangolin.example.com/api/v1/integration`. This needs Pangolin CLI 1.11.0 or later.
 - The organization ID that the blueprints should be applied to.
 - The sites that your blueprints reference, which must already exist in the organization.
 
@@ -103,7 +103,7 @@ See [Blueprints](/manage/blueprints) for every supported field.
   | Secret | Value |
   | --- | --- |
   | `PANGOLIN_INTEGRATION_API_KEY` | Your Integration API key, in the form `<api_key_id>.<api_key_secret>` |
-  | `PANGOLIN_ENDPOINT` | Your API endpoint, for example `https://api.pangolin.net` |
+  | `PANGOLIN_ENDPOINT` | Your API endpoint: `https://api.pangolin.net` for Pangolin Cloud, or for example `https://pangolin.example.com/api/v1/integration` when self-hosted |
   | `PANGOLIN_ORG_ID` | The ID of the organization to apply to |
 </Step>
 

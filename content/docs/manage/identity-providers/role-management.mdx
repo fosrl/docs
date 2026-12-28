@@ -1,0 +1,95 @@
+---
+title: "Role Management"
+description: "Choose whether the identity provider, an admin, or both decide a user's roles in an organization"
+---
+
+Every user from an identity provider has a **Role Management** setting for each organization they belong to. It decides who controls their membership and roles there: your identity provider through [auto provisioning](/manage/identity-providers/auto-provisioning) and [directory sync](/manage/identity-providers/directory-sync), an admin in Pangolin, or both.
+
+To see or change it, go to the organization's **Users** page, open the user and go to the **General** tab. It's only shown for users from an identity provider. Internal users are always managed by admins. To see the setting for everyone at once, turn on the **Role Management** column on the **Users** page. You can also filter by it.
+
+## The Three Options
+
+| | Identity provider | Identity provider + manual additions | Manual |
+|---|---|---|---|
+| Who adds and removes the user | The identity provider | The identity provider | Admins |
+| Roles from the mappings | Applied at each sign-in and sync | Applied at each sign-in and sync | Never applied |
+| Roles added by an admin | Not allowed | Allowed, and kept by sign-in and sync | Allowed |
+| Can admins remove a role? | No | Only roles an admin added | Yes |
+| Removed from the organization automatically | Yes, when the mappings no longer place them in it | Yes, the same way. Roles an admin added don't keep them in | Never |
+| Default for | Users created by auto provisioning or directory sync | Never the default. Turn it on per user | Users an admin added |
+
+**Identity provider.** Your identity provider owns the user. At each sign-in, and at each directory sync, Pangolin gives them exactly the roles your mappings return, and removes them when the mappings no longer place them in the organization. Their roles are read-only in Pangolin, because any change would be undone at the next sync.
+
+**Identity provider + manual additions.** Your identity provider still owns the user's membership and the roles it maps. On top of those, an admin can give the user extra roles in Pangolin. Sign-in and sync keep the extra roles, and only replace the roles that came from the identity provider. On the **General** tab, roles from the identity provider are locked. Roles an admin added can be removed. This option needs a plan with multiple roles per user.
+
+**Manual.** Admins own the user. Sign-in and sync never change their roles and never remove them, even if the mappings would give them different roles or none. Their name and email still update from the identity provider each time they sign in. This was called **Auto Managed** off in earlier versions.
+
+## How Pangolin Tracks Where a Role Came From
+
+Pangolin records whether each of a user's roles came from the identity provider or was added by an admin:
+
+- Roles given by auto provisioning or directory sync are recorded as **from the identity provider**.
+- Roles chosen by a person are recorded as **added manually**. That covers roles an admin adds on the **General** tab or through the API, roles chosen when a user is invited or created, and the owner's role when the organization is created.
+
+The option decides what sign-in and sync do with each kind:
+
+- **Identity provider:** both kinds are replaced with the mapped roles.
+- **Identity provider + manual additions:** only roles from the identity provider are replaced. Roles added manually stay.
+- **Manual:** nothing is replaced.
+
+## Scenarios
+
+The examples below use a user whose mappings give them **Engineering** and **VPN**. An admin added **On-Call** by hand, and the user is set to **Identity provider + manual additions**.
+
+| What happens | Result |
+|---|---|
+| Sync runs and the mappings still return Engineering and VPN | Engineering, VPN, On-Call. Nothing changes |
+| The user moves teams, and the mappings now return Engineering only | Engineering, On-Call. VPN is removed because it came from the identity provider |
+| The mappings now return Engineering and Finance | Engineering, Finance, On-Call |
+| An admin removes On-Call | Engineering, VPN. Sync never adds it back, because the mappings don't return it |
+| An admin tries to remove VPN | Not allowed. Remove the user from the group in your identity provider instead |
+| The mappings start returning On-Call too | No visible change. On-Call stays recorded as added manually, so it's kept even if the mappings stop returning it later |
+| The mappings return no roles for the user, and **Sync User Deletions** is on | The user is removed from the organization, On-Call included |
+| The mappings return no roles, and **Sync User Deletions** is off | Nothing changes. The user keeps all their roles |
+| The user is deleted or disabled in the directory, and **Sync User Deletions** is on | The user is removed from the organization, On-Call included |
+| The user signs in and the mappings no longer place them in the organization | The user is removed from the organization, On-Call included |
+
+<Warning>
+  Roles an admin added never keep a user in the organization. If your identity provider stops granting the user access, they lose it, whatever was added in Pangolin. Offboarding in your identity provider keeps working.
+</Warning>
+
+### Switching Between Options
+
+| From → to | What happens |
+|---|---|
+| Identity provider → Identity provider + manual additions | Nothing changes right away. You can now add roles |
+| Identity provider + manual additions → Identity provider | Roles added manually are removed at the user's next sync or sign-in, not right away, so the user is never left without a role in between |
+| Manual → Identity provider + manual additions | Roles recorded as added manually stay. Roles recorded as from the identity provider are replaced with the mapped roles at the next sync or sign-in |
+| Manual → Identity provider | At the next sync or sign-in, the user gets exactly the mapped roles. If the mappings don't place them in the organization, they're removed from it |
+| Either identity provider option → Manual | Nothing changes right away. Sign-in and sync stop changing the user |
+
+<Warning>
+  Switching a user to either identity provider option lets the mappings remove them. If the mappings don't place them in this organization, their next sign-in or sync removes them from it.
+</Warning>
+
+## Choosing an Option
+
+Start from one question: **where should this user's access be decided?**
+
+- **Use Identity provider** for most users. Access is decided in one place, your identity provider, so joining, changing teams and leaving all happen through groups you already manage. It's the easiest setup to audit.
+- **Use Identity provider + manual additions** when the identity provider gets the user's access mostly right, but they need something extra that isn't worth a group: temporary on-call access, a contractor's access to one project, or a role during a migration. The user is still offboarded through your identity provider, and the **Role Management** column shows every user with extra access.
+- **Use Manual** when the identity provider shouldn't decide this user's access at all, such as a break-glass admin, a service account, or someone whose access you need to control by hand. They're never removed automatically, so you have to remember to remove them when they leave.
+
+<Tip>
+  If many users need the same extra role, give it to them with a group in your identity provider and a [role mapping](/manage/identity-providers/auto-provisioning#mappings) instead. Manual additions are for exceptions. Groups keep access in one place, show up in your identity provider's audit logs, and are removed the same way as every other role.
+</Tip>
+
+A few things to keep in mind:
+
+- **You can only add, not take away.** With **Identity provider + manual additions**, admins can't remove a role the identity provider gave. To take one away, change the user's groups in your identity provider. In an emergency, switch the user to **Manual** and remove the role, or remove the user.
+- **Review manual additions now and then.** Filter the **Users** page by **Identity provider + manual additions** to see who has access beyond what your identity provider gives them.
+- **The organization owner** is never changed or removed by directory sync, whatever the setting.
+
+## Testing
+
+A [test link](/manage/identity-providers/testing#test-links) shows what a sign-in would do to a user before it happens. For a user with **Identity provider + manual additions**, the result lists the manual roles that would be kept next to the roles that would be synced. In the directory sync preview, the roles shown after the sync include the kept manual roles.

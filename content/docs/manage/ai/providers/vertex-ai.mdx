@@ -24,12 +24,26 @@ Vertex Generate Content covers Gemini-format calls on Vertex. Vertex Raw Predict
 1. Sidebar > **AI Gateway** > **Providers** > **Create**.
 2. Set **Provider Type** to **Vertex AI**. Capabilities and auth type fill in from the defaults above.
 3. Set **Upstream URL** to your regional Vertex host, for example `https://us-central1-aiplatform.googleapis.com`. The host includes the location.
-4. Paste a Bearer credential the Vertex endpoint accepts (typically a Google OAuth access token).
+4. Add a credential. Set **Auth Type** to **Google Service Account** and paste or upload a service account key (recommended; see [Service Account Key](#service-account-key)), or keep **Bearer** and paste an OAuth access token.
 5. Set **Allow** and **Block** lists. Use the model ids Vertex expects, including publisher-qualified keys when that is how the client sends them.
 6. Save, then attach the provider to an [AI Gateway resource](/manage/ai/overview).
 
-The gateway authenticates with `Authorization: Bearer <key>`. Add extra capabilities on the **General** tab only if this Vertex endpoint actually speaks those API formats.
+With **Bearer**, the gateway sends `Authorization: Bearer <key>`. Google access tokens expire after about an hour, so a service account key is better for anything long-lived. Add extra capabilities on the **General** tab only if this Vertex endpoint actually speaks those API formats.
+
+## Service Account Key
+
+With **Google Service Account**, the gateway uses a service account's JSON key to get short-lived access tokens and refreshes them itself.
+
+1. In Google Cloud, create a service account with the **Vertex AI User** role (`roles/aiplatform.user`) on the project.
+2. Create a JSON key for it.
+3. On the provider's **Authentication** tab, choose **Google Service Account**, then paste the key or use **Upload JSON Key**.
+
+The project comes from the upstream URL when it includes `/v1/projects/<project>/locations/<location>`, otherwise from the key's `project_id`. The region comes from the upstream URL's host.
+
+After you save, the **Authentication** tab shows the service account's email instead of the key. Use **Replace** to change it.
 
 ## Clients
 
-Clients that call Vertex `generateContent` or `rawPredict` paths work with the default capabilities. Antigravity CLI talks the Gemini Developer API (`gemini_generate_content`), so it needs a [Google Gemini](/manage/ai/providers/google-gemini) provider rather than this one.
+Clients that call Vertex `generateContent` or `rawPredict` paths work with the default capabilities.
+
+Other clients need [API translation](/manage/ai/api-translation) on the resource. With it on, [Claude Code](/manage/ai/configure-ai-clients/claude) can call Claude models on Vertex (sent to `rawPredict` with Anthropic's own body), OpenAI clients can call Claude or Gemini models, and Gemini Developer API clients such as Antigravity CLI can call Gemini on Vertex. Without translation, Antigravity CLI needs a [Google Gemini](/manage/ai/providers/google-gemini) provider.

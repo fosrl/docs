@@ -21,7 +21,7 @@ The [fixed roles](/manage/identity-providers/auto-provisioning#fixed-roles) and 
 
 ## The Claims
 
-Expressions run against the user's **claims**: the JSON object from the ID token, plus `groups` and `groupNames` for Google and Azure identity providers with the [API integration](/manage/identity-providers/auto-provisioning#groups-from-the-api-integration) on. For example:
+Expressions run against the user's **claims**: the JSON object from the ID token, plus `groups` and `groupNames` for Google, Azure, Okta and JumpCloud identity providers with the [API integration](/manage/identity-providers/auto-provisioning#groups-from-the-api-integration) on. For example:
 
 ```json
 {
@@ -46,7 +46,7 @@ Ready-made setups for the most common cases. Set them on the identity provider's
 
 Give each user one Pangolin role per group they're in, named after the group, and create roles for groups that don't have one yet. Your identity provider's groups and Pangolin's roles then stay one to one, and you manage access by adding people to groups.
 
-This works with Google and Azure identity providers with the [API integration](/manage/identity-providers/add-an-idp#api-integration) on, which provides the `groupNames` claim.
+This works with Google, Azure, Okta and JumpCloud identity providers with the [API integration](/manage/identity-providers/add-an-idp#api-integration) on, which provides the `groupNames` claim.
 
 1. Set the role mapping to **Raw Expression**:
 
@@ -55,6 +55,8 @@ This works with Google and Azure identity providers with the [API integration](/
    ```
 
    It returns the names of all the user's groups, such as `["Engineering", "IT Admins"]`, and each one is a role.
+
+   For Okta, every user is also in the built-in **Everyone** group. To leave it out, use `groupNames[?@ != 'Everyone']` instead. For JumpCloud, the built-in group is **All Users**: use `groupNames[?@ != 'All Users']`.
 
 2. Turn on [**Create Missing Roles**](/manage/identity-providers/auto-provisioning#create-missing-roles). Pangolin creates a role for every group name that doesn't match a role yet, and adds the user to all of them.
 
@@ -256,7 +258,7 @@ contains(groupNames, '{{orgId}}')
   An expression like `contains(groupNames, 'Admins') && 'Admin'` returns `false` for users outside the group, so they get no roles and aren't added. Add a fallback with `|| 'Member'` if everyone should get a role.
 </Accordion>
 <Accordion title="Groups are IDs, not names">
-  For Google and Azure, `groups` holds group IDs and `groupNames` holds display names. Match names against `groupNames`. For generic OIDC providers, what `groups` holds depends on the provider.
+  For Google, Azure, Okta and JumpCloud, `groups` holds group IDs and `groupNames` holds display names. Match names against `groupNames`. For generic OIDC providers, what `groups` holds depends on the provider.
 </Accordion>
 </AccordionGroup>
 

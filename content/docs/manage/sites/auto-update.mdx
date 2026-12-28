@@ -17,9 +17,13 @@ If you run a site in Docker, Kubernetes, or another container orchestration plat
 
 ## How It Works
 
-When automatic updates are enabled, the site periodically checks for a newer version. If one is available, it downloads the latest release and restarts itself. After the restart, the site reconnects to Pangolin on the new version.
+When automatic updates are enabled, the site checks for a newer version **every 6 hours**. If one is available, it downloads the latest release and restarts itself. After the restart, the site reconnects to Pangolin on the new version.
 
-For safety, Pangolin waits **24 hours** after a release is published before sites pull that version. This gives time for early issues to surface before a fleet of sites updates.
+### 24-Hour Release Delay
+
+For security and stability, a new version is not offered to auto-updating sites until **24 hours** after it is published. If a major problem is found in a new release, this window gives time to pull or fix it before it reaches your sites.
+
+Because of the delay and the 6-hour check interval, a site typically picks up a new release between 24 and 30 hours after it is published. To update sooner, [update the site manually](/manage/sites/update-site).
 
 ## Enable Automatic Updates
 

@@ -1,0 +1,313 @@
+---
+title: "Connect Your Agent"
+description: "Add the Pangolin MCP server to Claude Code, Claude, Cursor, VS Code, Codex, Gemini CLI, and other MCP clients."
+---
+
+Connect an AI agent to your Pangolin and it can look at and change your organizations: find out which sites are offline, publish a web app behind sign-in, give a role access to a server, set up single sign-on, or review access logs. It also gets the [Pangolin docs](/manage/mcp/docs-mcp-server), so it looks things up instead of guessing.
+
+## Your MCP URL
+
+| Pangolin | MCP URL |
+| --- | --- |
+| Pangolin Cloud | `https://api.pangolin.net/v1/mcp` |
+| Self-hosted | Your dashboard URL followed by `/api/v1/integration/mcp`, for example `https://pangolin.example.com/api/v1/integration/mcp` |
+
+The server uses the Streamable HTTP transport. Replace `<MCP URL>` below with yours.
+
+## Add the Server
+
+Most clients sign in through your browser: add the URL, and the first time the agent connects, a Pangolin page opens where you sign in and click **Allow Access**. There's no key to create or paste. To connect without a browser (CI, scripts, headless agents), use an [API key](#sign-in-with-an-api-key) instead.
+
+<Tabs>
+<Tab title="Claude Code">
+
+```bash
+claude mcp add --transport http pangolin <MCP URL>
+```
+
+Then run `/mcp` in Claude Code, select **pangolin**, and choose **Authenticate** to sign in.
+
+Add `--scope user` to use it in every project, or `--scope project` to share it with your team in `.mcp.json`.
+
+</Tab>
+<Tab title="Claude">
+
+In Claude (web or desktop), go to **Settings** → **Connectors** → **Add custom connector**, name it `Pangolin`, and enter your MCP URL. Then click **Connect** to sign in.
+
+<Note>
+Claude connects from Anthropic's servers, so a self-hosted Pangolin must be reachable from the internet for this to work. Claude Code, Cursor, and the other local clients only need to reach it from your computer.
+</Note>
+
+</Tab>
+<Tab title="Cursor">
+
+Add the server to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
+
+```json title="mcp.json"
+{
+  "mcpServers": {
+    "pangolin": {
+      "url": "<MCP URL>"
+    }
+  }
+}
+```
+
+Cursor shows a **Needs login** button next to the server in **Settings** → **MCP**. Click it to sign in.
+
+</Tab>
+<Tab title="VS Code">
+
+Add the server to `.vscode/mcp.json` in your workspace:
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "pangolin": {
+      "type": "http",
+      "url": "<MCP URL>"
+    }
+  }
+}
+```
+
+VS Code asks you to sign in the first time the server starts.
+
+</Tab>
+<Tab title="Codex">
+
+```bash
+codex mcp add pangolin --url <MCP URL>
+codex mcp login pangolin
+```
+
+</Tab>
+<Tab title="Gemini CLI">
+
+```bash
+gemini mcp add --transport http pangolin <MCP URL>
+```
+
+Then run `/mcp auth pangolin` in Gemini CLI to sign in.
+
+</Tab>
+<Tab title="OpenCode">
+
+Add the server to `opencode.json`:
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "pangolin": {
+      "type": "remote",
+      "url": "<MCP URL>"
+    }
+  }
+}
+```
+
+OpenCode opens the sign-in page the first time it connects.
+
+</Tab>
+<Tab title="Windsurf">
+
+Add the server to `~/.codeium/windsurf/mcp_config.json`:
+
+```json title="mcp_config.json"
+{
+  "mcpServers": {
+    "pangolin": {
+      "serverUrl": "<MCP URL>"
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+For any other MCP client, add a remote (HTTP) server with your MCP URL. Pangolin supports OAuth sign-in with dynamic client registration, which most clients handle on their own.
+
+## Signing In
+
+When your agent connects, Pangolin opens a **Connect MCP Client** page in your browser:
+
+1. Sign in to Pangolin if you aren't already, with your password, passkey, two-factor authentication, or identity provider as usual.
+2. Check the organizations listed. The agent works in every organization where you're an admin, with the same permissions you have there in the dashboard.
+3. To let the agent look but not change anything, turn on **Read-Only Access**.
+4. If you're a server admin on a self-hosted server, you can also turn on **Server Admin Access**. See [Server Admin Access](#server-admin-access).
+5. Click **Allow Access**. You're sent back to your agent.
+
+<Warning>
+The agent acts as you, with your admin access. Only allow access for an agent you started and trust. Everything it does is recorded in the [action logs](/manage/analytics/action) under your name.
+</Warning>
+
+Only organization admins and server admins can connect an agent. Access follows your roles, checked on every call: the agent can do only what your roles allow in each organization, and if you stop being an admin of an organization, it loses access to it right away. The agent stays signed in while it's used. If it isn't used for 30 days, it has to sign in again.
+
+Your organizations' security policies apply to the agent as they do to you in the dashboard. If an organization requires two-factor authentication or a password change, the agent can't work in it until you've done that. If it limits how long a session lasts, the agent's access to it ends that long after you signed in to allow it, and the agent has to sign in again.
+
+The agent can also create organizations for you, as you can in the dashboard. You become the owner. If your server only lets server admins create organizations, the same applies to the agent.
+
+### Server Admin Access
+
+Server admins can give an agent server admin access by turning on **Server Admin Access** when they allow it. It's off by default. With it, the agent can also do what you can in **Server Admin**:
+
+- Manage global identity providers and their organization policies.
+- See every user and organization on the server, and delete organizations.
+- Share domains and identity providers between organizations.
+
+It doesn't give the agent access inside organizations you aren't an admin of: it can see they exist, but not read or change their sites, resources, users, or settings.
+
+The [AI agent](/manage/mcp/ai-agent#server-admins) in the dashboard gets server admin access on its own when you're a server admin, because you're already signed in as yourself.
+
+Server admin access only works while you're still a server admin. If that changes, the agent loses it on its next call. To add it to an agent that's already connected, remove the server from your agent and add it again.
+
+<Warning>
+With server admin access, the agent can make changes that affect everyone on your server. Only allow it for an agent you trust as much as yourself.
+</Warning>
+
+## Connected Agents
+
+Every agent you've allowed to connect is listed under **Connected Agents** in your profile:
+
+1. Click your profile menu at the top right of the dashboard.
+2. Select **Connected Agents**.
+
+The menu item only shows when the MCP server is turned on.
+
+| Column | What it shows |
+| --- | --- |
+| **Name** | The name the agent gave when it connected, such as "Claude Code" or "Cursor". |
+| **Access** | **Read-Only** or **Full Access**, as you chose when you allowed it, plus **Server Admin** if you gave it [server admin access](#server-admin-access). |
+| **Connected** | When you allowed it. |
+| **Last Used** | When the agent last used its access, to within a minute. |
+
+Each time you allow an agent, it gets its own row, so the same agent can be listed more than once, for example after you've signed it in again.
+
+### Revoke an Agent's Access
+
+Click **Revoke** next to an agent to end its access right away. Its next call is refused. To use it again, it has to sign in again and you have to allow it again.
+
+Revoke an agent when:
+
+- You no longer use it, or it's connected more than once.
+- You don't recognize it. Agent names come from the agents themselves and aren't verified, so revoke any you don't recognize.
+- You want to change its access, for example from full access to read-only. Revoke it, then connect it again and choose the new access.
+- A device it runs on is lost or shared.
+
+Changing your password or signing out of the dashboard doesn't end an agent's access. Revoke it here.
+
+An agent's access also ends on its own if it isn't used for 30 days. It stops working in an organization when you're no longer an admin there, or when you no longer meet that organization's [security policies](#signing-in).
+
+The list doesn't include the dashboard's [AI agent](/manage/mcp/ai-agent), which only works while you're using it, or [API keys](#sign-in-with-an-api-key), which are managed in the organization's or server's settings.
+
+## Sign In with an API Key
+
+For agents that run without a browser, use an [Integration API key](/manage/integration-api#make-your-first-request) instead of signing in. The key's organizations and permissions limit what the agent can do, so you can give it only what it needs.
+
+Send the key in the `Authorization` header:
+
+<Tabs>
+<Tab title="Claude Code">
+
+```bash
+claude mcp add --transport http pangolin <MCP URL> \
+  --header "Authorization: Bearer <API key>"
+```
+
+</Tab>
+<Tab title="Cursor">
+
+```json title="mcp.json"
+{
+  "mcpServers": {
+    "pangolin": {
+      "url": "<MCP URL>",
+      "headers": {
+        "Authorization": "Bearer <API key>"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab title="VS Code">
+
+```json title=".vscode/mcp.json"
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "pangolin-key",
+      "description": "Pangolin API key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "pangolin": {
+      "type": "http",
+      "url": "<MCP URL>",
+      "headers": {
+        "Authorization": "Bearer ${input:pangolin-key}"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab title="Codex">
+
+```bash
+export PANGOLIN_API_KEY=<API key>
+codex mcp add pangolin --url <MCP URL> --bearer-token-env-var PANGOLIN_API_KEY
+```
+
+</Tab>
+<Tab title="Gemini CLI">
+
+```bash
+gemini mcp add --transport http pangolin <MCP URL> \
+  --header "Authorization: Bearer <API key>"
+```
+
+</Tab>
+</Tabs>
+
+## Connection Options
+
+Add these to the end of your MCP URL to change what one connection can do:
+
+| Option | Effect |
+| --- | --- |
+| `?readonly=true` | Only tools that read are offered. The agent can look but not change anything. |
+| `?generic=false` | Leaves out the [generic API tools](/manage/mcp/pangolin-mcp-server#generic-api-tools), so the agent only sees the product tools. |
+
+For example, a read-only connection in Claude Code:
+
+```bash
+claude mcp add --transport http pangolin-readonly "<MCP URL>?readonly=true"
+```
+
+## Try It
+
+Once it's connected, ask your agent something about your Pangolin, for example:
+
+- "Which of my sites are offline, and since when?"
+- "Publish the web app on port 8080 on my home server at app.example.com, with sign-in."
+- "Give the Engineering role access to the server at 10.0.1.20."
+- "Set up Google sign-in for my organization."
+- "Why was alice@example.com denied access to the wiki this morning?"
+
+Agents that support MCP prompts also get ready-made workflows, such as **Publish a web app with sign-in** and **Review security settings**. See [Prompts](/manage/mcp/pangolin-mcp-server#prompts).
+
+## Troubleshooting
+
+- **The sign-in page says only organization admins can connect.** Your account isn't an admin of any organization. Ask an admin to give you an admin role, or use an [API key](#sign-in-with-an-api-key). Server admins can connect with [server admin access](#server-admin-access).
+- **The agent says global identity providers need a server admin.** Your server uses global identity providers. If you're a server admin, connect again with [server admin access](#server-admin-access), or use a root API key.
+- **The agent says an organization's security requirements aren't met.** The organization requires two-factor authentication, a recent password, or a shorter session. Fix it in the dashboard, then remove the server from your agent and add it again so it signs in again.
+- **The agent can't find an organization.** It only sees organizations where you're an admin, or the ones the API key can access.
+- **A tool says it's a paid feature.** Some tools need Pangolin Cloud or the [Enterprise Edition](/self-host/enterprise-edition). On the Community Edition the agent tells you which feature it needs.
+- **The client can't connect at all to a self-hosted Pangolin.** Check that the MCP server isn't turned off with `mcp.enabled: false` in [`config.yml`](/self-host/advanced/config-file#mcp-server), and that your agent can reach your dashboard URL.

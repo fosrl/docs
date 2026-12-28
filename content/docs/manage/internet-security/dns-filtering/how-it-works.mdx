@@ -29,7 +29,7 @@ flowchart TD
 
 - **Allow lists win.** A domain on an allow list on any of the device's roles is never blocked, even if a built-in category or a block list on another role includes it.
 - **Subdomains are covered.** Blocking `example.com` blocks `ads.example.com` too. Allowing `music.example.com` lets just that name (and its subdomains) through while the rest of `example.com` stays blocked.
-- **Filtering comes before match domains.** If the client has [match domains](/manage/clients/dns#match-domains) set, names outside them normally go straight to the system's DNS. Blocked names are refused first, so match domains don't create a way around filtering.
+- **Filtering comes before Match and Route Names.** If the client has names listed in [Match and Route Names](/manage/clients/dns#match-and-route-names), names outside the list normally go straight to the system's DNS. Blocked names are refused first, so the list doesn't create a way around filtering.
 - **Blocked answers are `NXDOMAIN`.** Apps see the domain as nonexistent. For lists that use the [placeholder page](/manage/internet-security/dns-filtering/placeholder-page), browsers are sent to a page that explains the block instead.
 
 ## Requirements

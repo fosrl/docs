@@ -1,32 +1,119 @@
 ---
-title: "DNS Cache"
-description: "What is a DNS cache and how to manage it with private resources"
+title: "Private Placeholder Screen and DNS Cache"
+description: "Why you see the Private Placeholder Screen for a private HTTP resource even while the Pangolin client is connected, why it works in one browser but not another, and how to fix it by clearing the DNS cache or checking access"
 ---
 
-## What is a DNS Cache?
-A DNS cache is a temporary storage of DNS records that allows for faster resolution of domain names to IP addresses. When a user visits a website, their device queries the DNS server to resolve the domain name to an IP address. The DNS cache stores this information so that subsequent requests for the same domain can be resolved more quickly without needing to query the DNS server again.
+You see the **Private Placeholder Screen** ("This domain is being used on a private resource. Please connect using the Pangolin client to access this resource.") when you open a [private HTTP resource](/manage/resources/private/private-http) and your device reaches the public Pangolin server instead of the resource.
 
-## Why you might see the placeholder page?
-If you are seeing a placeholder page instead of the expected content, it could be due to a DNS cache issue. This can happen if the DNS cache has stored outdated or incorrect information about the domain name, leading to the wrong IP address being resolved.
+If the client is connected and you still see this screen, the cause is nearly always one of two things:
 
-## How to clear my browser's DNS cache?
-**On most browsers, closing it completely and reopening it will clear the DNS cache.** However, if you want to manually clear the DNS cache without closing the browser, you can follow these steps:
+1. **A DNS cache (most common).** Your browser or operating system remembers the public address from a visit before you connected. This is why it often **works in one browser but not in another**, or works in a private window but not a normal one.
+2. **No access (less common).** Your user doesn't have access to the resource, so the client has no private address for it.
 
-### Chrome:
-  1. Open a new tab and type `chrome://net-internals/#dns` in the address bar.
-  2. Click on the "Clear host cache" button.
+The resource itself is almost never misconfigured. Work through the two checks below.
 
-### Firefox:
-  1. Open a new tab and type `about:networking#dns` in the address bar.
-  2. Click on the "Clear DNS Cache" button.
+<Tip>
+**Quick fix:** fully quit the browser (all windows, not just the tab) and open it again, then go back to the URL. If that doesn't work, follow [Clear the DNS Cache](#clear-the-dns-cache).
+</Tip>
 
-### Safari:
-  1. Open Safari and go to the "Safari" menu.
-  2. Select "Settings" and then go to the "Advanced" tab.
-  3. Check the box that says "Show Develop menu in menu bar".
-  4. Close the preferences window and go to the "Develop" menu.
-  5. Select "Empty Caches".
+## Why This Happens
 
-### Edge:
-  1. Open a new tab and type `edge://net-internals/#dns` in the address bar.
-  2. Click on the "Clear host cache" button.
+A private HTTP resource uses a real hostname, such as `app.example.com`, on one of your Pangolin domains. That hostname has **two answers**:
+
+- **In public DNS**, it points to your Pangolin server's public IP. Pangolin needs this public record to get a valid TLS certificate for the hostname. Anyone who looks it up without the client gets this answer, and the Pangolin server shows the Private Placeholder Screen instead of the app. This is how the resource stays private: the app is never reachable from the internet.
+- **Inside the Pangolin client**, it points to a private overlay address. Only connected clients whose user has access get this answer, and their traffic goes through the tunnel to the site.
+
+Which answer you get depends on whether the lookup reaches the Pangolin client's resolver. The catch is that devices don't look up a hostname every time you open it. The browser and the operating system each **cache** the answer for a while and reuse it, and browsers also keep connections open to the address they last used.
+
+So if you opened the URL **before** connecting the client (or while it was off, or on another network), you got the public answer, and it was cached. After you connect, the browser keeps using the cached public IP and keeps showing the placeholder, even though the client is ready to answer with the private address.
+
+### Why it works in one browser but not another
+
+Each browser has its own DNS cache and its own open connections. A browser you used to visit the URL before connecting still holds the public answer. A browser you hadn't used for that URL, or a new private window, starts with an empty cache, looks the name up fresh through the client, and works.
+
+If the resource works in one browser or a private window, that confirms it's a cache. The resource and your access are fine; clear the cache in the browser that fails.
+
+The reverse also happens: after you disconnect, a cache may hold the private address for up to 5 minutes, so the hostname times out instead of showing the placeholder.
+
+## Clear the DNS Cache
+
+Close the browser completely and reopen it. This clears most browser DNS caches. On macOS, quit the browser with **Cmd+Q**; closing the window leaves it running.
+
+If that doesn't fix it, clear the browser's cache by hand:
+
+<Tabs>
+<Tab title="Chrome / Edge / Brave">
+  1. Go to `chrome://net-internals/#dns` (Edge: `edge://net-internals/#dns`) and click **Clear host cache**.
+  2. Go to `chrome://net-internals/#sockets` (Edge: `edge://net-internals/#sockets`) and click **Flush socket pools** to drop connections to the old IP.
+</Tab>
+<Tab title="Firefox">
+  Go to `about:networking#dns` and click **Clear DNS Cache**.
+</Tab>
+<Tab title="Safari">
+  Quit Safari completely (**Cmd+Q**) and reopen it. Safari uses the macOS resolver, so also flush the operating system cache below.
+</Tab>
+</Tabs>
+
+Then flush the operating system's cache:
+
+<Tabs>
+<Tab title="macOS">
+  ```bash
+  sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+  ```
+</Tab>
+<Tab title="Windows">
+  ```powershell
+  ipconfig /flushdns
+  ```
+</Tab>
+<Tab title="Linux (systemd-resolved)">
+  ```bash
+  resolvectl flush-caches
+  ```
+</Tab>
+</Tabs>
+
+To avoid this in the future, connect the client before you open private HTTP resources.
+
+## Check That the User Has Access
+
+If the placeholder shows in every browser and in a private window, even after clearing caches, check that the user has access to the resource. Without access, the client has no private record for the hostname, so the lookup falls through to public DNS and returns the placeholder.
+
+Check it from the user's point of view:
+
+- **In the Pangolin client:** open the [Resources list](/manage/client-resources) in the app (menu bar or system tray on desktop, **Resources** tab on mobile) while signed in as that user, in the right organization. The private HTTP resource should be listed.
+- **In the dashboard:** sign in as that user and open the [Resource Launcher](/manage/resource-launcher). It lists every resource the user can access.
+
+If the resource isn't listed, grant access to the user or one of their roles in the resource's [access settings](/manage/resources/private/authentication). Also check that the client is signed in to the organization that owns the resource.
+
+## Other Causes
+
+If the resource is listed for the user and clearing caches doesn't help, the lookup is going somewhere other than the Pangolin resolver:
+
+- **Browser secure DNS (DNS over HTTPS).** A browser set to its own DoH provider never asks the Pangolin resolver, so it always gets the public answer. Clearing the cache won't help; change the browser setting. See [Browser Secure DNS](/manage/clients/dns#browser-secure-dns-doh).
+- **Match and Route Names.** If the client has names listed and none of them includes the hostname, the lookup goes to system DNS. See [Match and Route Names](/manage/clients/dns#match-and-route-names).
+- **Override DNS is off.** The operating system never asks the Pangolin resolver. See [Override DNS](/manage/clients/dns#override-dns-enable-aliases).
+- **An exit node is active** with [Exit Nodes Take Precedence](/manage/clients/dns#exit-nodes-take-precedence-over-resources) turned on.
+
+To find where the lookup goes wrong, run the checks in [Checking That It Works](/manage/resources/private/private-http#checking-that-it-works).
+
+## FAQ
+
+<AccordionGroup>
+<Accordion title="It works in Chrome but not in Safari (or the other way around). Why?">
+  Each browser caches DNS separately. The failing browser cached the public address from before the client connected. Quit and reopen it, or clear its cache using the steps above. See [Why it works in one browser but not another](#why-it-works-in-one-browser-but-not-another).
+</Accordion>
+<Accordion title="It works in a private or incognito window but not a normal one. Why?">
+  A private window starts with an empty DNS cache, so it asks the client and gets the private address. The normal window is still using a cached public answer. Quit and reopen the browser.
+</Accordion>
+<Accordion title="It works for one user but not another. Why?">
+  If it fails in every browser for that user, check their access: the resource should be in their client's Resources list and in the Resource Launcher when signed in as them. See [Check That the User Has Access](#check-that-the-user-has-access).
+</Accordion>
+<Accordion title="Is my resource misconfigured?">
+  Almost never. The placeholder means the request reached the public Pangolin server, not the site, so the problem is name resolution on the device or access, not the resource's destination. If the hostname resolves to the private address and the request times out or returns a gateway error instead, check the resource's [destination](/manage/resources/private/destinations).
+</Accordion>
+<Accordion title="Can I turn off the placeholder?">
+  On self-hosted deployments you can set [`flags.disable_private_http_placeholder`](/self-host/advanced/config-file). This doesn't fix caching, and it can prevent Pangolin from issuing certificates for private HTTP hostnames.
+</Accordion>
+</AccordionGroup>

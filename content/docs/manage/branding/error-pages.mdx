@@ -1,0 +1,105 @@
+---
+title: "Error Pages"
+description: "Show your name, logo, colors and a support contact on the error pages Pangolin shows for your resources"
+---
+<Note>
+Error page branding is server-wide, set in `privateConfig.yml`. It's only available in self-hosted [Enterprise Edition](/self-host/enterprise-edition) with a valid license. Organization branding doesn't apply to error pages. See [Understanding Branding](/manage/branding/understanding-branding) for how server-wide and organization branding differ.
+</Note>
+
+Pangolin shows an [error page](/manage/resources/public/error-pages) when a resource's application can't be reached, when a request is blocked, and when no resource matches the address. Error page branding uses the server-wide [application name](/manage/branding/app-name), [logos](/manage/branding/logos) and [colors](/manage/branding/colors) you already set, plus a few settings of its own under `error_pages`.
+
+```yaml title="privateConfig.yml"
+branding:
+  app_name: "Acme Access"
+
+  logo:
+    light_path: "/branding/logo-light.svg"
+    dark_path: "/branding/logo-dark.svg"
+
+  colors:
+    light:
+      primary: "hsl(221, 83%, 53%)"
+    dark:
+      primary: "hsl(217, 91%, 60%)"
+
+  error_pages:
+    show_logo: true
+    hide_powered_by: false
+    support:
+      text: "Contact the Acme IT help desk"
+      href: "mailto:it@acme.example"
+```
+
+## What Changes
+
+| Part of the page | Branded | Default |
+| --- | --- | --- |
+| Header | Your logo, or your application name as text if you set no logo | The Pangolin word mark |
+| Help text | Names your application, such as "Acme Access reached the site, but…" | Names Pangolin |
+| Colors | Your server-wide colors (see [Colors](#colors)) | Pangolin's colors |
+| Support line | Your text and link under "What can I do?" | None |
+| Footer | "Powered by Acme Access", or nothing if hidden | "Powered by Pangolin" |
+
+### Logos
+
+Error pages are shown on your resources' own domains, which can't load files from the Pangolin dashboard. So Pangolin embeds local logo files into the page itself. Local files must be one of SVG, PNG, JPEG, WebP, GIF or ICO, and no larger than 256 KB. Larger files and other types are skipped with a warning in the Pangolin log.
+
+A logo path can also be a full `https://` URL. The visitor's browser loads it directly, so it must be publicly reachable.
+
+### Colors
+
+Error pages use these keys from your server-wide `colors`, for light and dark mode:
+
+| Key | Used for |
+| --- | --- |
+| `primary` | The "Try again" button |
+| `primary-foreground` | The text on the "Try again" button |
+| `background` | The page background |
+| `foreground` | Headings and text |
+| `muted-foreground` | Secondary text |
+| `border` | Borders around the status table |
+| `accent` | The hover color of the theme toggle |
+
+Values must be plain CSS colors. A value with other characters, such as `;` or `}`, is skipped with a warning in the Pangolin log.
+
+## Reference
+
+These settings go under `branding.error_pages`. All of them are optional.
+
+<ResponseField name="error_pages" type="object">
+  <Expandable title="properties">
+    <ResponseField name="show_logo" type="boolean">
+      Set to `false` to show no logo or name in the error page header.
+
+      **Default**: `true`
+    </ResponseField>
+
+    <ResponseField name="hide_powered_by" type="boolean">
+      Hides the "Powered by" line on error pages. Overrides the server-wide [`hide_powered_by`](/manage/branding/footer-and-powered-by#reference) for error pages only, in either direction.
+
+      **Default**: the value of `hide_powered_by`
+    </ResponseField>
+
+    <ResponseField name="support" type="object">
+      A line shown under "What can I do?", such as a help desk contact.
+
+      <Expandable title="properties">
+        <ResponseField name="text" type="string" required>
+          The text to show.
+
+          **Example**: `"Contact the Acme IT help desk"`
+        </ResponseField>
+
+        <ResponseField name="href" type="string">
+          Makes the text a link. Must start with `https://`, `http://`, `mailto:` or `tel:`; other values show the text without a link.
+
+          **Example**: `"mailto:it@acme.example"`
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Applying Changes
+
+Pangolin reads the error page branding when it first shows an error page after starting, so restart Pangolin after changing it. If the license stops being valid, error pages go back to Pangolin's default look within a minute.

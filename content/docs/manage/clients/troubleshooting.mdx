@@ -24,3 +24,13 @@ If the message does not clear, make sure your Pangolin server is reachable from 
 <Note>
 The health check only confirms that the app can reach your Pangolin server over HTTPS. It does not check whether a tunnel can be established. The app checks that when you select **Connect**.
 </Note>
+
+## Private Placeholder Screen While Connected
+
+If a [private HTTP resource](/manage/resources/private/private-http) shows the **Private Placeholder Screen** ("This domain is being used on a private resource...") even though the client is connected, it is almost always a DNS cache. You opened the URL before connecting, and the browser or operating system is still using the public IP it cached then. This is why it can work in one browser, or in a private window, but not in another.
+
+Fully quit and reopen the browser. If that doesn't help, clear the browser and OS DNS caches.
+
+If it fails in every browser, check that the user has access: the resource should appear in the [Resources list in the client](/manage/client-resources) and in the [Resource Launcher](/manage/resource-launcher) when signed in as that user.
+
+See [Private Placeholder Screen and DNS Cache](/manage/dns-cache) for the full explanation and steps.

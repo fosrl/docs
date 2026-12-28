@@ -1,0 +1,84 @@
+---
+title: "Custom CSS"
+description: "Restyle Pangolin's authentication pages with your own stylesheet"
+---
+<Note>
+Custom CSS is only available in self-hosted [Enterprise Edition](/self-host/enterprise-edition), both server-wide and per organization. See [Understanding Branding](/manage/branding/understanding-branding) for how the two differ.
+</Note>
+
+Custom CSS lets you change more than the [colors](/manage/branding/colors) and [logos](/manage/branding/logos) settings cover: fonts, borders, shadows, button shapes and backgrounds.
+
+## Server-Wide CSS
+
+The server-wide stylesheet is added to every authentication page: the dashboard login, signup and password reset pages, organization login pages, and resource authentication pages. It isn't added to the dashboard itself or to error pages.
+
+Use a YAML block scalar (`|`) to write the CSS across multiple lines:
+
+```yaml title="privateConfig.yml"
+branding:
+  auth_page_custom_css: |
+    .auth-layout {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+
+    .auth-layout h3 {
+      font-family: "Georgia", serif;
+      letter-spacing: 0.02em;
+    }
+
+    .auth-layout button {
+      border-radius: 9999px;
+    }
+```
+
+<ResponseField name="auth_page_custom_css" type="string">
+  A stylesheet added to every authentication page. Maximum 100,000 characters.
+</ResponseField>
+
+## Organization CSS
+
+Paste a stylesheet into the **Custom CSS** field in the organization's settings under **Authentication Pages** → **Custom Branding** to restyle that organization's login page and resource authentication pages. Clearing the field removes it. The field accepts up to 100,000 characters.
+
+If a server-wide stylesheet is also set, both are loaded, and the organization's CSS comes after it.
+
+The organization login page and resource authentication pages wrap their content (the logo, sign-in card and links) in an element with the class `.branded-auth-surface`. The CSS you enter is added to the whole page and isn't scoped automatically, so start your selectors with `.branded-auth-surface` to style only the login content and leave the rest of the page (the theme switcher and footer) alone.
+
+```css
+/* Sign-in card */
+.branded-auth-surface .rounded-lg.border {
+  border-width: 2px;
+  border-radius: 1rem;
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.15);
+}
+
+/* Card title */
+.branded-auth-surface h3 {
+  font-family: "Georgia", serif;
+  font-size: 1.75rem;
+}
+
+/* Buttons */
+.branded-auth-surface button {
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Inputs */
+.branded-auth-surface input {
+  border-radius: 0.75rem;
+}
+
+/* Dark mode overrides */
+.dark .branded-auth-surface .rounded-lg.border {
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.5);
+}
+```
+
+<Tip>
+To change the accent color of buttons and links, use the organization's [Primary Color](/manage/branding/colors#organization-primary-color) setting instead of CSS. It sets the `--primary` variable on `.branded-auth-surface` directly, so it takes priority over a `--primary` value in your stylesheet.
+</Tip>
+
+<Warning>
+The pages use utility classes (such as `.rounded-lg` above) that can change between Pangolin releases. Prefer element selectors and `.branded-auth-surface` or `.auth-layout`, and check your styles after upgrading.
+</Warning>

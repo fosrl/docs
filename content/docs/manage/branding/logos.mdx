@@ -1,0 +1,88 @@
+---
+title: "Logos"
+description: "Show your own logo in the dashboard, on login pages and on error pages"
+---
+<Note>
+Logos can be set server-wide in `privateConfig.yml` (self-hosted [Enterprise Edition](/self-host/enterprise-edition)) and per organization in the dashboard (Pangolin Cloud and self-hosted Enterprise Edition). See [Understanding Branding](/manage/branding/understanding-branding) for how the two differ.
+</Note>
+
+## Server-Wide Logo
+
+The server-wide logo replaces the Pangolin logo in the dashboard's navigation bar, on every authentication page and on [error pages](/manage/branding/error-pages). You can set a different file for light and dark mode.
+
+```yaml title="privateConfig.yml"
+branding:
+  logo:
+    light_path: "/branding/logo-light.svg"
+    dark_path: "/branding/logo-dark.svg"
+    auth_page:
+      width: 200
+      height: 60
+    navbar:
+      width: 140
+      height: 40
+```
+
+Paths are relative to the container's `/app/public` folder, so [mount your logo files](/manage/branding/understanding-branding#mounting-branding-assets) there first.
+
+### Reference
+
+<ResponseField name="logo" type="object">
+  <Expandable title="properties">
+    <ResponseField name="light_path" type="string">
+      The logo used in light mode.
+
+      **Example**: `"/branding/logo-light.svg"`
+    </ResponseField>
+
+    <ResponseField name="dark_path" type="string">
+      The logo used in dark mode.
+
+      **Example**: `"/branding/logo-dark.svg"`
+    </ResponseField>
+
+    <ResponseField name="auth_page" type="object">
+      The size of the logo on authentication pages, such as the login and signup pages.
+
+      <Expandable title="properties">
+        <ResponseField name="width" type="integer">
+          Width in pixels.
+        </ResponseField>
+
+        <ResponseField name="height" type="integer">
+          Height in pixels.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="navbar" type="object">
+      The size of the logo in the dashboard's navigation bar.
+
+      <Expandable title="properties">
+        <ResponseField name="width" type="integer">
+          Width in pixels.
+        </ResponseField>
+
+        <ResponseField name="height" type="integer">
+          Height in pixels.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Organization Logo
+
+An organization can show its own logo at the top of the sign-in card on its login page and its resources' authentication pages. Set it in the organization's settings under **Authentication Pages** → **Custom Branding**.
+
+<ResponseField name="Logo URL" type="string">
+  In Pangolin Cloud, enter a publicly accessible image URL. In self-hosted Enterprise Edition, you can also enter a local path to an image you've [mounted into the container](/manage/branding/understanding-branding#mounting-branding-assets), such as `/branding/acme-logo.svg`. Leave it empty to show no logo.
+</ResponseField>
+
+<ResponseField name="Width (px) / Height (px)" type="integer">
+  The size the logo is displayed at, in pixels.
+
+  **Default**: `100` × `100`
+</ResponseField>
+
+The organization logo replaces the server-wide logo on that organization's pages only. The organization logo isn't used on error pages.

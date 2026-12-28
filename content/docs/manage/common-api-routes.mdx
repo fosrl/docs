@@ -11,6 +11,8 @@ This guide is a **minimal** walkthrough for creating core Pangolin components (s
 
 OpenAPI-compliant documentation is available at https://api.pangolin.net/v1/openapi.json and https://api.pangolin.net/v1/openapi.yaml
 
+The paths below are relative to your API URL: `https://api.pangolin.net/v1` on Pangolin Cloud, or your dashboard URL followed by `/api/v1/integration` when self-hosted. For example, `PUT /org/{orgId}/site` on a self-hosted server is `PUT https://pangolin.example.com/api/v1/integration/org/{orgId}/site`. See [Your API URL](/manage/integration-api#your-api-url).
+
 ## What is an identifier?
 
 In the Pangolin app, sites, public resources, private resources, and clients have an **Identifier**. In the API, this value is called `niceId`.

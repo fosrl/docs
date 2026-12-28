@@ -82,7 +82,7 @@ Use Service annotations when the resource definition should live next to the Kub
   Paste YAML into **Settings > Blueprints** in the Pangolin dashboard.
 
   <Frame>
-    <img src="/images/create_blueprint.png" alt="Blueprint creation page in the Pangolin dashboard" width="400"/>
+    <img src="/images/create_blueprint.webp" alt="Blueprint creation page in the Pangolin dashboard" width="400"/>
   </Frame>
 </Card>
 
@@ -136,17 +136,17 @@ Use Service annotations when the resource definition should live next to the Kub
 
   **Using an Integration API key**
 
-  For non-interactive automation, pass an Integration API key, API endpoint, and organization ID together:
+  For non-interactive automation, pass an Integration API key, your [API URL](/manage/integration-api#your-api-url), and organization ID together:
 
   ```bash
   pangolin apply blueprint \
     --file /path/to/blueprint.yaml \
     --api-key <api_key_id.api_key_secret> \
-    --endpoint https://api.example.com \
+    --endpoint https://pangolin.example.com/api/v1/integration \
     --org <org_id>
   ```
 
-  For Pangolin Cloud, use `https://api.pangolin.net` as the endpoint. For self-hosted Pangolin, use your API host, for example `https://api.your-domain.com`. See [Integration API](/manage/integration-api) for creating API keys and enabling the API on self-hosted deployments.
+  For Pangolin Cloud, use `https://api.pangolin.net` as the endpoint. For self-hosted Pangolin, use your dashboard URL followed by `/api/v1/integration`, as above. This needs Pangolin CLI 1.11.0 or later. See [Integration API](/manage/integration-api) for creating API keys.
 
   You can also pipe a blueprint through stdin. When using stdin, provide `--name` because there is no filename to derive it from:
 
@@ -202,6 +202,16 @@ A dialog shows the generated YAML. **Copy** it to the clipboard or **Download** 
 <Note>
 Passwords, PINs, and basic auth credentials are never written into the export. If the resource uses any of them, the YAML includes a `#` comment reminding you to set them again after you apply the blueprint. Shared [resource policies](/manage/resources/public/resource-policies) are referenced by identifier (`policy: <policy-id>`) rather than inlined.
 </Note>
+
+### Export Everything on a Site
+
+To export all the public and private resources on one site into a single file:
+
+1. Open the **Sites** table.
+2. Click the three-dot menu (`⋯`) on the site row.
+3. Select **Export Resources as Blueprint**.
+
+A public resource is included if it has a target on the site, and the export contains the whole resource, including any targets on other sites. The same notes about passwords, PINs, and basic auth apply.
 
 On a self-hosted instance, you can export every resource at once with the [`pangctl export-blueprints`](/self-host/advanced/container-cli-tool#export-blueprints) command.
 
@@ -485,6 +495,7 @@ public-resources:
     name: AI Gateway
     mode: inference
     full-domain: ai.example.com
+    ai-translation: true
     ai-providers:
       - provider: openai-prod
         access-mode: select
@@ -496,12 +507,16 @@ public-resources:
       - amount: 100
         unit: usd
         period: monthly
-        enforcement: hard
+    ai-guardrails:
+      secrets:
+        action: block
 ```
 
 - `ai-providers` references AI providers by their identifier and is only allowed when `mode: inference`.
+- `ai-translation: true` turns on [API translation](/manage/ai/api-translation), so clients can use any supported API format with any attached provider. It defaults to `false` in blueprints and is only allowed when `mode: inference`.
 - `access-mode: select` limits the resource to the listed `models`, which must already be on the provider's allow list. `access-mode: inherit` uses the provider's own allow and block lists. See [Model Routing](/manage/ai/providers/model-routing) for details.
 - `ai-budget` is a list of spend or usage limits enforced on the resource. Only one budget per `unit`/`period` combination is allowed.
+- `ai-guardrails` checks requests for secrets, personal data, and custom patterns. See [Guardrails](/manage/ai/guardrails#blueprints).
 
 ## Private Resources
 
@@ -686,7 +701,7 @@ networks:
 This creates a single Pangolin resource with multiple targets:
 
 <Frame caption="Pangolin UI showing Docker Compose blueprint example">
-  <img src="/images/docker-compose-blueprint-example.png" alt="Example resource"/>
+  <img src="/images/docker-compose-blueprint-example.webp" alt="Example resource"/>
 </Frame>
 
 ### Container Label Behavior
@@ -1065,6 +1080,13 @@ public-resources:
         Container label: `pangolin.public-resources.web-app.labels[0]=production`
       </ResponseField>
 
+      <ResponseField name="ai-translation" type="boolean" default="false">
+        Turns on [API translation](/manage/ai/api-translation) for an [AI Gateway](/manage/ai/overview) resource, so clients can use any supported API format with any attached provider. Only allowed when `mode: inference`.
+
+        YAML: `ai-translation: true`  
+        Container label: `pangolin.public-resources.ai-gateway.ai-translation=true`
+      </ResponseField>
+
       <ResponseField name="ai-providers" type="array of objects">
         AI providers attached to an [AI Gateway](/manage/ai/overview) resource. Only allowed when `mode: inference`.
 
@@ -1146,16 +1168,6 @@ public-resources:
             Container label: `pangolin.public-resources.ai-gateway.ai-budget[0].period=monthly`
           </ResponseField>
 
-          <ResponseField name="enforcement" type="string">
-            What happens once the budget is exceeded. `hard` blocks further requests; `soft` allows them to continue.
-
-            **Options**: `hard`, `soft`  
-            **Default**: `hard`
-
-            YAML: `enforcement: hard`  
-            Container label: `pangolin.public-resources.ai-gateway.ai-budget[0].enforcement=hard`
-          </ResponseField>
-
           <ResponseField name="enabled" type="boolean">
             Enables or disables this budget.
 
@@ -1163,6 +1175,51 @@ public-resources:
 
             YAML: `enabled: true`  
             Container label: `pangolin.public-resources.ai-gateway.ai-budget[0].enabled=true`
+          </ResponseField>
+        </Expandable>
+      </ResponseField>
+
+      <ResponseField name="ai-guardrails" type="object">
+        Checks run on requests to an [AI Gateway](/manage/ai/overview) resource. Leaving it out removes the resource's guardrail. Requires a plan or license that includes [guardrails](/manage/ai/guardrails).
+
+        YAML: `ai-guardrails: { secrets: { action: block } }`  
+        Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.secrets.action=block`
+
+        <Expandable title="AI guardrails object">
+          <ResponseField name="enabled" type="boolean">
+            Enables or disables the guardrail.
+
+            **Default**: `true`
+
+            YAML: `enabled: true`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.enabled=true`
+          </ResponseField>
+
+          <ResponseField name="secrets" type="object">
+            Secrets detection. Set `action` to one of the options below. Adding the object turns detection on unless it sets `enabled: false`.
+
+            **Options**: `block`, `redact`, `detect`  
+            **Default**: `block`
+
+            YAML: `secrets: { action: redact }`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.secrets.action=redact`
+          </ResponseField>
+
+          <ResponseField name="pii" type="array of objects">
+            Built-in detectors. Each entry needs a `type` and an `action`, and can set `pattern` and `allowed-values`. List each type once.
+
+            **Types**: `EMAIL`, `PHONE_NUMBER`, `US_SSN`, `CREDIT_CARD`, `IP_ADDRESS`  
+            **Actions**: `block`, `redact`, `detect`
+
+            YAML: `pii: [{ type: EMAIL, action: redact }]`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.pii[0].type=EMAIL`
+          </ResponseField>
+
+          <ResponseField name="regex" type="array of objects">
+            Up to 100 custom patterns. Each entry needs a `name` and a `pattern` in RE2 syntax. Optional fields are `flags` (any of `i`, `m`, `s`), `action` (default `block`), `redaction-strategy` (`replace`, `mask` or `hash`, default `replace`), `entity-type` (the redaction label), and `allowed-values`.
+
+            YAML: `regex: [{ name: Customer ID, pattern: "CUST-[0-9]+", action: redact }]`  
+            Container label: `pangolin.public-resources.ai-gateway.ai-guardrails.regex[0].name=Customer ID`
           </ResponseField>
         </Expandable>
       </ResponseField>
@@ -1188,6 +1245,15 @@ public-resources:
 
         YAML: `forward-identity-headers: false`  
         Container label: `pangolin.public-resources.web-app.forward-identity-headers=false`
+      </ResponseField>
+
+      <ResponseField name="request-logging" type="boolean">
+        Records each request to this resource in the [request logs](/manage/analytics/request). Set to `false` to stop. Doesn't apply to TCP or UDP resources.
+
+        **Default**: `true`
+
+        YAML: `request-logging: false`  
+        Container label: `pangolin.public-resources.web-app.request-logging=false`
       </ResponseField>
 
       <ResponseField name="load-balancing-strategy" type="string">
@@ -1920,6 +1986,15 @@ private-resources:
         Container label: `pangolin.private-resources.internal-net.disable-icmp=false`
       </ResponseField>
 
+      <ResponseField name="jit" type="boolean">
+        Clients connect to this resource's sites on first use instead of when they connect. See [Connect Just in Time](/manage/resources/private/destinations#connect-just-in-time). Ignored for AI gateway and exit node resources.
+
+        **Default**: `false`
+
+        YAML: `jit: true`  
+        Container label: `pangolin.private-resources.internal-net.jit=true`
+      </ResponseField>
+
       <ResponseField name="alias" type="string">
         Internal DNS alias for the resource. Must be a fully qualified domain name and may include wildcards (`*`, `?`), e.g. `example.com`, `*.example.com`, or `host-0?.example.internal`. Required when `mode: host` and `destination` is a domain.
 
@@ -1970,6 +2045,13 @@ private-resources:
         Container label: `pangolin.private-resources.internal-net.labels[0]=production`
       </ResponseField>
 
+      <ResponseField name="ai-translation" type="boolean" default="false">
+        Turns on [API translation](/manage/ai/api-translation) for an [AI Gateway](/manage/ai/overview) resource. Only allowed when `mode: inference`.
+
+        YAML: `ai-translation: true`  
+        Container label: `pangolin.private-resources.ai-gateway.ai-translation=true`
+      </ResponseField>
+
       <ResponseField name="ai-providers" type="array of objects">
         AI providers attached to an [AI Gateway](/manage/ai/overview) resource. Only allowed when `mode: inference`. Same shape as `ai-providers` on [public resources](#public-resource-object-public-resources).
 
@@ -1986,6 +2068,13 @@ private-resources:
 
         YAML: `ai-budget: [{ amount: 100, unit: usd, period: monthly }]`  
         Container label: `pangolin.private-resources.ai-gateway.ai-budget[0].amount=100`
+      </ResponseField>
+
+      <ResponseField name="ai-guardrails" type="object">
+        Checks run on requests to an [AI Gateway](/manage/ai/overview) resource. Leaving it out removes the resource's guardrail. Same shape as `ai-guardrails` on [public resources](#public-resource-object-public-resources).
+
+        YAML: `ai-guardrails: { secrets: { action: block } }`  
+        Container label: `pangolin.private-resources.ai-gateway.ai-guardrails.secrets.action=block`
       </ResponseField>
     </Expandable>
   </ResponseField>
@@ -2193,6 +2282,10 @@ In `cidr` mode, `destination` must be a valid CIDR block such as `10.0.0.0/24`.
 ### "'ai-providers' can only be set when mode is 'inference'"
 
 `ai-providers` is only valid on public or private resources with `mode: inference`.
+
+### "'ai-translation' can only be enabled when mode is 'inference'"
+
+`ai-translation: true` is only valid on public or private resources with `mode: inference`.
 
 ### "When mode is 'inference', 'targets' must not be provided"
 

@@ -1,0 +1,88 @@
+---
+title: "Shadow AI Overview"
+description: "Find, block, guard, and route the AI apps people run on their own devices, without a browser extension or a separate agent"
+---
+
+<Note>
+Blocking apps is available in every edition. Guarding, routing, and requiring approval are available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Business and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition), which is [free for personal use](/self-host/enterprise-edition/personal-use).
+</Note>
+
+Most of the AI your people use never touches a company account. Someone installs a coding agent on a Monday, someone pastes a customer list into ChatGPT on a Tuesday, and a contractor runs an agent against a repo full of `.env` files. None of that shows up in a SaaS admin console. This is shadow AI.
+
+Pangolin handles it on the device. The [Pangolin client](/manage/clients/platforms) is already installed for private access and already answers DNS for the machine, so it can see when an app reaches for a known AI service and apply the policy for that user's roles. There is no browser extension to roll out and no agent per app, and the policy follows the laptop onto any network.
+
+## What You Can Do
+
+You choose a setting for each app, per role.
+
+| Setting | Result |
+|---|---|
+| **Allowed** | The role does nothing with the app. This is the default |
+| **Blocked** | The app can't be used on members' devices |
+| **Guarded** | The app works, and its prompts are checked on the device against your [guardrails](/manage/ai/guardrails) for secrets, personal data, and your own patterns |
+| **Routed via gateway** | The app's API requests go to your private [AI Gateway](/manage/ai/overview) instead of the provider, using your provider key and recording usage under the user's name |
+
+A role can also require an admin's approval before a member uses a guarded or routed app for the first time. See [Require Approval](/manage/shadow-ai/ai-apps#require-approval).
+
+Pangolin recognizes coding agents such as Claude Code, Codex CLI, and OpenCode, desktop apps, and the Claude and ChatGPT websites. [Supported AI Apps](/manage/shadow-ai/supported-apps) has the full tables, including what can only be blocked.
+
+## How It Works
+
+1. An app on the device looks up an AI host. The client answers that lookup for apps that a role blocks, guards, or routes, and leaves every other host alone.
+2. The client identifies the app from its host, user agent, and request headers, and finds the settings of the roles the user holds.
+3. The client lets the request through, blocks it, checks the prompt, or sends it to the gateway.
+
+Prompts are checked on the device and are not sent to Pangolin for inspection. Only the hosts of apps that a role governs are intercepted, and other traffic from the device is not decrypted. The [AI governance log](/manage/analytics/ai-governance) records which rules matched and never the text of a prompt.
+
+## Shadow AI and the AI Gateway
+
+The two features cover different traffic and work on their own.
+
+| | AI Gateway | Shadow AI |
+|---|---|---|
+| **Covers** | Traffic sent to a gateway resource that you set up | Apps people already run on their devices |
+| **Enforced by** | The gateway | The Pangolin client on the device |
+| **Needs the Pangolin client** | Only for private resources | Yes |
+| **Settings live in** | Providers, resources, and virtual API keys | Roles |
+
+Routing is where they meet. An app set to **Routed via gateway** keeps its normal configuration, and its requests are checked on the device and then go through your gateway, so [budgets](/manage/ai/budgets) and the gateway's guardrails apply too. See [AI Governance](/manage/ai/governance) for the combined view of budgets, guardrails, and app settings.
+
+## Get Started
+
+<Steps>
+<Step title="Check the requirements">
+  The device needs a connected client with **Enable Aliases (DNS Override)** on, and it has to trust the Pangolin certificate. Windows and Linux trust it automatically, and macOS asks the user. iOS and Android don't support it yet. See [Requirements](/manage/shadow-ai/ai-apps#requirements).
+</Step>
+<Step title="Pick the apps for a role">
+  Open **Team > Roles**, select a role, and open its **AI Governance** tab. Turn on **Enable AI Governance** and choose a setting for each app. See [Configure a Role](/manage/shadow-ai/ai-apps#configure-a-role).
+</Step>
+<Step title="Add guardrails to guarded apps">
+  Choose what to check for under **AI Guardrails** on the same tab. A guarded app with no guardrails works normally and nothing in it is checked. See [Guardrails](/manage/ai/guardrails).
+</Step>
+<Step title="Review what happened">
+  Turn on **AI Governance Log Retention** in the organization's settings, then read the [AI governance logs](/manage/analytics/ai-governance) to see which apps are being used, what was blocked, and which rules matched.
+</Step>
+</Steps>
+
+## Limits
+
+- **Browsers with their own secure DNS** skip the client unless you set them to the operating system default.
+- **Apps that disguise themselves** are told apart by their headers. A program that sends different headers isn't recognized and is let through.
+- **Apps that aren't in the list** can't be governed here. Use a [DNS block list](/manage/internet-security/dns-filtering/dns-lists) to block any other AI service.
+
+See [What App Settings Don't Cover](/manage/shadow-ai/ai-apps#what-app-settings-dont-cover) for the details.
+
+<CardGroup cols={2}>
+  <Card title="AI App Settings" icon="brain" href="/manage/shadow-ai/ai-apps">
+    Set up a role, require approval, and troubleshoot blocked apps.
+  </Card>
+  <Card title="Supported AI Apps" icon="list-check" href="/manage/shadow-ai/supported-apps">
+    Which apps can be blocked, guarded, and routed.
+  </Card>
+  <Card title="Guardrails" icon="shield" href="/manage/ai/guardrails">
+    Check prompts for secrets, personal data, and your own patterns.
+  </Card>
+  <Card title="AI Governance Logs" icon="chart-bar" href="/manage/analytics/ai-governance">
+    See which apps ran, what was blocked, and which rules matched.
+  </Card>
+</CardGroup>

@@ -1,0 +1,19 @@
+---
+title: "Favicon"
+description: "Replace the icon browsers show in tabs and bookmarks for the Pangolin dashboard"
+---
+<Note>
+A custom favicon is only possible in self-hosted Pangolin, by mounting a file into the container. See [Understanding Branding](/manage/branding/understanding-branding) for the other things you can brand.
+</Note>
+
+The favicon is the small icon browsers show in tabs, bookmarks and history for the dashboard and authentication pages. To replace it, mount your own `favicon.ico` over the one in the container:
+
+```yaml title="docker-compose.yml"
+volumes:
+  - ./config:/app/config
+  - ./branding/favicon.ico:/app/public/favicon.ico
+```
+
+Restart the container after mounting it. Browsers cache favicons for a long time, so you may need to clear your browser cache or open the dashboard in a private window to see the change.
+
+The favicon has no setting in `privateConfig.yml` and no organization-level setting. Error pages don't use it, since they're shown on your resources' own domains.

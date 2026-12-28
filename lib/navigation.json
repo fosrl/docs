@@ -58,7 +58,8 @@
                 "manage/resources/public/targets",
                 "manage/resources/public/wildcard-resources",
                 "manage/resources/public/healthchecks-failover",
-                "manage/resources/public/maintenance"
+                "manage/resources/public/maintenance",
+                "manage/resources/public/error-pages"
               ]
             },
             {
@@ -68,6 +69,7 @@
                 "manage/resources/private/cidr",
                 "manage/resources/private/exit-node",
                 "manage/resources/private/private-http",
+                "manage/dns-cache",
                 "manage/resources/private/ai-gateway",
                 "manage/resources/private/ssh",
                 "manage/resources/private/authentication",
@@ -121,6 +123,7 @@
           "pages": [
             "manage/ai/overview",
             "manage/ai/multiple-gateway-resources",
+            "manage/ai/api-translation",
             "manage/ai/virtual-api-keys",
             {
               "group": "Providers",
@@ -160,10 +163,21 @@
                 "manage/ai/configure-ai-clients/openclaw"
               ]
             },
+            "manage/ai/governance",
             "manage/ai/budgets",
+            "manage/ai/guardrails",
             "manage/ai/model-catalog",
             "manage/ai/session-logs",
             "manage/ai/usage-analytics"
+          ]
+        },
+        {
+          "group": "Shadow AI",
+          "icon": "brain",
+          "pages": [
+            "manage/shadow-ai/overview",
+            "manage/shadow-ai/ai-apps",
+            "manage/shadow-ai/supported-apps"
           ]
         },
         "manage/domains",
@@ -205,15 +219,19 @@
           "pages": [
             "manage/identity-providers/add-an-idp",
             "manage/identity-providers/manual-provisioning",
+            "manage/identity-providers/role-management",
             "manage/identity-providers/auto-provisioning",
             "manage/identity-providers/directory-sync",
             "manage/identity-providers/testing",
             "manage/identity-providers/jmespath",
             "manage/identity-providers/identifier-migration",
             "manage/identity-providers/session-revalidation",
+            "manage/identity-providers/sign-out",
             "manage/identity-providers/openid-connect",
             "manage/identity-providers/google",
-            "manage/identity-providers/azure"
+            "manage/identity-providers/azure",
+            "manage/identity-providers/okta",
+            "manage/identity-providers/jumpcloud"
           ]
         },
         {
@@ -239,6 +257,7 @@
             "manage/analytics/ssh",
             "manage/analytics/dns",
             "manage/analytics/action",
+            "manage/analytics/ai-governance",
             "manage/ai/session-logs",
             "manage/ai/usage-analytics",
             {
@@ -281,7 +300,33 @@
         },
         "manage/endpoints-and-pops",
         "manage/integration-api",
-        "manage/branding"
+        {
+          "group": "MCP and AI Agent",
+          "icon": "robot",
+          "pages": [
+            "manage/mcp/overview",
+            "manage/mcp/connect-your-agent",
+            "manage/mcp/pangolin-mcp-server",
+            "manage/mcp/ai-agent",
+            "manage/mcp/docs-mcp-server"
+          ]
+        },
+        {
+          "group": "Branding",
+          "icon": "brush",
+          "pages": [
+            "manage/branding/understanding-branding",
+            "manage/branding/app-name",
+            "manage/branding/logos",
+            "manage/branding/colors",
+            "manage/branding/page-text",
+            "manage/branding/custom-css",
+            "manage/branding/background-image",
+            "manage/branding/footer-and-powered-by",
+            "manage/branding/favicon",
+            "manage/branding/error-pages"
+          ]
+        }
       ]
     },
     {
@@ -431,8 +476,8 @@
       "icon": "slack"
     },
     {
-      "label": "Docs MCP Server",
-      "href": "/about/docs-mcp-server",
+      "label": "MCP Server",
+      "href": "/manage/mcp/connect-your-agent",
       "icon": "robot"
     },
     {

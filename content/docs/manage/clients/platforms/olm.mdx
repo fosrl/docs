@@ -257,6 +257,14 @@ DNS, MTU, and other connection settings are the same on every platform and are o
 <ResponseField name="match-domains-dns" type="string">
   FQDN wildcard patterns (using `*` and `?` wildcards, comma-separated, e.g. `*.proxy.internal,*.host-0?.autoco.internal`) to check against local records/upstream DNS. Queries for domains that don't match any pattern are sent directly to the host's own system DNS servers instead of being resolved as Pangolin resources.
 
+To send a domain to its own DNS servers, pass a JSON array instead. Each entry is a pattern string or an object with `domain`, and optionally `servers` (IP addresses) and `tunnel`:
+
+```bash
+olm --match-domains-dns '[{"domain":"*.corp.internal","servers":["10.0.0.53"],"tunnel":true},"*.proxy.internal"]'
+```
+
+Entries are checked in order and the first match is used. Entries without `servers` use `upstream-dns`; entries without `tunnel` follow `tunnel-dns`. See [Send a Name to Its Own DNS Servers](/manage/clients/dns#send-a-name-to-its-own-dns-servers).
+
 **Default**: (empty, matches every domain)
 
 </ResponseField>
@@ -333,13 +341,6 @@ DNS, MTU, and other connection settings are the same on every platform and are o
 
 </ResponseField>
 
-<ResponseField name="match-domains-dns" type="string">
-    Optional comma-separated whitelist of domains sent to the configured
-    upstream DNS server. When unset, all queries go to upstream DNS. When set,
-    only matching queries use your Upstream DNS Server; all other requests use
-    the system's DNS servers. Supports wildcards such as `*.proxy.internal`.
-</ResponseField>
-
 <ResponseField name="disable-relay" type="boolean">
   Disable relay connections.
 
@@ -405,7 +406,7 @@ All CLI arguments can be set using environment variables as an alternative to co
 </ResponseField>
 
 <ResponseField name="MATCH_DOMAINS_DNS" type="string">
-  FQDN wildcard patterns, comma-separated (equivalent to `--match-domains-dns`)
+  FQDN wildcard patterns, comma-separated, or a JSON array of entries (equivalent to `--match-domains-dns`)
 
 **Default**: (empty, matches every domain)
 
@@ -489,12 +490,6 @@ Set to "true" to enable
 
 </ResponseField>
 
-<ResponseField name="MATCH_DOMAINS_DNS" type="string">
-    Optional whitelist of domains sent to the configured upstream DNS server
-    (equivalent to `--match_domains_dns`). When unset, all queries go to
-    upstream DNS.
-</ResponseField>
-
 <ResponseField name="PREFER_LOCAL_ROUTES" type="boolean">
   When true, prioritizes local routes over remote ones by adding an arbitrary metric to the WireGuard routes. This is useful when you want to ensure that local network traffic (for example, to a printer or NAS) is not routed through the Pangolin tunnel.
 
@@ -545,6 +540,15 @@ $ cat ~/.config/olm-client/config.json
   "tlsClientCert": "",
   "preferLocalRoutes": false
 }
+```
+
+In the config file, each `matchDomainsDNS` entry is a pattern string or an object, as with `--match-domains-dns`:
+
+```json
+"matchDomainsDNS": [
+  "*.proxy.internal",
+  { "domain": "*.corp.internal", "servers": ["10.0.0.53"], "tunnel": true }
+]
 ```
 
 This file is also written to when olm first starts up. So you do not need to run every time with --id and secret if you have run it once!

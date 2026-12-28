@@ -1,0 +1,26 @@
+---
+title: "Background Image"
+description: "Show your own background image behind Pangolin's login and authentication pages"
+---
+<Note>
+The background image is server-wide branding, set in `privateConfig.yml`. It's only available in self-hosted [Enterprise Edition](/self-host/enterprise-edition). See [Understanding Branding](/manage/branding/understanding-branding) for how server-wide and organization branding differ.
+</Note>
+
+The background image fills the page behind the sign-in card on the dashboard login and signup pages, organization login pages, and resource authentication pages.
+
+```yaml title="privateConfig.yml"
+branding:
+  background_image_path: "/branding/background.png"
+```
+
+The path is relative to the container's `/app/public` folder, so [mount the image](/manage/branding/understanding-branding#mounting-branding-assets) there first. The image is scaled to cover the whole page, so use one that still looks right when its edges are cropped.
+
+## Reference
+
+<ResponseField name="background_image_path" type="string">
+  Path to the background image.
+
+  **Example**: `"/branding/background.png"`
+</ResponseField>
+
+There is no organization-level background image. To change an organization's background, use [organization custom CSS](/manage/branding/custom-css#organization-css).

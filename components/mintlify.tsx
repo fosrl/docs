@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import Link from 'fumadocs-core/link';
+import { ZoomImage } from './zoom-image';
 import { Tab as FumaTab, Tabs as FumaTabs } from 'fumadocs-ui/components/tabs';
 import {
   Alert02Icon,
@@ -373,13 +374,18 @@ export function Video(props: ComponentProps<'video'>) {
   );
 }
 
-/** plain <img>: content images are referenced by absolute `/images/...` paths */
+/**
+ * Content image (absolute `/images/...` paths). Click opens a fullscreen lightbox;
+ * pass `noZoom` to render a plain <img>. JSX `<img>` in MDX is routed here by
+ * `remarkImgComponent` in lib/source.ts.
+ */
 export function Img({
   centered: _centered,
-  noZoom: _noZoom,
+  noZoom,
   ...props
 }: ComponentProps<'img'> & { centered?: boolean; noZoom?: boolean }) {
-  return <img loading="lazy" {...props} alt={props.alt ?? ''} />;
+  if (noZoom) return <img loading="lazy" {...props} alt={props.alt ?? ''} />;
+  return <ZoomImage loading="lazy" {...props} alt={props.alt ?? ''} />;
 }
 
 /* -------------------------------------------------------------------------- */

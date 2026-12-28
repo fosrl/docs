@@ -6,7 +6,7 @@ import { AIConfigError, getModel } from '@/lib/ai/model';
 import { checkRateLimit, clientKey } from '@/lib/ai/rate-limit';
 import { parseId, recordAssistantMessage, recordUserMessage } from '@/lib/analytics/api';
 
-export const maxDuration = 120;
+export const maxDuration = 60;
 
 const MAX_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 8_000;

@@ -6,7 +6,7 @@ description: "Prompt and response transcripts for AI Gateway requests in an orga
 Session logs store the prompt and response for each AI Gateway call. Open **AI Gateway > Session Logs** to browse them. Use them to see what a client sent, what the upstream returned, and which user, key, provider, and resource handled the call.
 
 <Frame>
-  <img src="/images/ai/session-logs.png" alt="AI Gateway session logs table in the Pangolin dashboard" />
+  <img src="/images/ai/session-logs.webp" alt="AI Gateway session logs table in the Pangolin dashboard" />
 </Frame>
 
 <Note>
@@ -30,9 +30,10 @@ After a gateway call that belongs to an organization, Pangolin stores:
 - Session id (shared with the usage record for that call)
 - Time, HTTP status, and whether the response was streamed
 - [Capability](/manage/ai/providers/configuration#capabilities), [provider](/manage/ai/providers/overview), and requested model
+- For [translated](/manage/ai/api-translation) calls, the provider's API format as well (shown as **Translated**, for example OpenAI Chat Completions → Anthropic Messages). The raw bodies are the client's request and the provider's response.
 - Public or private [resource](/manage/ai/multiple-gateway-resources)
 - User and [virtual API key](/manage/ai/virtual-api-keys), when they are known
-- Raw request and response bodies
+- Raw request and response bodies. If a [guardrail](/manage/ai/guardrails) redacted the request, the redacted version is stored
 - Normalized chat messages used for the transcript view
 
 Expand a row to see session id, status, catalog cost and tokens (joined from usage), and the transcript. Toggle between the chat view and raw JSON.

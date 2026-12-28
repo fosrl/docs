@@ -44,13 +44,13 @@ Google ID tokens never contain a user's groups. To give roles based on Google gr
   1. **App Information:** enter an **App name** (for example `Pangolin`) and a **User support email**. Users see both on the Google sign-in screen.
 
      <Frame>
-       <img src="/images/idp/google/03-app-information.jpg" alt="App information step with app name and user support email" />
+       <img src="/images/idp/google/03-app-information.webp" alt="App information step with app name and user support email" />
      </Frame>
 
   2. **Audience:** choose **Internal**, so only users in your Google Workspace can sign in.
 
      <Frame>
-       <img src="/images/idp/google/04-audience-internal.jpg" alt="Audience step with Internal selected" />
+       <img src="/images/idp/google/04-audience-internal.webp" alt="Audience step with Internal selected" />
      </Frame>
 
   3. **Contact Information:** enter an email address where Google can reach you about the project.
@@ -67,13 +67,13 @@ Google ID tokens never contain a user's groups. To give roles based on Google gr
   In Pangolin, open your organization's **Identity Providers** page (or **Server Admin** → **Identity Providers** for a global identity provider) and click **Add Identity Provider**. Enter a name, which users see on the sign-in button, select **Google** as the provider type, and click **Create Identity Provider**.
 
   <Frame>
-    <img src="/images/idp/google/05-pangolin-create-idp.jpg" alt="Create identity provider dialog in Pangolin with Google selected" />
+    <img src="/images/idp/google/05-pangolin-create-idp.webp" alt="Create identity provider dialog in Pangolin with Google selected" />
   </Frame>
 
   Pangolin opens the new identity provider's **OAuth** tab. Copy the **Redirect URL** from the card at the top of the page. If your organization has a [custom login page domain](/manage/access-control/login-page), two redirect URLs are listed: you'll add both.
 
   <Frame>
-    <img src="/images/idp/google/06-pangolin-oauth-tab-empty.jpg" alt="The new Google identity provider in Pangolin, showing the redirect URL and empty OAuth client fields" />
+    <img src="/images/idp/google/06-pangolin-oauth-tab-empty.webp" alt="The new Google identity provider in Pangolin, showing the redirect URL and empty OAuth client fields" />
   </Frame>
 </Step>
 
@@ -85,13 +85,13 @@ Google ID tokens never contain a user's groups. To give roles based on Google gr
   - **Authorized redirect URIs:** click **Add URI** and paste the redirect URL from Pangolin. Add the second one too if Pangolin listed two.
 
   <Frame>
-    <img src="/images/idp/google/07-oauth-client-redirect-uri.jpg" alt="Creating a web application OAuth client with the Pangolin redirect URL as an authorized redirect URI" />
+    <img src="/images/idp/google/07-oauth-client-redirect-uri.webp" alt="Creating a web application OAuth client with the Pangolin redirect URL as an authorized redirect URI" />
   </Frame>
 
   Click **Create**. Google shows the **Client ID** and **Client secret**.
 
   <Frame>
-    <img src="/images/idp/google/08-oauth-client-created.jpg" alt="OAuth client created dialog with the client ID and client secret" />
+    <img src="/images/idp/google/08-oauth-client-created.webp" alt="OAuth client created dialog with the client ID and client secret" />
   </Frame>
 
   <Warning>
@@ -113,7 +113,7 @@ Google ID tokens never contain a user's groups. To give roles based on Google gr
   Click **Save Settings**.
 
   <Frame>
-    <img src="/images/idp/google/09-pangolin-oauth-filled.jpg" alt="Client ID and client secret filled in on the OAuth tab in Pangolin" />
+    <img src="/images/idp/google/09-pangolin-oauth-filled.webp" alt="Client ID and client secret filled in on the OAuth tab in Pangolin" />
   </Frame>
 
   Pangolin already knows Google's endpoints and scopes, and identifies users by Google's permanent user ID (`sub`), so there is nothing else to configure.
@@ -148,7 +148,7 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   In the same Google Cloud project, go to **APIs & Services** → **Library**, search for [**Admin SDK API**](https://console.cloud.google.com/apis/library/admin.googleapis.com), and click **Enable**. Once it's on, the page shows **API Enabled**.
 
   <Frame>
-    <img src="/images/idp/google/10-admin-sdk-api.jpg" alt="Admin SDK API product page in the Google Cloud API library, showing API Enabled" />
+    <img src="/images/idp/google/10-admin-sdk-api.webp" alt="Admin SDK API product page in the Google Cloud API library, showing API Enabled" />
   </Frame>
 </Step>
 
@@ -156,7 +156,7 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   Go to **IAM & Admin** → [**Service Accounts**](https://console.cloud.google.com/iam-admin/serviceaccounts) and click **Create service account**. Give it a name, such as `pangolin-directory-sync`, and click **Create and continue**.
 
   <Frame>
-    <img src="/images/idp/google/11-create-service-account.jpg" alt="Creating a service account named pangolin-directory-sync" />
+    <img src="/images/idp/google/11-create-service-account.webp" alt="Creating a service account named pangolin-directory-sync" />
   </Frame>
 
   The service account doesn't need any Google Cloud roles or principals with access. Skip those steps and click **Done**.
@@ -164,7 +164,7 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   Open the new service account. Note its **email** and its **Unique ID** (a long number, also called the OAuth 2 client ID). You'll need the Unique ID for domain-wide delegation.
 
   <Frame>
-    <img src="/images/idp/google/12-service-account-details.jpg" alt="Service account details page showing the email and unique ID" />
+    <img src="/images/idp/google/12-service-account-details.webp" alt="Service account details page showing the email and unique ID" />
   </Frame>
 </Step>
 
@@ -172,7 +172,7 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   On the service account, open the **Keys** tab, click **Add key** → **Create new key**, choose **JSON**, and click **Create**. Your browser downloads the key file.
 
   <Frame>
-    <img src="/images/idp/google/13-create-json-key.jpg" alt="Create private key dialog with JSON selected" />
+    <img src="/images/idp/google/13-create-json-key.webp" alt="Create private key dialog with JSON selected" />
   </Frame>
 
   <Warning>
@@ -195,13 +195,13 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   ```
 
   <Frame>
-    <img src="/images/idp/google/14-domain-wide-delegation-add.jpg" alt="Adding a domain-wide delegation client ID with the three read-only directory scopes" />
+    <img src="/images/idp/google/14-domain-wide-delegation-add.webp" alt="Adding a domain-wide delegation client ID with the three read-only directory scopes" />
   </Frame>
 
   Click **Authorize**. The service account now appears in the list with its three scopes.
 
   <Frame>
-    <img src="/images/idp/google/15-domain-wide-delegation-list.jpg" alt="Domain-wide delegation list showing the authorized service account and scopes" />
+    <img src="/images/idp/google/15-domain-wide-delegation-list.webp" alt="Domain-wide delegation list showing the authorized service account and scopes" />
   </Frame>
 
   | Scope | Used for |
@@ -244,7 +244,7 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   </ResponseField>
 
   <Frame>
-    <img src="/images/idp/google/16-pangolin-integration-tab.jpg" alt="Integration tab in Pangolin with the service account key, admin email and customer ID fields" />
+    <img src="/images/idp/google/16-pangolin-integration-tab.webp" alt="Integration tab in Pangolin with the service account key, admin email and customer ID fields" />
   </Frame>
 
   Click **Save Settings**.
@@ -259,7 +259,7 @@ Steps 1 to 3 below are the same for both. Then follow step 4 **or** step 5.
   - **Read a user's groups (used at sign-in)**
 
   <Frame>
-    <img src="/images/idp/google/17-pangolin-api-test-passed.jpg" alt="Test API Integration with all four checks passed" />
+    <img src="/images/idp/google/17-pangolin-api-test-passed.webp" alt="Test API Integration with all four checks passed" />
   </Frame>
 
   If a check fails, see [Troubleshooting](#troubleshooting).
