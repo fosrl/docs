@@ -109,7 +109,7 @@ There are five valid configuration combinations. Auth daemon location is not app
 
 **When to use:** You want the simplest setup. The site connector runs on the machine you need to access, and users already have local accounts with passwords or keys on that host.
 
-**Example:** A small team exposes a staging server that runs a Pangolin Site. You create a public SSH resource with Pangolin SSH and manual authentication. Developers visit `https://staging-ssh.example.com`, pass Pangolin login, then enter their existing Linux username and password in the browser form. OpenSSH reconfiguration and an auth daemon are not needed on the host. Run the Pangolin Site as root.
+**Example:** A small team exposes a staging server that runs a Pangolin Site. You create a public SSH resource with Pangolin SSH and manual authentication. Developers visit `https://staging-ssh.example.com`, pass Pangolin login, then enter their existing host username and password in the browser form. OpenSSH reconfiguration and an auth daemon are not needed on the host. Run the Pangolin Site as root.
 
 **Host setup required:** Run the Pangolin Site as root on the site connector host (`sudo pangolin up site ...`).
 
@@ -169,6 +169,16 @@ There are five valid configuration combinations. Auth daemon location is not app
     itself, so the auth daemon must run on site. Use **Standard SSH Server**
     mode when the auth daemon runs on a remote host.
 </Note>
+
+## macOS Hosts
+
+Pangolin SSH mode and the on-site auth daemon also work when the Pangolin Site runs as root on a Mac. Remote Login doesn't need to be turned on for Pangolin SSH mode. The remote auth daemon (`pangolin auth-daemon`) is only available on Linux.
+
+A few things differ from Linux:
+
+- Provisioned accounts are standard macOS accounts that are hidden from the login window. Their shell is `/bin/zsh`.
+- **Full Sudo** adds the user to the `admin` group, which also gives them administrator rights in macOS itself.
+- macOS blocks access to protected folders, such as another app's data or a user's Documents, Desktop and Downloads. If SSH sessions get `Operation not permitted` there, add the `pangolin` binary under **System Settings > Privacy & Security > Full Disk Access** and restart the site.
 
 ## How Certificates Work
 
@@ -371,6 +381,17 @@ You can ask Pangolin to sign a key for a resource without starting an interactiv
 pangolin ssh sign vm-01.prod.example.com --key-file /path/to/public/key.pub
 ```
 
+## Copying Files
+
+Use `pangolin scp` with the resource alias as the host:
+
+```bash
+pangolin scp ./local-file prod-app.internal:/remote/path
+pangolin scp -r prod-app.internal:/var/log/app ./logs
+```
+
+`pangolin scp` signs a key for you, so the resource must use **Automated Provisioning**. In **Pangolin SSH** mode, `scp` must also be installed on the site's host. SFTP isn't supported in this mode, so use Standard SSH Server mode for `sftp` and other SFTP clients.
+
 ## Generating Passwords for Users
 
 If you need a password generated for your user on the remote system (for example for sudo access), use `--ad-generate-random-password` to have Pangolin generate a random password when users are created on the device.
@@ -424,7 +445,7 @@ Resources in **Pangolin SSH** mode record each session and the commands run in i
 ### Common Setup Mistakes
 
 - **Looking for port restrictions.** SSH resources don't have [port restrictions](/manage/resources/private/port-restrictions), and you don't need to allow TCP 22 anywhere. In **Standard SSH Server** mode, you set the SSH server's port in the destination (default `22`), and Pangolin only allows that port. In **Pangolin SSH** mode, there is no network port: the session runs through the site connector on the host itself, so there is no host or port to enter.
-- **Running the site in Docker or on a non-Linux host for Pangolin SSH.** Pangolin SSH and on-site automated provisioning need the Pangolin Site [binary](/manage/sites/install-site#binary-installation) running **as root on Linux**. On macOS or Windows, or when the site isn't root, the site starts but its SSH support doesn't, and connections fail with one of the `not initialized` errors below. In a container, sessions and provisioned users end up inside the container, not on the host.
+- **Running the site in Docker or on Windows for Pangolin SSH.** Pangolin SSH and on-site automated provisioning need the Pangolin Site [binary](/manage/sites/install-site#binary-installation) running **as root on Linux or macOS**. On Windows, or when the site isn't root, the site starts but its SSH support doesn't, and connections fail with one of the `not initialized` errors below. In a container, sessions and provisioned users end up inside the container, not on the host.
 - **Disabling SSH on the site.** `--disable-ssh` (or `DISABLE_SSH=true`, or `pangolin service install site --disable-ssh`) turns off the on-site auth daemon and Pangolin SSH. Only a remote auth daemon keeps working.
 - **Selecting more than one site.** Pangolin SSH mode, and Automated Provisioning with the auth daemon on site, allow only one site. The session or the provisioned account lives on that one host.
 - **Using a hostname as the destination without an alias.** A private SSH resource with a hostname destination needs an [alias](/manage/resources/private/alias). Destinations must be an IPv4 address or a hostname; IPv6 addresses aren't accepted.
@@ -434,10 +455,11 @@ Resources in **Pangolin SSH** mode record each session and the commands run in i
 - **Unix groups that don't exist on the host.** Pangolin adds provisioned users to the groups you list, but doesn't create the groups. Create them on each host first.
 - **Sudo commands without a full path.** Limited sudo commands must start with an absolute path, such as `/usr/bin/systemctl`.
 - **`TrustedUserCAKeys` pointing at the wrong file.** In Standard SSH Server mode with Automated Provisioning, the site writes the CA to `/etc/ssh/ca.pem`, or to the path set with `--ad-ca-cert-path` (or `--ca-cert-path` on `pangolin auth-daemon`). `sshd_config` must point at the same file, and the SSH server must be restarted after changing it.
+- **Copying files in Pangolin SSH mode with an older CLI or site.** Older CLI versions fail with `subsystem request failed`, and downloads from older site versions hang after the file has arrived. Update both the CLI and the site. If you run `scp` yourself with a signed key, pass `-O`.
 - **Port forwarding in Pangolin SSH mode.** Pangolin SSH doesn't support port forwarding (`-L`, `-R`, `-D`), jump hosts (`-J`), agent or X11 forwarding, or `-o` options. `pangolin ssh` removes them and prints `The following options are not supported by the native SSH server and were ignored`. Use Standard SSH Server mode if you need them.
 
 <Tip>
-When SSH fails because of the site, check the site's logs from when it started. A line starting with `Did not start on site auth daemon:` gives the reason, such as `auth-daemon must be run as root (use sudo)` or `auth-daemon is only supported on Linux`.
+When SSH fails because of the site, check the site's logs from when it started. A line starting with `Did not start on site auth daemon:` gives the reason, such as `auth-daemon must be run as root (use sudo)` or `auth-daemon is only supported on Linux and macOS`.
 </Tip>
 
 ### Error Messages
@@ -449,14 +471,14 @@ Errors from the Pangolin server and the site are shown by `pangolin ssh` with an
   The resource uses **Pangolin SSH** mode with **Automated Provisioning**, and the site couldn't start its SSH support. Common causes:
 
   - The site isn't running as root. Run it with `sudo pangolin up site ...` or as a root service.
-  - The site runs on macOS or Windows. Pangolin SSH needs a Linux host.
+  - The site runs on Windows, or on macOS with a site version that doesn't support SSH there yet. Pangolin SSH needs a Linux or macOS host.
   - The site was started with `--disable-ssh` or `DISABLE_SSH=true`.
 
   Fix the cause and restart the site. Its startup log shows the reason in a `Did not start on site auth daemon:` line.
 </Accordion>
 
 <Accordion title="SSH error: auth daemon server not initialized (enable by running Newt site connector as root)">
-  The resource uses **Standard SSH Server** mode with **Automated Provisioning** and the auth daemon **On Site**, but the site's auth daemon isn't running. The causes and fixes are the same as for the previous error: run the site as root, on Linux, without `--disable-ssh`.
+  The resource uses **Standard SSH Server** mode with **Automated Provisioning** and the auth daemon **On Site**, but the site's auth daemon isn't running. The causes and fixes are the same as for the previous error: run the site as root, on Linux or macOS, without `--disable-ssh`.
 </Accordion>
 
 <Accordion title="SSH error: auth daemon key not configured">
