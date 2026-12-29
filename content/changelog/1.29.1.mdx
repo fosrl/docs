@@ -1,0 +1,19 @@
+## 1.29.1
+
+<p className="changelog-date">December 29, 2026</p>
+
+### Read the Announcement [!toc]
+
+Read the full announcement with discussion of new features: [Pangolin 1.29: Error Pages, Okta and JumpCloud, MCP Server, and AI App Governance](https://pangolin.net/news/1-29-release)
+
+### What's Changed [!toc]
+
+- Add AI governance logs to event streaming destinations (EE)
+- Add `dns_blocklists.max_list_domains` config option to set the maximum number of domains in a custom DNS list, and raise the default from 500,000 to 550,000 (EE)
+- Improve error pages for unavailable resources by returning JSON, XML, or plain text when the client asks for it
+- Improve handling of request floods by rate limiting HTML error pages
+- Improve handling of automated clients by limiting redirects to the login page and returning a 401 instead
+- Fix installs that ran 1.29.0-rc.0 missing database changes from the final 1.29.0 release, which caused Gerbil to crash loop and targets to fail to save
+- Fix public resources on local sites returning a 503 when the site was stored as offline
+- Fix status history timing out for resources with many events
+- Fix container images not being signed, and sign Docker Hub images as well as GHCR
