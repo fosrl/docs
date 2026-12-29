@@ -17,7 +17,7 @@ import { ThemeToggle } from './theme-toggle';
 /**
  * Docs header: logo, search and Ask AI front and centre, then the docs' outbound
  * links (`tabs` in lib/navigation.json) and one call to action. Same visual language
- * as pangolin.net (translucent bar, hairline, tactile primary button), but its own
+ * as pangolin.net (hairline, flat primary button), but its own
  * content: the site menus live on pangolin.net.
  */
 export function SiteHeader({ links, stars }: { links: NavLink[]; stars: string | null }) {
@@ -25,7 +25,7 @@ export function SiteHeader({ links, stars }: { links: NavLink[]; stars: string |
   const textLinks = links.filter((link) => !/github\.com|trust\.pangolin\.net/.test(link.href));
 
   return (
-    <header className="sticky top-0 z-40 bg-background">
+    <header className="sticky top-0 z-40 bg-background lg:shadow-[0_1px_0_var(--border)]">
       {/* `docs-shell` + the same container and columns as the page, so the search lines
           up with the content column (also while the Ask AI panel is open) */}
       <div className="docs-shell">

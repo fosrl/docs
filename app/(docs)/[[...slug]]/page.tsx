@@ -38,7 +38,7 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
 
       <div className="docs-page-grid grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_240px] xl:gap-14">
         <article className="min-w-0 max-w-[768px] pt-8 pb-16 lg:pt-10">
-          <header>
+          <header className="border-b pb-8">
             {crumbs.length > 0 && (
               <nav aria-label="Breadcrumb">
                 <ol className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
@@ -84,7 +84,7 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
             <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />
           </div>
 
-          <div className="mt-16 flex flex-col gap-8">
+          <div className="mt-16 flex flex-col gap-8 border-t pt-8">
             <PageFeedback page={page.url} />
             {(neighbours.previous || neighbours.next) && (
               <nav aria-label="Pages" className="grid gap-3 sm:grid-cols-2">

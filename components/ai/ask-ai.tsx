@@ -172,7 +172,7 @@ function AskAiFloatingBar() {
         tabIndex={open ? -1 : undefined}
         onClick={() => ask()}
         className={cn(
-          'fixed right-4 bottom-4 z-40 inline-flex size-12 cursor-pointer items-center justify-center rounded-full border border-[oklch(0.58_0.19_41.93)] bg-[linear-gradient(180deg,oklch(0.72_0.18_45)_0%,var(--primary)_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_-2px_rgba(243,107,33,0.35)] transition-[translate,opacity] duration-200 md:hidden',
+          'fixed right-4 bottom-4 z-40 inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-primary text-white transition-[translate,opacity] duration-200 md:hidden',
           open && 'pointer-events-none translate-y-4 opacity-0',
         )}
       >

@@ -46,7 +46,7 @@ export function PageFeedback({ page }: { page: string }) {
               aria-pressed={active}
               className={cn(
                 buttonVariants({ variant: 'flat', size: 'sm' }),
-                'h-7 gap-1.5 rounded-full px-3 [&_svg]:size-3.5',
+                'h-7 gap-1.5 [&_svg]:size-3.5',
                 active && 'border-primary/40 text-primary',
               )}
               onClick={() => choose(value)}

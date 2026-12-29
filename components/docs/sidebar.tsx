@@ -211,7 +211,7 @@ export function DocsSidebar({ tree, anchors }: { tree: PageTree.Root; anchors: A
   }, []);
 
   return (
-    <aside className="hidden lg:block">
+    <aside className="relative hidden after:absolute after:inset-y-0 after:-right-5 after:w-px after:bg-border lg:block xl:after:-right-7">
       <div
         ref={ref}
         className="docs-scroll sticky top-[var(--site-header-height)] -mx-2.5 max-h-[calc(100dvh-var(--site-header-height))] overflow-y-auto overscroll-contain px-2.5 pt-8 pb-16"

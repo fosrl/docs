@@ -108,7 +108,7 @@ export function SearchField({ className }: { className?: string }) {
   return (
     <SearchButton
       className={cn(
-        'flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent px-3 text-left transition-[color,box-shadow,border-color] hover:border-faint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+        'flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-left transition-[color,box-shadow,border-color] hover:border-faint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
         className,
       )}
     >
