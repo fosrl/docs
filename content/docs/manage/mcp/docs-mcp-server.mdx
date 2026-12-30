@@ -3,7 +3,7 @@ title: "Docs MCP Server"
 description: "Connect your AI agent or coding assistant to the Pangolin documentation with the Model Context Protocol (MCP)."
 ---
 
-The Pangolin docs have a public [MCP](https://modelcontextprotocol.io) server. Connect it to an AI agent or coding assistant, such as Claude Code, Cursor, VS Code, or Codex, and the agent can search and read the docs and check current release versions and pricing while it helps you install, configure, and troubleshoot Pangolin.
+The Pangolin docs have a public [MCP](https://modelcontextprotocol.io) server. Connect it to an AI agent or coding assistant, such as Claude Code, Grok Build, VS Code, or Codex, and the agent can search and read the docs and check current release versions and pricing while it helps you install, configure, and troubleshoot Pangolin.
 
 The MCP server uses the same tools and guidance as the Ask AI assistant on this site, so your agent works from the current docs instead of guessing from old training data.
 
@@ -45,7 +45,7 @@ claude mcp add --transport http pangolin-docs https://docs.pangolin.net/mcp
 In Claude (web or desktop), go to **Settings** → **Connectors** → **Add custom connector**, name it `Pangolin Docs`, and enter `https://docs.pangolin.net/mcp` as the URL.
 
 </Tab>
-<Tab title="Cursor">
+<Tab title="Grok Build (formerly Cursor)">
 
 Add the server to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
 
