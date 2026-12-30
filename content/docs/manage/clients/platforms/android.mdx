@@ -82,6 +82,24 @@ When enabled, Pangolin keeps a status notification while connected. A temporary 
 
 Leaving this on makes it less likely that Android will stop the connection while the app is in the background.
 
+### Excluded Apps
+
+Excluded apps bypass the VPN and use your network directly. Use this for apps that don't work properly while a VPN is connected, such as Android Auto, or to keep an app's traffic off an [exit node](/manage/resources/private/exit-node). Excluded apps can't reach private resources through Pangolin. No apps are excluded by default.
+
+1. In the Pangolin app, go to **Settings** > **General** > **Excluded Apps**.
+2. Select the apps to exclude. You can search by app name or package name.
+3. If Pangolin is connected, disconnect and reconnect. Changes take effect on the next connect.
+
+System apps are hidden unless they are already excluded. To list them all, choose **Show system apps** from the menu. To remove every exclusion, choose **Clear all**.
+
+The list is saved on the device and applies to every organization and account.
+
+Excluded Apps requires Pangolin for Android 0.11.0 or later.
+
+<Note>
+If **Block connections without VPN** is turned on in Android's VPN settings for Pangolin, Android blocks excluded apps from the network entirely. Turn it off to let them connect.
+</Note>
+
 ### Battery Optimization
 
 To ensure Pangolin functions correctly in the background on Android devices, it's recommended to disable battery optimization for the app. This prevents the operating system from restricting its background activities, which could lead to disconnections.
