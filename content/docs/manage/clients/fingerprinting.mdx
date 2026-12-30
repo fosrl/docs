@@ -1,15 +1,12 @@
 ---
-title: 'Client Fingerprinting and Posture'
-description:
-  'A summary of device information that is collected during the connection'
+title: "Device Fingerprinting"
+description: "What device information Pangolin clients collect, and how Pangolin recognizes a device it has seen before"
 ---
 ## Device Fingerprinting
 
-Pangolin clients collect device fingerprinting information and can perform
-security posture checks to help determine trusted devices. This information is
-used to enforce security policies, audit device configurations, and monitor
-compliance with organizational requirements. Snapshots of device information are
-collected periodically on each platform when clients are connected.
+Pangolin clients collect information that identifies each user device, such as its hostname, OS version, and serial number. Pangolin uses it to recognize a device it has already seen and to help you audit the devices in your organization. Clients also report the device's security settings, which you can [require before it connects](/manage/clients/device-posture).
+
+Pangolin saves a snapshot when this information changes. To see a device's changes over the last year, go to **Clients** > **User Devices**, open the device, and select the **Device Posture** tab.
 
 ## Collected Fingerprint Information
 
@@ -22,6 +19,12 @@ The following device attributes are collected on each device when available:
 - Architecture
 - Device model
 - Serial number
+
+To see it for a device, go to **Clients** > **User Devices** and open the device. Fields that a platform doesn't report are left out.
+
+<Frame caption="Device information on the General tab of a device.">
+  <img src="/images/device-information.webp" alt="Device Information for a MacBook Pro, with its platform, macOS version, model, serial number, username, and hostname" />
+</Frame>
 
 ## How Devices Are Recognized
 
@@ -37,53 +40,6 @@ Fingerprint matching is not a guaranteed security control. The fingerprint is bu
 
 ## Available Posture Checks
 
-<Note>
-	Posture checks are only collected on [Pangolin Cloud](https://app.pangolin.net/auth/signup) and self-hosted [Enterprise Edition](/self-host/enterprise-edition).
-</Note>
+Along with the fingerprint, clients report security settings that can change over time, such as disk encryption, the firewall, and antivirus. You can require these settings, and a minimum OS version, before a device can connect.
 
-Posture checks are also collected on each platform; this is device state that
-could potentially change, such as biometric availability, firewall settings, and
-other related information if it is available.
-
-Posture checks are supported on a per-platform basis.
-
-### Windows
-
-| Posture Check         | What It Reports                                                   |
-| --------------------- | ----------------------------------------------------------------- |
-| Hard drive encryption | Whether the system disk and other disks are encrypted (BitLocker) |
-| Firewall              | If the firewall (Windows or third party) is enabled               |
-| Antivirus             | If antivirus (Windows or third party) is installed and active     |
-| TPM availability      | If a Trusted Platform Module is available                         |
-
-### macOS
-
-| Posture Check                     | What It Reports                          |
-| --------------------------------- | ---------------------------------------- |
-| Hard drive encryption             | Whether the system disk is encrypted     |
-| Biometric configuration           | If Touch ID or Face ID is configured     |
-| Firewall                          | If the macOS firewall is enabled         |
-| System Integrity Protection (SIP) | Whether SIP is active                    |
-| Gatekeeper                        | Whether Gatekeeper is active             |
-| Firewall stealth mode             | Whether firewall stealth mode is enabled |
-| Auto updates                      | If automatic updates are enabled         |
-
-### Linux
-
-| Posture Check         | What It Reports                                  |
-| --------------------- | ------------------------------------------------ |
-| Hard drive encryption | If LUKS devices are detected on the system       |
-| Firewall              | Whether UFW, firewalld, or iptables are enabled  |
-| AppArmor              | If AppArmor is active                            |
-| SELinux               | If SELinux is active                             |
-| TPM availability      | If a Trusted Platform Module device is available |
-
-### iOS
-
-No posture checks are currently supported on iOS.
-
-### Android
-
-| Posture Check         | What It Reports                         |
-| --------------------- | --------------------------------------- |
-| Hard drive encryption | If File-Based Encryption is enabled     |
+See [Device Posture Checks](/manage/clients/device-posture) for how to set requirements and for the [checks available on each platform](/manage/clients/device-posture#available-checks).

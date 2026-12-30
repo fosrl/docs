@@ -1,0 +1,210 @@
+---
+title: "Device Posture Checks"
+description: "Require disk encryption, a firewall, a minimum OS version, and other security settings before a user device can connect"
+---
+
+<Note>
+Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on the Team, Business, and Enterprise plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
+</Note>
+
+Device posture is the security state of a device: its operating system version, and whether protections such as disk encryption, a firewall, or antivirus are on. With a device posture policy, only devices that meet your requirements can connect to your organization. Devices that don't are blocked, and the user is told what to fix.
+
+The policy is off by default. Pangolin clients report posture either way, so you can [review your devices](#see-which-devices-pass) before you require anything.
+
+## How It Works
+
+- **One policy per organization.** It applies to every user device, whatever the user's role.
+- **Requirements per operating system.** Windows, macOS, Linux, iOS, and Android each have their own minimum version and required checks.
+- **Only the operating systems you add can connect.** If you add Windows and macOS, then Linux, iOS, and Android devices are blocked.
+- **Every requirement must be met.** A check that the client couldn't read counts as not met.
+- **Machine clients are exempt.** The policy only applies to [user devices](/manage/clients/understanding-clients#user-devices).
+
+Devices are checked each time they connect, and again while they are connected. If someone turns off their firewall during a session, the device is disconnected, usually within about 90 seconds. Changes to disk encryption on Windows can take around 10 minutes to be noticed.
+
+<Warning>
+Posture is reported by the client on the device, so someone with full control of the device could falsify it. Use it as one layer, alongside [device approvals](/manage/access-control/approvals) and access rules for users and roles.
+</Warning>
+
+## Require Device Posture
+
+<Frame caption="Add each operating system you want to allow, then set its requirements.">
+  <img src="/images/device-posture-settings.webp" alt="Device Posture tab in the organization settings, with the policy turned on, buttons to add Linux, iOS, and Android, and requirements for macOS" />
+</Frame>
+
+Before you start, ask users to update to the latest Pangolin client. Older clients may not report changes while connected or show the list of what to fix.
+
+1. In the dashboard, go to **Settings** and open the **Device Posture** tab.
+2. Turn on **Require Device Posture**.
+3. Under **Allowed Operating Systems**, select an operating system to add it.
+4. Choose a **Minimum Version** and the **Required Checks**, then select **Done**. Leave both unset to allow any device on that operating system.
+5. Repeat for every operating system your users connect from.
+6. Select **Save Settings**. Pangolin shows which known devices would be blocked, based on their last report. Review the list, then select **Save Settings** again to confirm.
+
+Nothing is enforced until you confirm. After that, connected devices that don't meet the requirements are disconnected.
+
+You can also manage the policy with the [Integration API](/manage/integration-api), at `/org/{orgId}/device-posture`.
+
+## Minimum OS Version
+
+The **Minimum Version** list has the common releases of each operating system. A device passes if it runs that version or any later one.
+
+<Frame caption="Windows releases in the Minimum Version list.">
+  <img src="/images/device-posture-version-picker.webp" alt="Minimum Version list for Windows, showing Windows 11 and Windows 10 releases with their version numbers" style={{width: "450px", height: "auto"}} />
+</Frame>
+
+### Enter a Version by Hand
+
+If the release you want isn't listed, or you need a specific point release, type the version in the search box and select **Use** next to it, or select **Other version...** and enter it there.
+
+<Frame caption="Typing a macOS version that is not in the list.">
+  <img src="/images/device-posture-version-typed.webp" alt="The version 15.4 typed in the Minimum Version search box for macOS, with a Use 15.4 option below it" style={{width: "450px", height: "auto"}} />
+</Frame>
+
+Enter numbers only, without the product name: `15.4`, not `macOS 15.4` or `v15.4`.
+
+| Operating system | Format | Examples | Where to find it on the device |
+| --- | --- | --- | --- |
+| Windows | `10.0.<build>` | `10.0.26100` | Press <kbd>Win</kbd> + <kbd>R</kbd> and run `winver` |
+| macOS | `major`, `major.minor`, or `major.minor.patch` | `15`, `15.4`, `15.4.1` | **Apple menu** > **About This Mac**, or run `sw_vers -productVersion` |
+| iOS and iPadOS | `major`, `major.minor`, or `major.minor.patch` | `18`, `18.2`, `18.2.1` | **Settings** > **General** > **About** |
+| Android | The Android version, usually one number | `14` | **Settings** > **About phone** > **Android version** |
+| Linux | Not supported | | |
+
+#### Windows
+
+Windows versions are compared by build number, not by names such as 24H2. The version has three parts, for example `10.0.26100`:
+
+- `10.0` is the same on Windows 10 and Windows 11. Don't enter `11.0` for Windows 11.
+- `26100` is the five-digit OS build, which identifies the release.
+
+`winver` shows the build as, for example, **OS Build 26100.4061**. The number after the dot is the update revision, which changes with monthly updates. Clients don't report it, so you can't require a specific monthly update.
+
+You can enter `26100`, `10.0.26100`, or `10.0.26100.4061`. All three are saved as `10.0.26100`.
+
+| Release | Version |
+| --- | --- |
+| Windows 11 26H2 | `10.0.26300` |
+| Windows 11 25H2 | `10.0.26200` |
+| Windows 11 24H2 | `10.0.26100` |
+| Windows 11 23H2 | `10.0.22631` |
+| Windows 11 22H2 | `10.0.22621` |
+| Windows 11 21H2 | `10.0.22000` |
+| Windows 10 22H2 | `10.0.19045` |
+
+<Warning>
+Windows 11 26H1 is build `28000`, which is higher than 26H2 even though 26H2 is newer. It only ships on some new hardware. If you require `10.0.28000`, up-to-date 26H2 devices are blocked.
+</Warning>
+
+#### macOS, iOS, and Android
+
+Versions are compared one number at a time from the left, and missing numbers count as zero:
+
+- `15` is the same as `15.0.0`. It allows 15.0, 15.7, and 26.
+- `15.4` allows 15.4, 15.4.1, and 15.10, but blocks 15.3.2.
+
+Apple went from macOS 15 and iOS 18 straight to version 26, so a minimum of `15` on macOS or `18` on iOS also allows 26 and later.
+
+On Android, only the Android version is compared. The security patch level and the manufacturer's own version, such as One UI, aren't checked.
+
+#### Linux
+
+Linux clients report the distribution's name and version, such as `Ubuntu 24.04.1 LTS`. Distributions number their releases differently, so these can't be compared and you can't set a minimum version.
+
+## Available Checks
+
+### Windows
+
+| Check | Passes when |
+| --- | --- |
+| Disk Encrypted | The system drive is encrypted, or being encrypted, with BitLocker or device encryption |
+| Firewall Enabled | Windows Firewall is on for all three network types (domain, private, and public), or another firewall registered with Windows Security is on |
+| Antivirus Enabled | Microsoft Defender or another antivirus registered with Windows Security is on |
+| TPM Available | The device has a working Trusted Platform Module |
+
+### macOS
+
+| Check | Passes when |
+| --- | --- |
+| Disk Encrypted | FileVault is on |
+| Firewall Enabled | The macOS firewall is on |
+| Firewall Stealth Mode | Stealth mode is on in the firewall options |
+| System Integrity Protection (SIP) | SIP is fully enabled. A custom SIP configuration doesn't pass |
+| Gatekeeper | Gatekeeper is on |
+| Auto Updates Enabled | Automatic macOS updates, downloads, and security updates are all on |
+| Biometrics Enabled | Touch ID is set up to unlock the Mac |
+
+<Tip>
+Macs without a Touch ID sensor or keyboard can't pass **Biometrics Enabled**. Only require it if all your Macs have Touch ID.
+</Tip>
+
+### Linux
+
+| Check | Passes when |
+| --- | --- |
+| Disk Encrypted | The root filesystem is on an encrypted (LUKS) device |
+| Firewall Enabled | UFW or firewalld is active, or there are nftables or iptables rules |
+| AppArmor | AppArmor is enabled in the kernel |
+| SELinux | SELinux is in enforcing mode |
+| TPM Available | The device has a Trusted Platform Module |
+
+<Note>
+- Rules added by other software, such as Docker, also count as a firewall.
+- Most distributions use either AppArmor or SELinux. Requiring both blocks nearly every device.
+- Disk encryption can't be read on some setups, such as a root filesystem on ZFS, so those devices don't pass that check.
+</Note>
+
+### iOS and iPadOS
+
+There are no checks to require on iOS and iPadOS, but you can set a minimum version.
+
+### Android
+
+| Check | Passes when |
+| --- | --- |
+| Disk Encrypted | Storage is encrypted and protected by a screen lock. Without a screen lock, the device doesn't pass |
+
+## What Users See
+
+A blocked device shows that it can't connect yet, each requirement it doesn't meet, and how to fix it. For example:
+
+> **Firewall**
+> Firewall is off. Turn it on in System Settings > Network > Firewall.
+
+After fixing the settings, the user selects **Check Again and Connect**. The [Pangolin CLI](/manage/clients/platforms/cli) prints the same reasons in the terminal.
+
+## See Which Devices Pass
+
+<Frame caption="The Device Posture column on the User Devices page.">
+  <img src="/images/device-posture-devices.webp" alt="User Devices table with a Device Posture column showing passing and failing devices" />
+</Frame>
+
+Go to **Clients** > **User Devices**. The **Device Posture** column shows how each device compares with the policy, based on its last report:
+
+- **Passing**: it meets every requirement.
+- **Failing**: it doesn't meet at least one requirement and can't connect until that's fixed.
+- **Not reported**: the device hasn't reported its posture yet.
+- **No policy**: your organization doesn't require device posture.
+
+Filter the column to list only the failing devices. When any device is failing, the **Device Posture** settings page links to that list.
+
+Open a device and select its **Device Posture** tab to see each value next to what your policy requires. The **History** section below shows how the device's posture and [fingerprint](/manage/clients/fingerprinting) changed over the last year.
+
+<Frame caption="A Windows laptop that fails because its antivirus is off.">
+  <img src="/images/device-posture-device.webp" alt="Device Posture tab of a Windows laptop that fails because its antivirus is off, with the history of its changes below" />
+</Frame>
+
+## Troubleshooting
+
+### A Check Fails Even Though the Setting Is On
+
+- Select **Check Again and Connect** so the client reads the setting again.
+- Compare the setting with [when the check passes](#available-checks). For example, on Windows the firewall must be on for all network types, not only the current one.
+- Update the Pangolin client.
+
+### "Couldn't Be Checked"
+
+The client couldn't read the setting, so it counts as not met. Update the client and try again. If it keeps happening on the same device, collect the [client logs](/manage/clients/client-logs), and consider not requiring that check in the meantime.
+
+### "Your Organization Doesn't Allow ... Devices to Connect"
+
+The device's operating system isn't in the policy. An admin can add it under **Allowed Operating Systems**.
