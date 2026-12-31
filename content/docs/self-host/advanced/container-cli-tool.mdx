@@ -76,12 +76,14 @@ docker exec -it pangolin pangctl reset-user-security-keys --email "user@example.
 ```
 
 <Warning>
-This command permanently deletes all security keys for the specified user. The user will need to re-register their security keys to use passkey authentication again.
+This command permanently deletes all security keys for the specified user. The user will need to re-register their security keys to use passkey authentication again. Their other [two-factor methods](/manage/access-control/mfa) aren't changed.
+
+Sessions that are already open stay open. If a key was stolen, also have the user change their password, which logs out their other sessions.
 </Warning>
 
 ## Disable User 2FA
 
-Disable two-factor authentication for a user by email address. Sets `twoFactorEnabled` to false and clears the user's 2FA secret:
+Turn off every [two-factor method](/manage/access-control/mfa) for a user by email address: authenticator app and security keys after the password. Backup codes are deleted too:
 
 ```bash
 docker exec -it pangolin pangctl disable-user-2fa --email "user@example.com"
@@ -92,7 +94,7 @@ docker exec -it pangolin pangctl disable-user-2fa --email "user@example.com"
 - `--email` (required): User email address
 
 <Warning>
-This command disables 2FA for the specified user and clears their stored 2FA secret. The user can re-enable 2FA from their account settings after signing in.
+The user can log in with only their password after this, and can set up two-factor authentication again from the profile menu. Their security keys stay registered and can still be used to log in without a password. To remove those too, [reset the user's security keys](#reset-user-security-keys).
 </Warning>
 
 ## Rotate Server Secret

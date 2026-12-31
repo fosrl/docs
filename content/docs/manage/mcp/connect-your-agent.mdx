@@ -145,7 +145,7 @@ The agent acts as you, with your admin access. Only allow access for an agent yo
 
 Only organization admins and server admins can connect an agent. Access follows your roles, checked on every call: the agent can do only what your roles allow in each organization, and if you stop being an admin of an organization, it loses access to it right away. The agent stays signed in while it's used. If it isn't used for 30 days, it has to sign in again.
 
-Your organizations' security policies apply to the agent as they do to you in the dashboard. If an organization requires two-factor authentication or a password change, the agent can't work in it until you've done that. If it limits how long a session lasts, the agent's access to it ends that long after you signed in to allow it, and the agent has to sign in again.
+Your organizations' security policies apply to the agent as they do to you in the dashboard. If an organization requires two-factor authentication or a password change, the agent can't work in it until you've done that. For two-factor authentication, [set up a method](/manage/access-control/mfa): logging in with a passkey instead of your password isn't enough for the agent. If it limits how long a session lasts, the agent's access to it ends that long after you signed in to allow it, and the agent has to sign in again.
 
 The agent can also create organizations for you, as you can in the dashboard. You become the owner. If your server only lets server admins create organizations, the same applies to the agent.
 

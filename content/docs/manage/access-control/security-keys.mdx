@@ -1,11 +1,55 @@
 ---
 title: "Security Keys"
-description: "Use security keys for passwordless login to your Pangolin account"
+description: "Use passkeys and security keys to log in without a password, or as a second step after it"
 ---
-You can log in with security keys, also known as passwordless login. On the login page, there is an option below the login button to Log in with security key.
 
-### Add a Security Key
+A security key is a passkey saved on your device or in your password manager, or a hardware key such as a YubiKey. In Pangolin, you can use one in two ways:
 
-To add a security key, you must first be logged in. Then click your profile menu (top right) and select Add Security Keys. Follow the steps to add your key.
+- **Instead of your password.** This works with the keys you add, with [one exception](#log-in-with-a-security-key) for keys that don't check a PIN, fingerprint, or face.
+- **After your password**, as a [two-factor authentication](/manage/access-control/mfa) method. You choose whether to turn this on.
 
-Once a security key is added to your account, you can select the Continue with security key option the next time you log in.
+Security keys are available to internal users, who log in with a Pangolin email and password.
+
+<Note>
+If you upgraded from a version before 1.30, keys you already had still only replace your password. To also be asked for one after your password, turn on **Security Keys** under **Two-Factor Authentication** in the profile menu.
+</Note>
+
+## Add a Security Key
+
+1. Open the profile menu (top right) and select **Manage Security Keys**.
+2. Select **Add Security Key**.
+3. Enter a name for the key and your password.
+4. Check **Use for Two-Factor Authentication** if you want to be asked for a key after your password from now on.
+5. Select **Register New Security Key** and follow your browser's steps.
+6. If you get backup codes, save them. They are only shown once.
+
+<Frame caption="Adding a security key.">
+  <img src="/images/security-key-add.webp" alt="Register New Security Key dialog with a key name, password, and a checked Use for Two-Factor Authentication option" style={{width: "500px", height: "auto"}} />
+</Frame>
+
+The option is checked by default for accounts created in version 1.30 or later, and unchecked for older accounts. It's hidden once security keys are in use for two-factor authentication. To change it later, go to **Two-Factor Authentication** in the profile menu.
+
+<Tip>
+Add a second key on another device, so you can still log in if you lose the first one.
+</Tip>
+
+## Log In With a Security Key
+
+- **Without a password:** on the login page, select **Use Security Key**.
+- **After your password:** log in with your email and password, then select **Use Security Key** when asked.
+
+If you use security keys for two-factor authentication, a key that is only touched, without a PIN or biometric, can't replace your password. Log in with your password first, then use the key.
+
+### Organization Login Domains
+
+Security keys are tied to your dashboard's domain. If your organization has its own login domain, Pangolin sends you to the dashboard to use your key, then continues the login. You don't have to enter your password again.
+
+<Warning>
+On a self-hosted server, changing the domain in `dashboard_url` makes all registered security keys stop working. Before you change it, make sure users have another way to log in, such as an authenticator app or backup codes.
+</Warning>
+
+## Remove a Security Key
+
+Open **Manage Security Keys** from the profile menu and select **Remove** next to the key. You need your password, and your second step if you have one.
+
+On a self-hosted server, an admin can remove all of a user's keys with [`pangctl reset-user-security-keys`](/self-host/advanced/container-cli-tool#reset-user-security-keys).

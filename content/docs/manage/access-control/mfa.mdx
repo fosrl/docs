@@ -1,29 +1,98 @@
 ---
 title: "Multi-Factor Authentication"
-description: "Enable and manage two-factor authentication and enforcement for your organization"
+description: "Set up two-factor authentication with authenticator apps, security keys, and passkeys, and require it for your organization"
 ---
-Pangolin supports two‑factor authentication (2FA) for Pangolin user accounts.
 
-### Enable or Disable 2FA
+With two-factor authentication (2FA), users confirm their login with a second step after their password. Each user can turn on one or more methods, and organization admins can [require it](#require-two-factor-authentication).
 
-- Click your profile menu (top right) to enable two‑factor authentication.
-- You will need to confirm your password and code before enabling/disabling 2FA.
+Two-factor authentication applies to internal users, who log in with a Pangolin email and password. For users who log in through an [identity provider](/manage/identity-providers/add-an-idp), set it up in the identity provider.
 
-### Supported Methods
+## Available Methods
 
-- **Time‑based one‑time code (TOTP)**: Use an authenticator app (e.g., 1Password, Google Authenticator).
-- **Push via email**: Contact sales to enable.
-- **Push via Duo**: Contact sales to enable.
+| Method | What the user does |
+| --- | --- |
+| **Authenticator App** | Enters a code from an app such as 1Password or Google Authenticator |
+| **Security Keys** | Uses a passkey, fingerprint, face, or hardware key |
+| **Backup Codes** | Enters a single-use code they saved earlier, if they can't use their other methods |
 
-### Enforcement
+Security keys are the strongest option because they only work on your real dashboard, so a phishing site can't use them.
+
+## Set Up Two-Factor Authentication
+
+Each user manages their own methods:
+
+1. Open the profile menu (top right) and select **Two-Factor Authentication**.
+2. Select **Turn On** next to a method. For security keys, select **Add Security Key** if you don't have one yet.
+3. Enter your password and follow the steps.
+4. Save the backup codes. You get them with your first method, and they are only shown once.
+
+<Frame caption="Two-factor settings, with an authenticator app and security keys turned on.">
+  <img src="/images/mfa-settings.webp" alt="Two-Factor Authentication dialog listing Authenticator App, Security Keys, and Backup Codes, with a button to turn each method on or off" style={{width: "500px", height: "auto"}} />
+</Frame>
+
+Turning on a method logs you out everywhere except your current session. Once you have a method, you also need it to change your two-factor settings, change or reset your password, and delete your account.
+
+### Backup Codes
+
+You get 10 backup codes, and each works once. Use one if you lose access to your other methods. To replace them, select **Generate New Codes** in the two-factor settings. The old codes stop working.
+
+## Log In With a Second Step
+
+After the password, Pangolin asks for one of the user's methods. To use a different one, select **Use Another Method**.
+
+<Frame caption="Choosing a method at login. Only the methods the user has turned on are listed.">
+  <img src="/images/mfa-login.webp" alt="Login page asking the user to choose between Security Key, Authenticator App, and Backup Code" style={{width: "400px", height: "auto"}} />
+</Frame>
+
+Users can also log in with a passkey instead of their password. A passkey that checks a PIN, fingerprint, or face counts as both steps, so nothing else is asked for. See [Security Keys](/manage/access-control/security-keys).
+
+## Require Two-Factor Authentication
 
 <Note>
-Two‑factor enforcement (requiring 2FA at login) is available in [Enterprise Edition](/self-host/enterprise-edition) only.
+Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on paid plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
-To enable enforcement, go to Organization Settings and toggle 2FA enforcement in the Security section.
+1. In your organization, go to **Settings** and open the **Security** tab.
+2. Turn on **Require Two-Factor Authentication for All Users**.
+3. Select **Save Settings**.
 
-- Enforcement is configured per organization.
-- MFA enforcement only applies to internal Pangolin user accounts. This policy does not apply to accounts linked to an external identity provider.
-- When enforced, users must enable 2FA before accessing the organization or its resources.
-- Users without 2FA will see a prompt directing them to enable it before proceeding.
+<Frame caption="The two-factor requirement in the organization's security settings.">
+  <img src="/images/mfa-enforcement.webp" alt="Security tab in the organization settings with Require Two-Factor Authentication for All Users turned on" />
+</Frame>
+
+Internal users who don't meet the requirement can't access the organization or its resources. They see what's missing and can set up a method from there.
+
+A user meets the requirement in any of these ways:
+
+- They have an authenticator app set up.
+- They have a security key and use it for two-factor authentication.
+- They logged in with a passkey that checked a PIN, fingerprint, or face, instead of their password. This only counts for that session.
+
+## Manage a User's Two-Factor Authentication
+
+On a self-hosted server, a [server admin](/self-host/advanced/server-admin) can change this for any internal user:
+
+1. Go to **Server Admin** > **Users** and open the user.
+2. Turn **Two-Factor Authentication** on or off.
+3. Select **Save Settings**.
+
+<Frame caption="The two-factor setting for one user in the Server Admin panel.">
+  <img src="/images/mfa-admin-user.webp" alt="A user's page in the Server Admin panel with the Two-Factor Authentication switch turned on" />
+</Frame>
+
+- **On:** the user has to set up an authenticator app the next time they log in with their password, unless they already have an authenticator app or use a security key for two-factor authentication.
+- **Off:** every method is turned off and the backup codes are deleted.
+
+### Help a User Who Is Locked Out
+
+First, ask the user to try a backup code. If they don't have one, turn off their two-factor authentication in the Server Admin panel, or run this on the server:
+
+```bash
+docker exec -it pangolin pangctl disable-user-2fa --email "user@example.com"
+```
+
+The user can then log in with only their password and set up a method again.
+
+<Warning>
+This doesn't remove the user's security keys, which can still be used to log in without a password, and it doesn't end sessions that are already open. If a key was lost or stolen, also [reset the user's security keys](/self-host/advanced/container-cli-tool#reset-user-security-keys).
+</Warning>
