@@ -1,20 +1,47 @@
 ---
 title: "Session Length"
-description: "Configure maximum session length and expiration policies for your organization"
+description: "Require users to log in again after a set time, in the dashboard and in the Pangolin client"
 ---
 By default, Pangolin keeps extending a session indefinitely if a user is actively using it. If a user is not actively using the session, it will expire after 30 days.
 
-However, you can require users to log in at regular intervals by enforcing maximum session lengths on a per‑organization basis.
+You can instead require users to log in at regular intervals by setting a maximum session length for your organization. It applies to the dashboard, to resources, and to the [Pangolin client](/manage/clients/understanding-clients), so you can use it to require a daily login for the VPN.
 
-### Configuration
+## Set a Maximum Session Length
 
 <Note>
-Session length enforcement is an [Enterprise Edition](/self-host/enterprise-edition)-only feature.
+Available in [Pangolin Cloud](https://app.pangolin.net/auth/signup) on paid plans, and in self-hosted [Enterprise Edition](/self-host/enterprise-edition).
 </Note>
 
-To enable session length enforcement, go to Organization Settings and set a maximum session length in the Security section. After this amount of time, users will be prompted to log back in to acquire a fresh session.
+1. In your organization, go to **Settings** and open the **Security** tab.
+2. Under **Maximum Session Length**, choose a length from 1 hour to 180 days.
+3. Select **Save Settings**.
 
-- Session length enforcement is configured per organization.
-- Session length enforcement applies to both internal Pangolin users and users linked to external identity providers.
-- Session length is also enforced on the Pangolin client. When a user logs in and selects your organization, the maximum session length applies to the desktop app as well. When that limit is reached, the user will be prompted to log in again in the desktop app.
-- Users whose session has expired will see a prompt directing them to log in again before proceeding.
+The limit counts from when the user logged in, even if they have been active since. It applies to internal users and to users from an [identity provider](/manage/identity-providers/add-an-idp). Users who are already past the limit have to log in again right away.
+
+## Require a Regular Login for the VPN
+
+The client has its own session, which starts when the user logs in to the client. Pangolin checks its age when the client connects and regularly while it stays connected. Once the limit is reached:
+
+- A connected client is disconnected, and private resources can't be reached.
+- The client asks the user to log in again, which opens the browser. After that, they can connect.
+
+Within the limit, users can disconnect and reconnect without logging in.
+
+For example, to require a login with two-factor authentication every day:
+
+1. Set **Maximum Session Length** to **1 day**.
+2. Turn on [**Require Two-Factor Authentication for All Users**](/manage/access-control/mfa#require-two-factor-authentication).
+
+<Note>
+Expired sessions end while people are working. To avoid interruptions during the workday, choose **12 hours** instead of **1 day**, so a session started in the morning runs out in the evening.
+</Note>
+
+### Users From an Identity Provider
+
+The two-factor requirement in Pangolin only covers internal users. For users from an identity provider, require it there.
+
+If a user is still signed in to the identity provider, it may let them back in without asking for anything. To make them enter their credentials or confirm with a second factor each time, set a sign-in frequency or session lifetime for Pangolin in the identity provider.
+
+### Machine Clients
+
+[Machine clients](/manage/clients/machine-clients) have no user to log in, so the maximum session length doesn't apply to them.
