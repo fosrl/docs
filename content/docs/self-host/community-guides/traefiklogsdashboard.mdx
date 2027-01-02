@@ -1,289 +1,388 @@
 ---
-title: "Traefik Log Dashboard (v2 – Agent Architecture)"
+title: "Traefik Log Dashboard"
 ---
 
-<Note>  
-This is a community guide and is not officially supported. For issues or advanced configuration, please visit the [official repository](https://github.com/hhftechnology/traefik-log-dashboard).  
-</Note>  
+<Note>
+This is a community guide and not officially supported. For issues, contributions, or bug reports, please use the [official GitHub repository](https://github.com/hhftechnology/traefik-log-dashboard).
+</Note>
 
-If you’re already using the **Pangolin stack with Traefik as your reverse proxy**, you already have robust routing in place.  
-However, raw logs can be hard to interpret — making it difficult to visualize request patterns, latency, and geographic origins.
+## What is Traefik Log Dashboard?
 
-The **new Traefik Log Dashboard (v2)** introduces a **lightweight agent-based architecture** with **multi-instance scalability, enhanced GeoIP analytics, and a modern Next.js frontend** for real-time insights into your Traefik traffic.
+The **Traefik Log Dashboard** shows who is calling your Pangolin resources, what they ask for and what fails, live. It reads the access log Traefik already knows how to write and turns it into charts, a globe of where requests come from, a searchable request log and alerts.
+
+It runs as two small containers next to Pangolin. The **agent** reads Traefik's log files and never changes them. The **dashboard** stores summaries, serves the web UI and sends alerts. Neither sits in the path of your traffic, so if you stop them your resources carry on as before.
+
+<Frame caption="Requests by country on the globe">
+<img src="/images/traefik-log-dashboard/globe.webp" alt="The Geography tab's globe with a glowing circle on each country showing its number of requests, and buttons for the busiest countries underneath" />
+</Frame>
 
 ---
 
-## Highlights (New in v2)
+### What's new in v4
 
-* **Agent-based architecture**: The Go-powered agent parses logs, exposes metrics, and supports multiple Traefik instances.
-* **Multi-agent support**: Monitor multiple Traefik setups (e.g., production, staging) from one dashboard.
-* **Next.js 14 frontend**: Real-time charts, filters, and system stats in a responsive UI.
-* **Enhanced GeoIP**: Supports both **City** and **Country** MaxMind databases.
-* **System monitoring**: Built-in CPU, memory, and disk tracking.
-* **Bearer token authentication**: Secure access between dashboard and agents.
-* **Backward compatible** with existing Traefik log setups.
+* **A globe of your traffic.** Turn it, zoom it, or pick a country to fly there. The map needs no API key.
+* **Drill down by place.** Go from a country to its regions and cities, and see which services and routers each one reached. It works in reverse too: pick a service and see where it's reached from.
+* **Click a figure, see its requests.** Error rates, services, routes and status codes open the requests behind them.
+* **History that survives log rotation.** The server keeps summaries by minute, hour and day, so you can look back 30 days in a click, whether or not a browser was open.
+* **Sign-in built in.** Accounts with roles, two-step sign-in, OpenID Connect, and API tokens for scripts and the phone app.
+* **Alerts from the server.** Thresholds and scheduled reports to Discord, Telegram, Slack, Apprise or any webhook.
+* **No Node server.** The dashboard is now a single Go program. On amd64 the dashboard is an 11 MB pull and the agent 4.4 MB.
+
+---
+
+#### Security Warning
+
+Access logs hold personal data: your visitors' IP addresses, the paths they open and their user agents.
+
+* Keep the agent off the internet. The setup below doesn't publish its port at all.
+* The dashboard port is bound to `127.0.0.1`. Reach it over an SSH tunnel, or publish it as a Pangolin resource with authentication on.
+* Don't log every request header. `headers: defaultMode: keep` writes cookies and `Authorization` values to disk in plain text. The configuration below keeps only the user agent.
+
+---
+
+### Key Use Cases
+* Seeing which resources get traffic, and from which countries
+* Finding the requests behind a spike in 4xx or 5xx errors
+* Spotting slow services by p95 and p99 latency
+* Getting a message when the error rate or response time crosses a limit
+* Watching several Traefik servers from one place
 
 ---
 
 ## Prerequisites
+* A running **Pangolin** stack with Traefik v3 (checked with Traefik v3.7.20 and Traefik Log Dashboard v4.2.0)
+* Docker + Docker Compose
+* Admin access to your Pangolin host
+* Optional: a free MaxMind account, for the globe and country figures
 
-* Docker + Docker Compose  
-* Traefik v2.x or v3.x (logs in JSON format)  
-* A working **Pangolin stack**  
-* (Optional) MaxMind GeoLite2 databases (City + Country)
+Run the commands below from your Pangolin folder, the one that holds `docker-compose.yml` and `config/`.
 
 ---
 
-## Step 1: Configure Traefik Logs
+## Step 1: Turn on Traefik's Access Log
 
-Ensure Traefik is outputting **JSON logs** and **access logs** are written to a file.
-
-Update your `./config/traefik/traefik_config.yml`:
+A default Pangolin install doesn't write an access log. In `./config/traefik/traefik_config.yml`, add an `accessLog` block:
 
 ```yaml
-log:
-  level: INFO
-  filePath: "/var/log/traefik/traefik.log"
-  format: json
-
 accessLog:
   filePath: "/var/log/traefik/access.log"
   format: json
   fields:
     defaultMode: keep
     headers:
-      defaultMode: keep
-````
-
-> Tip: JSON format is required for accurate parsing by the new agent.
-
----
-
-## Step 2: Add Dashboard and Agent Services
-
-Extend your existing `docker-compose.yml` with the new services.
-
-```yaml
-# Traefik Log Dashboard Agent
-  traefik-agent:
-    image: hhftechnology/traefik-log-dashboard-agent:latest
-    restart: unless-stopped
-    ports:
-      - "5000:5000"
-    volumes:
-      - ./data/positions:/data
-      - ./config/traefik/logs:/logs:ro
-      - ./config/maxmind:/geoip:ro
-    environment:
-      # Log Paths
-      - TRAEFIK_LOG_DASHBOARD_ACCESS_PATH=/logs/access.log
-      - TRAEFIK_LOG_DASHBOARD_ERROR_PATH=/logs/traefik.log
-      
-      # Authentication
-      - TRAEFIK_LOG_DASHBOARD_AUTH_TOKEN=YOUR_API_TOKEN
-      
-      # System Monitoring
-      - TRAEFIK_LOG_DASHBOARD_SYSTEM_MONITORING=true
-      
-      # GeoIP Configuration
-      - TRAEFIK_LOG_DASHBOARD_GEOIP_ENABLED=true
-      - TRAEFIK_LOG_DASHBOARD_GEOIP_CITY_DB=/geoip/GeoLite2-City.mmdb
-      - TRAEFIK_LOG_DASHBOARD_GEOIP_COUNTRY_DB=/geoip/GeoLite2-Country.mmdb
-      
-      # Log Format
-      - TRAEFIK_LOG_DASHBOARD_LOG_FORMAT=json
-      
-      # Server Port
-      - PORT=5000
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/api/logs/status"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-
-  # Traefik Log Dashboard - Web UI
-  traefik-dashboard:
-    image: hhftechnology/traefik-log-dashboard:latest
-    container_name: traefik-log-dashboard
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      # Agent Configuration
-      - AGENT_API_URL=http://traefik-agent:5000
-      - AGENT_API_TOKEN=YOUR_API_TOKEN
-      - NODE_ENV=production
-      - PORT=3000
-    depends_on:
-      traefik-agent:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+      defaultMode: drop
+      names:
+        User-Agent: keep
 ```
 
-Please replace the YOUR_API_TOKEN with a secure token of your choice.  
+The installer already mounts `./config/traefik/logs` at `/var/log/traefik` in the Traefik container. If yours doesn't, add that volume to the `traefik` service:
 
-> Note: The new agent replaces both `log-dashboard-backend` and `log-dashboard-frontend` from the previous guide.
+```yaml
+    volumes:
+      - ./config/traefik/logs:/var/log/traefik
+```
+
+To see Traefik's own errors in the dashboard as well, set `format` and `filePath` in the existing `log` block and leave its other lines alone. Those messages then go to the file instead of `docker compose logs traefik`.
+
+```yaml
+log:
+  level: "INFO"
+  format: "json"
+  filePath: "/var/log/traefik/traefik.log"
+```
+
+### If you installed CrowdSec
+
+The CrowdSec installer has already added an `accessLog` block, so edit that one instead of adding a second. It drops every field it doesn't list, including two the dashboard uses for its router and host figures. Add them under `names`:
+
+```yaml
+accessLog:
+  # ...
+  fields:
+    defaultMode: drop
+    names:
+      RouterName: keep
+      RequestHost: keep
+      # ...keep the existing entries
+```
+
+That block also has `filters` that leave out fast redirects (3xx answers under 100 ms), so those requests won't be counted. Remove the `filters` section if you want every request.
 
 ---
 
-## Step 3: Setup MaxMind GeoIP (City + Country)
+## Step 2: Create the Agent Token
 
-GeoIP is optional but highly recommended for geographic analytics and maps.
-
-### 1. Create a free MaxMind account
-
-[GeoLite2 Signup](https://www.maxmind.com/en/geolite2/signup)
-Generate a license key and export it for Docker use:
+The dashboard uses this secret to talk to the agent. Add it to the `.env` file next to your `docker-compose.yml`:
 
 ```bash
-export MAXMIND_LICENSE_KEY=your_license_key_here
-mkdir -p ./config/maxmind
-```
-
-### 2. Add the GeoIP Database Updater
-
-Append this to your `docker-compose.yml`:
-
-```yaml
-  # Optional: MaxMind GeoIP Database Updater
-  maxmind-updater:
-    image: alpine:latest
-    restart: "no"
-    volumes:
-      - ./config/maxmind:/data
-    environment:
-      - MAXMIND_LICENSE_KEY=${MAXMIND_LICENSE_KEY:-your-license-key-here}
-    command: >
-      sh -c "
-        apk add --no-cache wget tar &&
-        cd /data &&
-        if [ ! -f GeoLite2-City.mmdb ] || [ \"$(find . -name 'GeoLite2-City.mmdb' -mtime +7)\" ]; then
-          echo 'Updating GeoLite2-City database...'
-          wget -O GeoLite2-City.tar.gz 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=${MAXMIND_LICENSE_KEY}&suffix=tar.gz' &&
-          tar --wildcards -xzf GeoLite2-City.tar.gz --strip-components=1 '*/GeoLite2-City.mmdb' &&
-          rm -f GeoLite2-City.tar.gz
-        fi &&
-        if [ ! -f GeoLite2-Country.mmdb ] || [ \"$(find . -name 'GeoLite2-Country.mmdb' -mtime +7)\" ]; then
-          echo 'Updating GeoLite2-Country database...'
-          wget -O GeoLite2-Country.tar.gz 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-Country&license_key=${MAXMIND_LICENSE_KEY}&suffix=tar.gz' &&
-          tar --wildcards -xzf GeoLite2-Country.tar.gz --strip-components=1 '*/GeoLite2-Country.mmdb' &&
-          rm -f GeoLite2-Country.tar.gz
-        fi &&
-        echo 'GeoIP databases updated successfully.'
-      "
+echo "TLD_AGENT_TOKEN=$(openssl rand -hex 32)" >> .env
+mkdir -p ./config/GeoLite2
 ```
 
 ---
 
-## Step 4: Launch the Stack
+## Step 3: Add the Services
+
+Add both services to the `docker-compose.yml` the Pangolin installer wrote, under `services:` next to Pangolin, Gerbil and Traefik:
+
+```yaml
+  traefik-agent:
+    image: hhftechnology/traefik-log-dashboard-agent:v4.2.0
+    container_name: traefik-log-dashboard-agent
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./config/traefik/logs:/logs:ro
+      - agent-state:/data/v4/agent
+    environment:
+      TRAEFIK_LOG_DASHBOARD_ACCESS_PATH: /logs/access.log
+      TRAEFIK_LOG_DASHBOARD_ERROR_PATH: /logs/traefik.log
+      TRAEFIK_LOG_DASHBOARD_AUTH_TOKEN: ${TLD_AGENT_TOKEN:?set TLD_AGENT_TOKEN in .env}
+      TRAEFIK_LOG_DASHBOARD_STATE_DIR: /data/v4/agent
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/agent", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  traefik-dashboard:
+    image: hhftechnology/traefik-log-dashboard:v4.2.0
+    container_name: traefik-log-dashboard
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - dashboard-state:/data/v4/dashboard
+      - ./config/GeoLite2:/geoip:ro
+    environment:
+      DASHBOARD_AGENT_URL: http://traefik-agent:5000
+      DASHBOARD_AGENT_TOKEN: ${TLD_AGENT_TOKEN:?set TLD_AGENT_TOKEN in .env}
+      DASHBOARD_STATE_DIR: /data/v4/dashboard
+      DASHBOARD_GEOIP_LOCAL_DB_PATH: /geoip/GeoLite2-City.mmdb
+      DASHBOARD_GEO_CITIES: "true"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/dashboard", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+```
+
+Then declare the two volumes at the top level of the file, beside `networks:`. If you already have a `volumes:` section, add them to it.
+
+```yaml
+volumes:
+  agent-state:
+  dashboard-state:
+```
+
+A few notes on that file:
+
+* Use the same version for both images. To upgrade, change both tags together.
+* `dashboard-state` holds your accounts, alert rules and history. Back it up (see [Backups](#backups)).
+* The containers run as user 65532 and only read the logs, so that user must be able to read `./config/traefik/logs`.
+* The location database is optional. Without the file, everything works except the country figures and the map.
+
+---
+
+## Step 4: Add a Location Database
+
+The globe and country figures need a location file in MMDB format, such as MaxMind's free GeoLite2.
+
+The [GeoLite2 Automation](/self-host/community-guides/geolite2automation) guide sets up a container that downloads the files into `./config/GeoLite2` and keeps them current. Follow it, and add `GeoLite2-City` to the list of editions:
+
+```yaml
+      - 'GEOIPUPDATE_EDITION_IDS=GeoLite2-Country GeoLite2-ASN GeoLite2-City'
+```
+
+If you only want countries, you can use the `GeoLite2-Country.mmdb` file Pangolin itself uses. Point `DASHBOARD_GEOIP_LOCAL_DB_PATH` at `/geoip/GeoLite2-Country.mmdb` and remove `DASHBOARD_GEO_CITIES`.
+
+The dashboard checks for a new file every minute, so updates need no restart. Lookups happen on your server and no visitor address is sent anywhere. Counting by place starts once the file is there, so earlier requests aren't broken down.
+
+---
+
+## Step 5: Start the Services
+
+Start the new containers, then restart Traefik so it begins writing the access log:
 
 ```bash
 docker compose up -d
+docker compose restart traefik
 docker compose ps
 ```
 
----
-
-## Step 5: Access the Dashboard
-
-* **Web UI** → [http://localhost:3000](http://localhost:3000)
-* Default data source: `traefik-agent:5000`
-
-You should see real-time traffic metrics, GeoIP maps, error tracking, and system performance indicators.
+Both new services should report `healthy`.
 
 ---
 
-## Key Features
+## Step 6: Create the Administrator
 
-**Real-time analytics** for request rates, response times, and errors
-**GeoIP maps** with both City and Country-level resolution
-**System health** (CPU, memory, disk)
-**Multi-agent support** (monitor multiple Traefik instances)
-**Secure API authentication** via token
-**Responsive modern UI**
+The dashboard writes a one-time setup token when it first starts. Copy it out, read it, and delete the copy:
 
----
-
-## Advanced: Multi-Agent Setup
-
-You can deploy multiple `traefik-agent` instances across environments and connect them all to a single dashboard.
-
-Example:
-
-```yaml
-  traefik-agent-prod:
-    image: hhftechnology/traefik-log-dashboard-agent:latest
-    ports: ["5000:5000"]
-    environment:
-      - TRAEFIK_LOG_DASHBOARD_AUTH_TOKEN=prod_token
-      - TRAEFIK_LOG_DASHBOARD_ACCESS_PATH=/logs/access.log
-      - TRAEFIK_LOG_DASHBOARD_GEOIP_ENABLED=true
-    volumes:
-      - /var/log/traefik/prod:/logs:ro
-      - ./config/maxmind:/geoip:ro
-      - ./data/positions-prod:/data
-
-  traefik-agent-staging:
-    image: hhftechnology/traefik-log-dashboard-agent:latest
-    ports: ["5001:5000"]
-    environment:
-      - TRAEFIK_LOG_DASHBOARD_AUTH_TOKEN=staging_token
-      - TRAEFIK_LOG_DASHBOARD_ACCESS_PATH=/logs/access.log
-    volumes:
-      - /var/log/traefik/staging:/logs:ro
-      - ./config/maxmind:/geoip:ro
-
-  traefik-dashboard:
-    image: hhftechnology/traefik-log-dashboard:latest
-    ports: ["3000:3000"]
-    environment:
-      - NODE_ENV=production
+```bash
+docker compose cp traefik-dashboard:/data/v4/dashboard/setup-token ./setup-token
+cat ./setup-token && rm -f ./setup-token
 ```
 
-Then, in the **Dashboard → Settings → Agents**, add each agent URL and token.
+The port is bound to `127.0.0.1`, so from your own machine open an SSH tunnel to the server:
+
+```bash
+ssh -L 3000:localhost:3000 user@your-server
+```
+
+Then browse to 👉 [http://localhost:3000](http://localhost:3000), enter the token, and choose a user name and a password of at least 15 characters. Open one of your Pangolin resources and the request shows up within seconds.
+
+<Frame caption="The Overview tab">
+<img src="/images/traefik-log-dashboard/overview.webp" alt="The Overview tab showing requests, error rate, p95 latency, bytes sent and active services for the last 24 hours, above a request timeline" />
+</Frame>
 
 ---
 
-## Performance Tuning
+## Publishing the Dashboard Through Pangolin
 
-| Setting                                   | Description                      | Recommended   |
-| ----------------------------------------- | -------------------------------- | ------------- |
-| `TRAEFIK_LOG_DASHBOARD_SYSTEM_MONITORING` | Enables system stats             | `true`        |
-| `TRAEFIK_LOG_DASHBOARD_LOG_FORMAT`        | Log parsing format               | `json`        |
+To open the dashboard without a tunnel, make it a Pangolin resource:
 
+1. Create a [Local site](/manage/sites/understanding-sites#local-site) if you don't have one.
+2. Add a public HTTP resource on that site, for example `logs.example.com`.
+3. Set its target to `http`, host `traefik-dashboard`, port `3000`. Traefik reaches it by name over the Docker network.
+4. Leave Pangolin's authentication on. Visitors sign in to Pangolin first, then to the dashboard.
+
+Behind a proxy, every visitor looks like one address to the dashboard, so they share a single sign-in limit. To have it read the real address, set `DASHBOARD_TRUSTED_PROXIES` to your Docker network's range, which this prints:
+
+```bash
+docker network inspect pangolin_frontend -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+```
+
+---
+
+## Exploring Your Traffic
+
+### Geography
+
+Pick a country on the globe, in the buttons below it or in the table, and the map flies there. A card opens with its regions, then their cities, and the services and routers each place reached.
+
+<Frame caption="Pick a country to zoom in">
+<img src="/images/traefik-log-dashboard/map-country.webp" alt="The map zoomed in on Germany, with a request count on each of the countries around it" />
+</Frame>
+
+<Frame caption="The same figures as a table">
+<img src="/images/traefik-log-dashboard/countries.webp" alt="A table of countries with flags, their number of requests and their share of the total" />
+</Frame>
+
+City locations are approximate. VPN, mobile and cloud addresses often show the provider's city.
+
+### Traffic
+
+The **Traffic** tab ranks your services, routers, routes and hosts. Choose a service or router, then **Where … is reached from**, to list the places its requests come from.
+
+<Frame caption="Response mix, top services and top routers">
+<img src="/images/traefik-log-dashboard/traffic.webp" alt="The Traffic tab with a bar of 2xx, 3xx, 4xx and 5xx responses above rankings of services and routers" />
+</Frame>
+
+### The requests behind a figure
+
+Click an error rate, a status class or a service to open exactly those requests. Narrow them by service, router, host, path or status, open one to see its full record, or copy a link to the view.
+
+<Frame caption="The failed requests of the last hour">
+<img src="/images/traefik-log-dashboard/explore.webp" alt="The Explore requests panel listing 5xx requests, with a plot of their response times and a ranking by service" />
+</Frame>
+
+---
+
+## Alerts
+
+1. Open **Settings → Alerts → Destinations** and add Discord, Telegram, Slack, Apprise or a webhook. The test button sends a message right away.
+2. Open **Rules** and choose **Add a rule**. A threshold sends once when a value crosses its limit, and again only after it has been back to normal. Interval and daily rules send a report.
+3. Check **History** to see each alert and whether it was delivered.
+
+<Frame caption="Alert rules">
+<img src="/images/traefik-log-dashboard/alerts.webp" alt="Three alert rules: slow responses, a daily morning report and too many errors, each with its destination and state" />
+</Frame>
+
+A destination on a private address, such as a self-hosted Apprise, is refused unless you set `ALERT_ALLOW_PRIVATE_WEBHOOKS=true` on the dashboard.
+
+---
+
+## Several Traefik Servers
+
+Run an agent on each server, with its own token, and add it under **Settings → Agents**. The dashboard must be able to reach the agent's port 5000, so publish that port on a private address such as a VPN, never on the open internet:
+
+```yaml
+    ports:
+      - "10.0.0.5:5000:5000"
+```
+
+---
+
+## Mobile App
+
+There's an [Android app](https://play.google.com/store/apps/details?id=com.traefik.logdashboard) with the same traffic and the globe. It can sign in directly, through a proxy with Basic Auth, or through Pangolin. Create an API token for it under **Settings → Account**.
+
+---
+
+## Log Rotation
+
+Traefik doesn't rotate its access log, so the file grows until you do. Follow [Traefik Access Log Rotation](/self-host/advanced/traefik-log-rotation), which works with or without CrowdSec. The agent keeps its place when the file is rotated, and your charts aren't affected.
+
+---
+
+## Backups
+
+This works while the dashboard is running:
+
+```bash
+sudo install -d -o 65532 -g 65532 -m 700 backups
+docker compose run --rm --no-deps -v ./backups:/backups traefik-dashboard \
+  backup --out /backups/state-$(date +%Y%m%d).db
+```
+
+To restore one:
+
+```bash
+docker compose stop traefik-dashboard
+docker compose run --rm --no-deps -v ./backups:/backups:ro traefik-dashboard \
+  restore --in /backups/state-YYYYMMDD.db
+docker compose start traefik-dashboard
+```
+
+---
+
+## Upgrading
+
+**If you followed the older version of this guide**, v4 needs a new setup:
+
+* Replace both service blocks with the ones in Step 3. The old health checks call `wget`, which the v4 images don't have, so the old file never becomes healthy.
+* Move the dashboard and every agent together. A v4 dashboard refuses a v3 agent.
+* v4 starts empty. Create your administrator, alert rules and destinations again. It never changes the old files in `./data/positions`.
+* The location database is now read by the dashboard, not the agent. The `maxmind-updater` service can go once the GeoLite2 Automation container is running.
+* Change `headers: defaultMode: keep` to the `accessLog` block in Step 1. The old setting wrote cookies and `Authorization` headers to `access.log`, so delete old copies of that log you don't need.
+
+**Between v4 releases**, back up first. A newer version can change the database so that an older one can't open it. The full list of changes is in the [CHANGELOG](https://github.com/hhftechnology/traefik-log-dashboard/blob/main/CHANGELOG.md).
 
 ---
 
 ## Troubleshooting
 
-| Issue                 | Cause                    | Fix                                                                 |
-| --------------------- | ------------------------ | ------------------------------------------------------------------- |
-| Dashboard not loading | Container not healthy    | `docker compose ps` → check `health`                                |
-| No logs appearing     | Wrong log path or format | Ensure `access.log` is JSON and volume mounted                      |
-| GeoIP missing         | Missing databases        | Run `maxmind-updater` or mount both `.mmdb` files                   |
-| Auth errors           | Token mismatch           | Verify `AGENT_API_TOKEN` matches `TRAEFIK_LOG_DASHBOARD_AUTH_TOKEN` |
-| Slow UI               | Large logs               | Use JSON logs + incremental read; prune logs periodically           |
+* **No requests appear** → Check that `./config/traefik/logs/access.log` exists and grows when you open a resource. If it doesn't, Traefik hasn't picked up the `accessLog` block, so restart it. If it does, check that user 65532 can read it.
+* **The agent is offline or unauthorized** → **Settings → Agents → Health** gives the reason. Both services must use the same `TLD_AGENT_TOKEN`.
+* **A service isn't healthy** → Run `docker compose logs traefik-agent traefik-dashboard`. A bad setting is named in one line.
+* **No setup token** → It's deleted once setup is done. Before that, the dashboard's log names the file.
+* **The map or country figures are empty** → Check that `GeoLite2-City.mmdb` is in `./config/GeoLite2` and that the path in `DASHBOARD_GEOIP_LOCAL_DB_PATH` matches. The dashboard's log says if it couldn't load the file.
+* **Routers or hosts are missing** → With the CrowdSec log settings, add `RouterName` and `RequestHost` as shown in Step 1.
+* **Port 3000 is in use** → Change the first number in the port mapping, for example `127.0.0.1:3005:3000`.
+* **Forgotten password** → `docker compose exec traefik-dashboard /usr/local/bin/dashboard admin reset-password --user NAME` prints a new one.
 
 ---
 
-## Summary
+## Final Notes
 
-- Replaces the old `log-dashboard-backend` + `log-dashboard-frontend` with the new **agent-based architecture**
-- Supports **multiple Traefik instances**
-- Adds **GeoLite2 Country + City databases**
-- Integrates **real-time analytics + system monitoring**
-- Uses **MaxMind license key** for GeoIP updates
-- More stable with less memory
-
----
-
-**Project Repository** → [https://github.com/hhftechnology/traefik-log-dashboard](https://github.com/hhftechnology/traefik-log-dashboard)
-
-```
-
+* Every setting is listed in the project's [server](https://github.com/hhftechnology/traefik-log-dashboard/blob/main/server/README.md#settings) and [agent](https://github.com/hhftechnology/traefik-log-dashboard/blob/main/agent/README.md) READMEs.
+* The project's own documentation is on the [HHF forum](https://forum.hhf.technology/c/docs/traefik-log-dashboard-docs), and questions are welcome there or on [Discord](https://discord.gg/HDCt9MjyMJ).
