@@ -1,0 +1,327 @@
+---
+title: "Pangolin Backup & Move"
+---
+
+<Note>
+This is a community guide and not officially supported. For issues, contributions, or bug reports, please use the [official GitHub repository](https://github.com/hhftechnology/pangolin-backup-update).
+</Note>
+
+## What is Pangolin Backup & Move?
+
+**Pangolin Backup & Move** is a small web dashboard that looks after your self-hosted Pangolin server. It takes encrypted backups on a schedule, updates Pangolin for you, and tells you when a backup fails or a new release is out.
+
+It runs as one container, called the **controller**. The controller signs in to your Pangolin server over SSH and works through a small helper program, `pabu-host`, that can only run this tool's own steps on the Pangolin folder you choose. Pangolin keeps running while a backup is taken.
+
+<Frame caption="The Pangolin Backup & Move dashboard">
+<img src="/images/pangolin-backup-move/overview.webp" alt="The Overview page showing the most recent sealed backup, the schedule, vault storage, VPS prerequisites and recent activity" />
+</Frame>
+
+---
+
+### What it does
+
+* **Backs up your whole Pangolin folder**: the database, `docker-compose.yml`, `.env` and `config/`, including certificates and keys.
+* **Encrypts every backup** with a recovery key that only you hold. The controller keeps the public half only.
+* **Updates Pangolin** to the latest stable release. It takes a snapshot first and puts it back if the new version doesn't start properly.
+* **Checks your server** for what it needs and shows the exact command to install anything missing.
+* **Sends alerts** to Slack, Discord, ntfy, Healthchecks or a webhook.
+* **Moves Pangolin to a new server.** This part is still in development. See [Moving to a New Server](#moving-to-a-new-server).
+
+---
+
+#### Security Warning
+
+This tool holds the keys to your Pangolin server, so treat it that way.
+
+* **Don't expose the dashboard.** It listens on `127.0.0.1` only. Reach it over an SSH tunnel.
+* **Protect its SSH key.** The helper blocks arbitrary root commands, but its own steps can stop, read, update and start your Pangolin stack.
+* **Keep the recovery key off both servers.** Without it nobody can open your backups, including you.
+* **Backups contain your secrets.** A restored copy is unencrypted, so delete it when you're done.
+
+---
+
+## Prerequisites
+* A running **Pangolin** stack laid out the way the installer does it: `docker-compose.yml`, `config/config.yml` and `config/db/db.sqlite` in one folder, usually `/opt/pangolin`
+* Pangolin's built-in **SQLite** database, up to 64 MiB. PostgreSQL isn't supported.
+* A Pangolin folder that root owns and only root can change, and the same for every folder above it. A folder inside a home directory is refused.
+* Debian or Ubuntu with an SSH server, Docker with Compose v2, Python 3, `curl`, OpenSSL and `sudo`
+
+This guide was checked with Pangolin Backup & Move v1.1.1 and Pangolin 1.29.
+
+### Where to run it
+
+You can run the controller on the Pangolin server itself, which is the quickest way to start. A separate machine is safer, because the controller and its backups survive if you lose the server. This guide uses the same server and covers the [separate machine](#running-the-controller-on-a-separate-machine) below. On a single server, always download a copy of your backups.
+
+---
+
+## Step 1: Download the Installer
+
+On your Pangolin server, check that the stack is running:
+
+```bash
+sudo docker compose -f /opt/pangolin/docker-compose.yml ps
+```
+
+Then download the installer and its checksum file:
+
+```bash
+mkdir -p ~/pabu-install && cd ~/pabu-install
+curl -fL -O https://github.com/hhftechnology/pangolin-backup-update/releases/download/v1.1.1/setup_backup_update_manager.sh
+curl -fL -O https://github.com/hhftechnology/pangolin-backup-update/releases/download/v1.1.1/SHA256SUMS.txt
+grep '  ./setup_backup_update_manager.sh$' SHA256SUMS.txt | sha256sum -c -
+```
+
+Carry on only if the last command prints `./setup_backup_update_manager.sh: OK`. For a newer version, check [Releases](https://github.com/hhftechnology/pangolin-backup-update/releases) and change the version in both links and in Step 2.
+
+---
+
+## Step 2: Run the Installer
+
+The script runs as root, so read through it first. This shows the plan without changing anything:
+
+```bash
+bash setup_backup_update_manager.sh --version v1.1.1 --check-options
+```
+
+Then install, and type `yes` when it asks:
+
+```bash
+sudo bash setup_backup_update_manager.sh --version v1.1.1
+```
+
+If your setup differs from the defaults, add `--stack /srv/pangolin` for another Pangolin folder or `--ssh-port 2222` for another SSH port.
+
+The installer creates a locked-down `pabu` user with its own SSH key, installs the helper, and starts the controller in `/opt/pangolin-backup-quickstart`. It doesn't change Pangolin, and it doesn't turn on backups or updates.
+
+---
+
+## Step 3: Open the Dashboard
+
+Read the password in a private terminal:
+
+```bash
+sudo cat /opt/pangolin-backup-quickstart/operator_token
+```
+
+From your own computer, open an SSH tunnel and leave it running:
+
+```bash
+ssh -N -L 127.0.0.1:8088:127.0.0.1:8088 user@your-server
+```
+
+Then browse to 👉 [http://127.0.0.1:8088](http://127.0.0.1:8088) and sign in. Use exactly that address, because sign-in from any other one is refused.
+
+---
+
+## Step 4: Turn On Backups
+
+Open **Settings → Backups & schedule**.
+
+1. Choose your server as the **Backup source**. The installer already set up its SSH key, so you don't need to upload one.
+2. Choose **Download new recovery key** and store the file away from the server, such as in a password manager.
+3. Select the downloaded file so the dashboard can check that it matches, then confirm that you've stored it safely.
+4. Tick **Schedule daily backups** and pick a time.
+5. Choose **Review backup settings**, then **Verify and activate**.
+
+<Frame caption="Backup settings with a checked recovery key and a daily schedule">
+<img src="/images/pangolin-backup-move/backup-settings.webp" alt="The Backups and schedule page with a backup source, a recovery key that matches, and daily backups at 02:15" />
+</Frame>
+
+---
+
+## Step 5: Take Your First Backup
+
+Open **Backups**, choose **Review stack backup**, then **Capture and encrypt stack**. When the backup shows as sealed, choose **Download encrypted copy** and keep the file somewhere other than the server.
+
+<Frame caption="A sealed backup">
+<img src="/images/pangolin-backup-move/backups.webp" alt="The Backups page with one sealed backup and buttons to protect it, check it and download an encrypted copy" />
+</Frame>
+
+"Sealed" means the backup was encrypted and saved. It doesn't prove that it restores, so [test a restore](#restoring-a-backup) before you rely on it.
+
+Backups cover the Pangolin folder only. Data in named Docker volumes, or in folders elsewhere on the server, needs its own backup.
+
+---
+
+## Updating Pangolin
+
+The dashboard updates the **Pangolin container only**. Gerbil, Traefik and Badger stay as they are, so follow [How to Update](/self-host/how-to-update) for those.
+
+It works with the community edition on SQLite, and always goes to the latest stable release. If you run the Enterprise Edition, or you're several versions behind and want to go one step at a time, use [How to Update](/self-host/how-to-update) instead.
+
+### Before your first update
+
+The Pangolin installer writes the image name as `docker.io/fosrl/pangolin`. Version 1.1.1 of this tool only accepts `fosrl/pangolin`, which is the same image, and otherwise stops before changing anything. Edit `/opt/pangolin/docker-compose.yml` and remove `docker.io/` from that one line, keeping your version:
+
+```yaml
+services:
+  pangolin:
+    image: fosrl/pangolin:1.29.0
+```
+
+Then recreate the container, which takes Pangolin down briefly:
+
+```bash
+cd /opt/pangolin
+sudo docker compose up -d pangolin
+```
+
+The update also refuses a `docker-compose.override.yml` that you wrote yourself.
+
+### Run the update
+
+1. Take a fresh backup, download the encrypted copy, and read the [release notes](https://github.com/fosrl/pangolin/releases).
+2. The update form needs the SSH key as a file. On the server, make a temporary copy that your own user can read:
+
+   ```bash
+   sudo install -m 0600 -o "$(id -u)" -g "$(id -g)" /opt/pangolin-backup-quickstart/ssh-key ~/.pabu-upgrade-key
+   ```
+
+   Then copy it to the computer your browser runs on:
+
+   ```bash
+   scp user@your-server:~/.pabu-upgrade-key .
+   ```
+
+3. Open **Updates**, choose **Update a VPS** and select your server. Enter the version you run now and the latest version, and select the key file.
+4. Type the confirmation shown on the form and choose **Back up and update Pangolin**. Expect a few minutes of downtime.
+5. Delete both copies of the key. Run this on the server, and again in the folder on your computer:
+
+   ```bash
+   rm -f ~/.pabu-upgrade-key ./.pabu-upgrade-key
+   ```
+
+6. Sign in to Pangolin and check that your resources work.
+
+<Frame caption="The update form">
+<img src="/images/pangolin-backup-move/update.webp" alt="The Update Pangolin on a VPS form with the current version, the target version, a one-time SSH key and a typed confirmation" />
+</Frame>
+
+If the new version fails to start, the tool puts the previous version and its data back. The three newest snapshots stay in `/opt/pangolin/.pabu`.
+
+<Warning>
+After an update, the version is set in `docker-compose.override.yml`, which takes priority over `docker-compose.yml`. If you later update Pangolin by hand, change the version in the override file, or your edit will have no effect.
+</Warning>
+
+---
+
+## Restoring a Backup
+
+You need the backup you downloaded, which ends in `.age`, and your recovery key. On any Linux machine with Docker:
+
+```bash
+mkdir -m 700 restore && cd restore
+# Copy your backup here as backup.age and your recovery key as recovery-key.txt
+chmod 600 recovery-key.txt
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work \
+  hhftechnology/pangolin-backup-update:v1.1.1 \
+  archive restore --archive backup.age --identity-file recovery-key.txt --destination restored
+```
+
+The `restored` folder now holds your `docker-compose.yml`, `.env` if you had one, and `config/`. Getting this far on a spare machine is a good test of a backup.
+
+### Put back only the database
+
+Use this when the server is fine but the data isn't. Run the same Pangolin version the backup was taken on. Copy the database to your server:
+
+```bash
+scp restored/config/db/db.sqlite user@your-server:~/db.sqlite
+```
+
+Then, on the server, stop Pangolin, keep a copy of the current database folder, and swap the file in:
+
+```bash
+cd /opt/pangolin
+sudo docker compose down
+sudo cp -a config/db config/db.before-restore
+sudo rm -f config/db/db.sqlite-wal config/db/db.sqlite-shm
+sudo cp ~/db.sqlite config/db/db.sqlite
+sudo docker compose up -d
+rm ~/db.sqlite
+```
+
+### Rebuild the whole server
+
+Run the restore command above on the new server. Then make root the owner, because Gerbil can't read its files otherwise, and check the result:
+
+```bash
+sudo chown -R 0:0 restored
+sudo docker run --rm --user 0:0 -v "$PWD":/work -w /work \
+  hhftechnology/pangolin-backup-update:v1.1.1 archive check-stack --stack restored
+```
+
+When it says it's ready, move the folder into place and start it. `/opt/pangolin` must not exist yet.
+
+```bash
+sudo mv restored /opt/pangolin
+sudo docker compose --project-directory /opt/pangolin up -d
+sudo docker compose --project-directory /opt/pangolin ps
+```
+
+Point your DNS records at the new server, and never run the old and new servers at the same time.
+
+---
+
+## Moving to a New Server
+
+**VPS migration** in the dashboard can copy your stack to a new server and switch Cloudflare DNS records. The project still describes automatic and assisted moves as development features and advises against using them in production, so rehearse on spare servers only.
+
+To move a live server today, take a final backup, stop the old server, and follow [Rebuild the whole server](#rebuild-the-whole-server). Move on the same Pangolin version first, then update.
+
+---
+
+## Running the Controller on a Separate Machine
+
+Download the installer on the other machine as in Step 1, then run it there with your Pangolin server's address:
+
+```bash
+sudo bash setup_backup_update_manager.sh --controller --version v1.1.1 --source-ip YOUR_SERVER_IP
+```
+
+It prints a command to run on the Pangolin server, which needs the same installer script, and then asks for that server's SSH fingerprint. Read the fingerprint on the Pangolin server itself:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Everything after that is the same, except that the password file, the SSH key and the tunnel are on the controller machine.
+
+---
+
+## Alerts
+
+Open **Notifications** and choose Slack, Discord, ntfy, Healthchecks or a standard webhook. The form shows what each one needs. Save and activate it, then send a test.
+
+---
+
+## Upgrading the Controller
+
+Download and check the newer installer as in Step 1, then run it with `--upgrade`:
+
+```bash
+sudo bash setup_backup_update_manager.sh --upgrade --version vX.Y.Z
+```
+
+This updates the helper and the controller together and keeps your keys, schedule and backups. They must be on the same release, or backups stop. Going back to an older release isn't supported.
+
+---
+
+## Troubleshooting
+
+* **The update stops before changing anything** → Check that the image line says `fosrl/pangolin`, without `docker.io/` (see [Before your first update](#before-your-first-update)), that the current version you entered is the one running, and that Pangolin is healthy.
+* **The installer says a file wasn't found** → It needs `docker-compose.yml`, `config/config.yml` and `config/db/db.sqlite` as real files in the Pangolin folder. Use `--stack` if yours is somewhere else.
+* **The installer reports unsafe ownership or permissions** → The Pangolin folder or one above it can be changed by someone other than root.
+* **The installer's SSH check fails** → The controller reaches the server over SSH from its Docker network, even on the same machine. Allow the subnet the installer names on your SSH port, and nothing wider.
+* **Sign-in is refused** → Open exactly `http://127.0.0.1:8088`, not the server's IP address.
+* **A backup failed** → **Backups** and **Activity** give the reason and what to do next.
+* **Backups stopped after an upgrade** → The helper is from another release. Run the installer's `--upgrade` again.
+* **Gerbil keeps restarting after a rebuild** → The files aren't owned by root. Run `sudo chown -R 0:0 /opt/pangolin` and restart the stack.
+
+---
+
+## Final Notes
+
+* Test a restore now and then. An untested backup is a guess.
+* Keep the recovery key for as long as you keep the backups it opens.
+* Installing by hand, HTTPS access and every setting are covered in the project [README](https://github.com/hhftechnology/pangolin-backup-update#readme).
+* Questions are welcome on the [community forum](https://forum.hhf.technology) or [Discord](https://discord.gg/HDCt9MjyMJ).
